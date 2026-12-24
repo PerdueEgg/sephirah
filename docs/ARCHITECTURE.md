@@ -1,0 +1,49 @@
+# How it works
+
+## The console's memory at the console's addresses
+
+The program is a 32-bit one, and the first thing it does is to take 2 MB at `0x80000000`, where the console has its memory, and
+1 KB at `0x1f800000`, the fast memory. The game's program files and data are loaded from the disc to where the console loads
+them. So every pointer in the game's data is right as it is, and tables, models and scripts can be used straight from the disc.
+
+A 64-bit version needs the pointers in the data taken apart; that comes later, when everything works.
+
+## The game's code
+
+`decomp/` is the decompilation, compiled **as it is**. No file in it is changed for the port, so that a function that is
+finished or corrected there arrives here with the next update of the submodule.
+
+`tools/build.py` compiles each unit to assembly and gives the names their meaning:
+
+- a function of ours is linked as `n_NAME` (`n_game_NAME` in GAME.BIN, `n_bright_NAME` in BRIGHT.BIN);
+- everyone who uses `NAME` gets `c_NAME`, its address on the console, from the lists in `decomp/config`.
+
+When a program file has been loaded, `port/host/patch.c` writes a jump to our function over the start of each original one.
+A call goes through the console's address and lands in our code. The game's tables of functions work without a special
+case, and a pointer from a table is equal to the same function's name in the code. Functions that nobody has written yet get a
+stub that says so in the log, once, and returns 0.
+
+## Sony's part
+
+| | |
+|---|---|
+| `port/sdk` | what the game calls of Sony's libraries, written anew: graphics, geometry, disc, controllers, sound (silent so far), card (none so far) |
+| `port/gte` | the geometry processor, from Zeptar |
+| `port/gpu` | the graphics processor in software, from Zeptar |
+| `port/host` | the PC's side: memory, disc image, window, keyboard and controllers |
+
+`port/override/sdk/gte.h` stands in for the decompilation's header of the same name, whose instructions only the original
+compiler knows.
+
+## Two habits of the console
+
+`port/host/main.c` takes care of two things that a PC does not let pass:
+
+- **Dividing by 0.** The console goes on with -1 (or 1); so do we.
+- **Reading at address 0.** The console has its memory there as well, and the game does read through empty pointers. The one
+  instruction is carried out at `0x80000000` instead.
+
+## Checking names
+
+Running the code tests something that comparing bytes cannot: whether a function of Sony's has the right name. Three did not,
+and showed themselves here at once (a corridor without depth, for one). They were corrected in the decompilation.

@@ -1,0 +1,126 @@
+/* Reads the player's own disc image: Track 1 as a raw .bin (2,352 bytes a sector), or the .cue that names it. */
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+#include "host.h"
+
+static FILE *disc;
+
+typedef struct { char name[64]; unsigned sector, size; } File;
+static File files[1024];
+static int file_count;
+
+static void sector_read(unsigned n, unsigned char *to) {
+    if (_fseeki64(disc, (long long)n * 2352 + 24, SEEK_SET) || fread(to, 1, 2048, disc) != 2048) {
+        memset(to, 0, 2048);
+    }
+}
+
+static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
+
+static void folder(unsigned sector, unsigned size, const char *at) {
+    unsigned char d[2048];
+    unsigned s, i;
+    for (s = 0; s < (size + 2047) / 2048; s++) {
+        sector_read(sector + s, d);
+        for (i = 0; i < 2048 && d[i]; i += d[i]) {
+            const unsigned char *r = d + i;
+            char name[64];
+            if (r[32] == 1 && r[33] <= 1) {
+                continue;
+            }
+            snprintf(name, sizeof name, "%s\\%.*s", at, r[32], (const char *)r + 33);
+            if (r[25] & 2) {
+                folder(word(r + 2), word(r + 10), name);
+            } else if (file_count < 1024) {
+                strcpy(files[file_count].name, name);
+                files[file_count].sector = word(r + 2);
+                files[file_count++].size = word(r + 10);
+            }
+        }
+    }
+}
+
+int disc_find(const char *name, unsigned *sector, unsigned *size) {
+    int i;
+    for (i = 0; i < file_count; i++) {
+        if (!_stricmp(files[i].name, name)) {
+            *sector = files[i].sector;
+            *size = files[i].size;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int disc_open(const char *path, char *why, int size) {
+    char bin[1024], line[1024];
+    unsigned char head[2048];
+    unsigned at, length;
+    const char *end = strrchr(path, '.');
+    snprintf(bin, sizeof bin, "%s", path);
+    if (end && !_stricmp(end, ".cue")) {
+        FILE *cue = fopen(path, "r");
+        char *a, *b;
+        if (!cue || !fgets(line, sizeof line, cue)) {
+            snprintf(why, size, "The .cue file cannot be read.");
+            return 0;
+        }
+        while (!(a = strstr(line, "FILE \"")) && fgets(line, sizeof line, cue)) {
+        }
+        fclose(cue);
+        if (!a || !(b = strchr(a + 6, '"'))) {
+            snprintf(why, size, "The .cue file names no .bin.");
+            return 0;
+        }
+        *b = 0;
+        end = strrchr(path, '\\') > strrchr(path, '/') ? strrchr(path, '\\') : strrchr(path, '/');
+        snprintf(bin, sizeof bin, "%.*s%s", end ? (int)(end + 1 - path) : 0, path, a + 6);
+    }
+    if (disc) {
+        fclose(disc);
+    }
+    file_count = 0;
+    disc = fopen(bin, "rb");
+    if (!disc) {
+        snprintf(why, size, "The file cannot be opened:\n%s", bin);
+        return 0;
+    }
+    sector_read(16, head);
+    if (memcmp(head + 1, "CD001", 5)) {
+        snprintf(why, size, "This is not a raw PlayStation disc image. Choose the .cue, or the .bin of Track 1.");
+        return 0;
+    }
+    folder(word(head + 158), word(head + 166), "");
+    if (!disc_find("\\SLPM_863.41;1", &at, &length)) {
+        snprintf(why, size, "This is not the Japanese PlayStation disc of Baroque with the number SLPM-86341.");
+        return 0;
+    }
+    return 1;
+}
+
+void disc_read(unsigned sector, unsigned count, void *to) {
+    unsigned char *p = to;
+    while (count--) {
+        sector_read(sector++, p);
+        p += 2048;
+    }
+}
+
+void disc_loaded(unsigned sector, void *to) {
+    static const struct { const char *name; const PortFunction *list; } programs[] = {
+        {"\\GAME.BIN;1", port_functions_game}, {"\\BRIGHT.BIN;1", port_functions_bright}, {"\\MOVIE.BIN;1", port_functions_movie},
+    };
+    int i, k;
+    for (i = 0; i < file_count; i++) {
+        if (files[i].sector == sector) {
+            const char *last = strrchr(files[i].name, '\\');
+            for (k = 0; k < 3; k++) {
+                if (!strcmp(last, programs[k].name)) {
+                    host_log("%s at %p", files[i].name, to);
+                    patch_program(programs[k].list);
+                }
+            }
+        }
+    }
+}

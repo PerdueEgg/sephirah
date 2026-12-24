@@ -1,0 +1,34 @@
+# Building
+
+You need Python 3, a MinGW-w64 GCC that makes **32-bit** Windows programs (`i686-w64-mingw32-gcc`), and SDL 3.
+
+1. Get the source with the decompilation in it:
+
+   ```
+   git clone --recurse-submodules https://github.com/PerdueEgg/sephirah
+   ```
+
+2. Get `SDL3-devel-3.x.x-mingw` from [SDL's releases](https://github.com/libsdl-org/SDL/releases) and put its folder
+   `i686-w64-mingw32` into `third_party/SDL3/` (or name it with `--sdl`). Version 3.2.30 is the one used so far.
+
+3. Build:
+
+   ```
+   python tools/build.py
+   ```
+
+`build/` then has `sephirah.exe` and `SDL3.dll`. If the compiler has another name, set `SEPHIRAH_CC` to it. It works the same
+on Linux; the result runs under Wine.
+
+`build/missing.txt` lists functions of the game that something calls and that neither the decompilation nor the port has.
+When the game calls one, the program writes its name to `sephirah.log`, returns 0 for it and goes on.
+
+## Testing
+
+| Option | |
+|---|---|
+| `--disc FILE` | the disc, without asking |
+| `--fast` | does not wait between pictures |
+| `--frames N` | ends after so many pictures |
+| `--shots 60,120` | saves these pictures as `shot_00060.bmp`, … |
+| `--keys FILE` | presses buttons: lines of "picture, buttons in hexadecimal, for how many pictures" |

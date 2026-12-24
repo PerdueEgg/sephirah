@@ -1,0 +1,54 @@
+/* Writes a jump to our function over each original one, once its program is in memory (tools/build.py makes the lists). */
+#include <windows.h>
+#include <string.h>
+#include "host.h"
+
+static int missing;
+
+/* Something was called that is not written yet. It says so once and returns 0. */
+static unsigned __cdecl not_there(const PortFunction *f) {
+    static const PortFunction *said[256];
+    int i;
+    for (i = 0; i < missing && i < 256; i++) {
+        if (said[i] == f) {
+            return 0;
+        }
+    }
+    if (missing < 256) {
+        said[missing] = f;
+    }
+    missing++;
+    host_log("not written yet: %s (0x%08x)", f->name, f->at);
+    return 0;
+}
+
+int patch_missing(void) { return missing; }
+
+void patch_program(const PortFunction *list) {
+    static unsigned char *stubs;                /* push f; call not_there; add esp, 4; ret */
+    static unsigned used;
+    if (!stubs) {
+        stubs = VirtualAlloc(0, 0x4000, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+    }
+    for (; list->at; list++) {
+        unsigned char *at = (unsigned char *)list->at;
+        unsigned to = (unsigned)list->function;
+        if (!to) {
+            unsigned char *s = stubs + used;
+            unsigned v;
+            if (used + 16 > 0x4000) {
+                host_end("too many missing functions");
+            }
+            v = (unsigned)list;
+            s[0] = 0x68; memcpy(s + 1, &v, 4);
+            v = (unsigned)not_there - (unsigned)(s + 10);
+            s[5] = 0xe8; memcpy(s + 6, &v, 4);
+            s[10] = 0x83; s[11] = 0xc4; s[12] = 4; s[13] = 0xc3;
+            used += 16;
+            to = (unsigned)s;
+        }
+        to -= (unsigned)(at + 5);
+        at[0] = 0xe9;
+        memcpy(at + 1, &to, 4);
+    }
+}
