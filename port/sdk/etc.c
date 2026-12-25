@@ -8,13 +8,26 @@ static u8 *g_pad_data;
 static s32 g_pad_plain;
 
 extern void disc_turns(void);
+extern void test_items(void);
+extern s32 film_runs(void);
 
 void blank(void) {
     video_blank();
     disc_turns();
+    if (options.items && video_blanks() > options.items_from) {
+        test_items();
+    }
     audio_blank();
     if (g_pad_data) {                           /* the pad as the console hears it: 0 = it is there, its kind, the buttons (a bit is 0 when held), the sticks */
+        static u32 start_until;
         u32 held = video_pad(&g_pad_plain, g_pad_data + 4);
+        if (film_runs()) {                      /* a film looks at the pad only 15 times a second or less: a short press of Start must not be lost */
+            if (!(held & 0x0800)) {
+                start_until = video_blanks() + 8;
+            } else if (video_blanks() < start_until) {
+                held &= ~0x0800;
+            }
+        }
         g_pad_data[0] = 0;
         g_pad_data[1] = g_pad_plain ? 0x41 : 0x73;
         g_pad_data[2] = held >> 8;

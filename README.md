@@ -19,6 +19,8 @@ This is an early stage. The program starts, reads the disc, and runs the game's 
 | Memory card | works: `baroque.mcd` beside the program, in the form that emulators use too |
 | Town, tower, creatures, items | playable; every floor of the tower starts and runs, little of it is checked closely yet |
 | Music and sound effects | work |
+| English | menus, items, messages; the conversations are still in Japanese |
+| Settings menu (F1) | works |
 | New renderer, high resolution, the Saturn's light | not yet: the picture is drawn as the console draws it |
 
 ## Playing
@@ -37,6 +39,14 @@ Start `sephirah.exe` and choose the disc's `.cue` file; it is remembered after t
 
 Game controllers work too. F11 or Alt+Enter changes between window and full screen.
 
+**F1** (or both sticks pressed in) opens the settings, and the game waits meanwhile: language, films, window, sound, keys and buttons.
+They are kept in `sephirah.ini` beside the program. **Start** (Enter) ends any film; that can be turned off.
+
+## English
+
+The translation of the menus, items and messages is this project's own, with the official English names of items and creatures. It is one text file,
+[port/text/english.txt](port/text/english.txt), which explains itself in its first lines. Put a changed copy of it beside `sephirah.exe` to try something out.
+
 ## More
 
 - [docs/BUILDING.md](docs/BUILDING.md): how to build it
@@ -46,6 +56,8 @@ Game controllers work too. F11 or Alt+Enter changes between window and full scre
 
 [Zeptar](https://github.com/verdite-project/zeptar), the PC port of Shadow Tower, is the model for this project, and its
 software versions of the console's graphics and geometry processors are used here.
+
+The narrow letters of the English texts are made from [Liberation Sans](https://github.com/liberationfonts) (SIL Open Font License, [third_party/liberation-LICENSE](third_party/liberation-LICENSE)).
 
 ## License
 

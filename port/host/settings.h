@@ -1,0 +1,20 @@
+#ifndef SETTINGS_H
+#define SETTINGS_H
+/* What the player can choose (the F1 menu, port/host/menu.c); kept in sephirah.ini beside the program. Only plain C types: the game's side reads it too. */
+#define BUTTONS 14
+#define TRIGGER_LEFT 100                        /* behind SDL's own numbers for a controller's buttons */
+#define TRIGGER_RIGHT 101
+typedef struct {
+    int fullscreen, window, smooth;             /* window: how high, in dots */
+    int volume, music, effects;                 /* 0 to 100 */
+    int english, skip_films;
+    int keys[BUTTONS], pad[BUTTONS];            /* SDL's numbers; -1 = none */
+} Settings;
+extern Settings settings;
+extern const char *const button_names[BUTTONS];
+extern const unsigned button_bits[BUTTONS];     /* as the console has them */
+void settings_load(void);
+void settings_save(void);
+void settings_default_controls(void);
+const char *settings_pad_name(int button);
+#endif

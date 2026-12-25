@@ -7,6 +7,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "host.h"
+#include "settings.h"
+#include "../text/text.h"
 
 extern void n_program_start(void);     /* src/main/game.c */
 
@@ -35,6 +37,21 @@ void host_end(const char *why) {
     }
     host_log("%u pictures, %d functions missing", video_blanks(), patch_missing());
     ExitProcess(why ? 1 : 0);
+}
+
+/* Starts again without a disc, so that it asks for one. */
+void host_again(void) {
+    char name[MAX_PATH + 16], line[MAX_PATH + 2];
+    STARTUPINFOA how = {sizeof how};
+    PROCESS_INFORMATION what;
+    snprintf(name, sizeof name, "%s\\sephirah.ini", folder);
+    WritePrivateProfileStringA("sephirah", "disc", "", name);
+    fclose(log_file);
+    log_file = 0;
+    GetModuleFileNameA(0, name, sizeof name);
+    snprintf(line, sizeof line, "\"%s\"", name);
+    CreateProcessA(name, line, 0, 0, 0, 0, 0, folder, &how, &what);
+    ExitProcess(0);
 }
 
 /* The console's processor goes on after a division by 0: the result is -1 (1 for a negative number), the rest is the number. A PC's processor stops, so the
@@ -264,6 +281,9 @@ int main(int argc, char **argv) {
             options.sound = argv[++i];
         } else if (!strcmp(argv[i], "--watch") && i + 1 < (unsigned)argc) {
             options.watch = strtoul(argv[++i], 0, 16);
+        } else if (!strcmp(argv[i], "--items") && i + 1 < (unsigned)argc) {
+            options.items = argv[++i];
+            options.items_from = 750;
         } else if (!strcmp(argv[i], "--fast")) {
             options.fast = 1;
         }
@@ -272,6 +292,7 @@ int main(int argc, char **argv) {
     if (!k) {
         host_end("Windows did not give the game its memory. Please start it again.");
     }
+    settings_load();
     disc_choose();
     disc_find("\\SLPM_863.41;1", &sector, &size);
     disc_read(sector, 1, first);
@@ -279,6 +300,12 @@ int main(int argc, char **argv) {
     disc_read(sector + 1, (size - 1) / 2048, (void *)head[6]);
     memset((void *)head[10], 0, head[11]);
     patch_program(port_functions_main);
+    if (disc_find("\\ETC\\FONT.BIN;1", &sector, &size)) {    /* its signs for the controller's buttons stand among our letters */
+        static const short signs[6] = {0xf5, 0xf3, 0xf2, 0xb7, 0xf6, 0xf7};
+        static unsigned char font[72 * 1024];
+        disc_read(sector, size / 2048 < 36 ? (size + 2047) / 2048 : 36, font);
+        text_game_font(font, signs);
+    }
     if (options.region >= 0) {
         test_region();
     }

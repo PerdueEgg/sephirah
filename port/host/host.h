@@ -24,6 +24,7 @@ void disc_loaded(unsigned sector, void *to);                            /* a fil
 
 /* video.c: the window, the picture, the pad and the time */
 int video_start(void);
+void video_apply(void);                         /* the settings have changed */
 void video_blank(void);                         /* one more picture of the console's TV: 59.83 a second */
 unsigned video_blanks(void);
 unsigned video_pad(int *plain, unsigned char sticks[4]);        /* the pad's buttons, a bit is 0 when held */
@@ -33,6 +34,17 @@ void audio_cd(const short *sound, int count, int rate, int channels);        /* 
 void audio_cd_stop(void);
 void audio_blank(void);                         /* the sound of one picture's time */
 
+void audio_pause(int on);
+
+/* menu.c: the settings, over the game's picture */
+struct SDL_Renderer;
+union SDL_Event;
+int menu_open(void);
+void menu_toggle(void);
+int menu_event(const union SDL_Event *e);       /* 1 = the menu has used it */
+void menu_buttons(unsigned held);               /* what the controller holds, for moving in the menu */
+void menu_draw(struct SDL_Renderer *to);
+
 /* card.c */
 unsigned char *card_open(void);                 /* 128 KB, or 0 */
 void card_empty(void);
@@ -40,7 +52,8 @@ void card_seal(int frame);
 int card_store(void);
 
 typedef struct {
-    const char *disc, *shots, *keys, *sound;
+    const char *disc, *shots, *keys, *sound, *items;
+    unsigned items_from;
     int frames, fast;                  /* fast: do not wait */
     unsigned watch;
     int region;                                 /* a new game begins there, without films; -1 = as it should */
@@ -48,5 +61,6 @@ typedef struct {
 extern Options options;
 const char *host_folder(void);                  /* where the program is */
 void host_log(const char *format, ...);
+void host_again(void);                          /* the program ends and starts again */
 void host_end(const char *why);                 /* the program ends, with a message if there is one */
 #endif

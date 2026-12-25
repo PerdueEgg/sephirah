@@ -52,6 +52,21 @@ It was compared with the library on the disc, running in an emulator: all 184 pi
 values at the same moments. `port/sdk/cd.c` reads the music as the disc turns, and `port/host/audio.c` lets the chip run along with the pictures and gives
 its sound to the PC.
 
+## English
+
+The game's texts are numbers of letters in its font, 16 x 16 dots each, and every text goes through a few functions. `port/sdk/language.c` has functions that
+stand in for those (`port/host/patch.c` puts them in, by name). They make a number from the Japanese text's bytes and look for it in `port/text/english.txt`
+(`port/text/find.c`); without an English text they call the game's own function. So nothing in the game's memory changes, the language can change while the game
+runs, and no Japanese text has to be in this repository.
+
+English needs narrower letters: a line is laid out dot by dot (`port/text/letters.c`) and then cut into pieces of 8 x 16 dots, which take the places of tiles.
+Messages that the game puts together from pieces ("Junk Sword" + "obtained") become one line first, because the words come in another order.
+
+## The settings
+
+`port/host/menu.c` draws them over the finished picture, and `port/host/video.c` keeps the game waiting inside the blank of a picture until they are closed: the
+game does not notice. `port/host/settings.c` keeps them in `sephirah.ini`.
+
 ## Two habits of the console
 
 `port/host/main.c` takes care of two things that a PC does not let pass:

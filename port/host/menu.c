@@ -1,0 +1,426 @@
+/* The settings, over the game's picture (F1, or both sticks pressed in). The game stands still while they are open. */
+#include <SDL3/SDL.h>
+#include <stdio.h>
+#include <string.h>
+#include "../text/text.h"
+#include "host.h"
+#include "settings.h"
+
+/* Everything is laid out on 480 x 270 dots, and drawn as large as the window allows. */
+#define WIDE 480
+#define HIGH 270
+enum { SECTIONS = 4, ROWS = 20, LEFT = 118, TOP = 44, STEP = 17, FIT = 10 };
+
+typedef struct {
+    const char *name, *help;
+    int *at, kind;                              /* below */
+    int low, high, step;
+    const char *const *names;
+} Row;
+enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT };
+
+static const char *const on_off[] = {"Off", "On"}, *const pictures[] = {"Sharp dots", "Smooth"}, *const languages[] = {"Japanese", "English"};
+static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
+
+static const Row display[] = {
+    {"Full screen", "The whole screen, or a window. F11 and Alt+Enter change it too.", &settings.fullscreen, SWITCH, 0, 1, 1, on_off},
+    {"Window size", "How large the window is. You can also drag its edges.", &settings.window, CHOICE},
+    {"Picture", "Sharp dots shows every dot of the PlayStation's picture as it is. Smooth softens them.", &settings.smooth, SWITCH, 0, 1, 1, pictures},
+};
+static const Row sound[] = {
+    {"Volume", "Everything together.", &settings.volume, PERCENT, 0, 100, 5},
+    {"Music and films", "What comes from the disc: the music, and the sound of the films.", &settings.music, PERCENT, 0, 100, 5},
+    {"Sound effects", "Steps, swords, creatures, menus.", &settings.effects, PERCENT, 0, 100, 5},
+};
+static const Row play[] = {
+    {"Language", "English covers the menus, the items and the messages. The conversations are still Japanese. Texts change the next time the game writes them.",
+     &settings.english, SWITCH, 0, 1, 1, languages},
+    {"Skip films", "Start ends any film. Without this the game allows it only for films that you have seen before.", &settings.skip_films, SWITCH, 0, 1, 1, on_off},
+    {"Choose another disc", "Forgets the disc image. The program starts again and asks for one. What you have not saved is lost.", 0, OTHER_DISC},
+    {"Quit the game", "Closes the program. What you have not saved is lost.", 0, QUIT},
+};
+static Row controls[BUTTONS + 1];
+static const struct { const char *name; const Row *rows; int count; } sections[SECTIONS] = {
+    {"Game", play, 4}, {"Display", display, 3}, {"Sound", sound, 3}, {"Controls", controls, BUTTONS + 1},
+};
+
+static int open, section, row, first, in_rows, waiting, sure, mouse_x, mouse_y;     /* waiting: for a key or button for this row; sure: asks once more */
+static unsigned held_before = ~0u, held_since;
+static SDL_Texture *letters;                    /* every letter that has been needed, 16 x 16 dots each */
+static float scale, off_x, off_y;
+
+int menu_open(void) { return open; }
+
+void menu_toggle(void) {
+    int i;
+    for (i = 0; i <= BUTTONS; i++) {
+        Row r = {i < BUTTONS ? button_names[i] : "Back to the first ones", i < BUTTONS ? "Enter or a click, then press the new key, or the new button of the controller. "
+                 "Delete takes the key away." : "All keys and buttons as they were in the beginning.", 0, i < BUTTONS ? KEY : AGAIN_KEYS, i};
+        controls[i] = r;
+    }
+    open = !open;
+    waiting = sure = 0;
+    held_before = ~0u;
+    if (!open) {
+        settings_save();
+    }
+}
+
+static const Row *now(void) { return &sections[section].rows[row]; }
+
+static void change(const Row *r, int by, int round) {
+    int i, n = sizeof windows / sizeof *windows;
+    if (r->kind == SWITCH) {
+        *r->at = !*r->at;
+    } else if (r->kind == PERCENT) {
+        *r->at += by * r->step;
+        *r->at = *r->at < r->low ? r->low : *r->at > r->high ? r->high : *r->at;
+    } else if (r->kind == CHOICE) {
+        for (i = 0; i < n - 1 && windows[i] < *r->at; i++) {
+        }
+        i += by;
+        *r->at = windows[i < 0 ? 0 : i >= n ? (round ? 0 : n - 1) : i];
+        settings.fullscreen = 0;
+    }
+    video_apply();
+}
+
+static void choose(void) {
+    const Row *r = now();
+    if (r->kind == KEY) {
+        waiting = 1;
+    } else if (r->kind == AGAIN_KEYS) {
+        settings_default_controls();
+    } else if (r->kind == QUIT || r->kind == OTHER_DISC) {
+        if (!sure) {
+            sure = 1;
+            return;
+        }
+        settings_save();
+        if (r->kind == QUIT) {
+            host_end(0);
+        }
+        host_again();
+    } else if (r->kind != PERCENT) {
+        change(r, 1, 1);
+    }
+}
+
+static void move(int x, int y) {
+    sure = 0;
+    if (y && !in_rows) {
+        section = (section + y + SECTIONS) % SECTIONS;
+        row = first = 0;
+    } else if (y) {
+        row = (row + y + sections[section].count) % sections[section].count;
+    } else if (!in_rows) {
+        in_rows = x > 0;
+    } else if (now()->at) {
+        change(now(), x, 0);
+    } else if (x < 0) {
+        in_rows = 0;
+    }
+    first = row < first ? row : row >= first + FIT ? row - FIT + 1 : first;
+}
+
+static void ok(void) {
+    if (!in_rows) {
+        in_rows = 1;
+    } else {
+        choose();
+    }
+}
+
+static void back(void) {
+    if (sure) {
+        sure = 0;
+    } else if (in_rows) {
+        in_rows = 0;
+    } else {
+        menu_toggle();
+    }
+}
+
+static void bind(int *table, int value) {
+    int i;
+    for (i = 0; i < BUTTONS; i++) {             /* one key does one thing: the other one gets what this one had */
+        if (value >= 0 && table[i] == value) {
+            table[i] = table[now()->low];
+        }
+    }
+    table[now()->low] = value;
+    waiting = 0;
+    held_before = ~0u;
+}
+
+static int inside(float x, float y, float w, float h) { return mouse_x >= x && mouse_x < x + w && mouse_y >= y && mouse_y < y + h; }
+
+static void pointed(int click) {
+    int i;
+    for (i = 0; i < SECTIONS; i++) {
+        if (click && inside(14, TOP + i * STEP, LEFT - 24, STEP)) {
+            section = i;
+            row = first = in_rows = sure = 0;
+            return;
+        }
+    }
+    for (i = 0; i < FIT && first + i < sections[section].count; i++) {
+        if (inside(LEFT, TOP + i * STEP, WIDE - LEFT - 14, STEP)) {
+            sure = row == first + i ? sure : 0;
+            row = first + i;
+            in_rows = 1;
+            if (click && now()->kind == PERCENT) {
+                int v = (mouse_x - 330) * 100 / 100;
+                *now()->at = v < 0 ? 0 : v > 100 ? 100 : (v + 2) / 5 * 5;
+                video_apply();
+            } else if (click) {
+                choose();
+            }
+            return;
+        }
+    }
+}
+
+int menu_event(const SDL_Event *e) {
+    if (e->type == SDL_EVENT_KEY_DOWN && e->key.scancode == SDL_SCANCODE_F1 && !e->key.repeat) {
+        menu_toggle();
+        return 1;
+    }
+    if (!open) {
+        return 0;
+    }
+    if (e->type == SDL_EVENT_KEY_DOWN) {
+        SDL_Scancode k = e->key.scancode;
+        if (waiting) {
+            if (k == SDL_SCANCODE_ESCAPE) {
+                waiting = 0;
+            } else if (k == SDL_SCANCODE_DELETE) {
+                bind(settings.keys, -1);
+            } else if (!e->key.repeat && k != SDL_SCANCODE_F11) {
+                bind(settings.keys, k);
+            }
+            return 1;
+        }
+        switch (k) {
+        case SDL_SCANCODE_UP: move(0, -1); break;
+        case SDL_SCANCODE_DOWN: move(0, 1); break;
+        case SDL_SCANCODE_LEFT: move(-1, 0); break;
+        case SDL_SCANCODE_RIGHT: move(1, 0); break;
+        case SDL_SCANCODE_RETURN:
+            if (e->key.mod & SDL_KMOD_ALT) {
+                return 0;
+            }
+            /* fall through */
+        case SDL_SCANCODE_SPACE:
+            if (!e->key.repeat) {
+                ok();
+            }
+            break;
+        case SDL_SCANCODE_ESCAPE: case SDL_SCANCODE_BACKSPACE: back(); break;
+        default: return 0;
+        }
+        return 1;
+    }
+    if (waiting && e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+        bind(settings.pad, e->gbutton.button);
+        return 1;
+    }
+    if (waiting && e->type == SDL_EVENT_GAMEPAD_AXIS_MOTION && e->gaxis.value > 16000 && (e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || e->gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) {
+        bind(settings.pad, e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? TRIGGER_LEFT : TRIGGER_RIGHT);
+        return 1;
+    }
+    if (scale > 0 && (e->type == SDL_EVENT_MOUSE_MOTION || e->type == SDL_EVENT_MOUSE_BUTTON_DOWN)) {
+        mouse_x = (int)(((e->type == SDL_EVENT_MOUSE_MOTION ? e->motion.x : e->button.x) - off_x) / scale);
+        mouse_y = (int)(((e->type == SDL_EVENT_MOUSE_MOTION ? e->motion.y : e->button.y) - off_y) / scale);
+        if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN && waiting) {
+            waiting = 0;
+        } else {
+            pointed(e->type == SDL_EVENT_MOUSE_BUTTON_DOWN);
+        }
+        return 1;
+    }
+    if (e->type == SDL_EVENT_MOUSE_WHEEL && !waiting) {
+        in_rows = 1;
+        move(0, e->wheel.y > 0 ? -1 : 1);
+        return 1;
+    }
+    return 0;
+}
+
+/* SDL's own buttons, a bit each, so that the menu works whatever the player has made of the others. Once a picture. */
+void menu_buttons(unsigned held) {
+    unsigned new = held & ~held_before;
+    const unsigned ways = 1 << SDL_GAMEPAD_BUTTON_DPAD_UP | 1 << SDL_GAMEPAD_BUTTON_DPAD_DOWN | 1 << SDL_GAMEPAD_BUTTON_DPAD_LEFT | 1 << SDL_GAMEPAD_BUTTON_DPAD_RIGHT;
+    if (held != held_before) {
+        held_since = 0;
+    } else if (++held_since > 24 && held_since % 5 == 0) {
+        new = held & ways;
+    }
+    held_before = held;
+    if (waiting) {
+        return;
+    }
+    if (new & 1 << SDL_GAMEPAD_BUTTON_DPAD_UP) {
+        move(0, -1);
+    } else if (new & 1 << SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
+        move(0, 1);
+    } else if (new & 1 << SDL_GAMEPAD_BUTTON_DPAD_LEFT) {
+        move(-1, 0);
+    } else if (new & 1 << SDL_GAMEPAD_BUTTON_DPAD_RIGHT) {
+        move(1, 0);
+    } else if (new & 1 << SDL_GAMEPAD_BUTTON_SOUTH) {
+        ok();
+    } else if (new & (1 << SDL_GAMEPAD_BUTTON_EAST)) {
+        back();
+    } else if (new & 1 << SDL_GAMEPAD_BUTTON_START) {
+        menu_toggle();
+    }
+}
+
+/* ---- drawing ---- */
+
+static void box(SDL_Renderer *to, float x, float y, float w, float h, unsigned color) {
+    SDL_FRect r = {off_x + x * scale, off_y + y * scale, w * scale, h * scale};
+    SDL_SetRenderDrawBlendMode(to, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(to, color >> 24, color >> 16, color >> 8, color);
+    SDL_RenderFillRect(to, &r);
+}
+
+static float text(SDL_Renderer *to, float x, float y, const char *say, unsigned color) {
+    static unsigned char all[16 * 95 * 16], dots[16 * 16];
+    char one[2] = {0};
+    if (!letters) {
+        static unsigned char rgba[95 * 16 * 16][4];
+        int i, a, b;
+        for (i = 0; i < 95; i++) {
+            one[0] = 32 + i;
+            text_line(one, dots, 16);
+            for (a = 0; a < 16; a++) {
+                for (b = 0; b < 16; b++) {
+                    int d = all[a * 95 * 16 + i * 16 + b] = dots[a * 16 + b];
+                    unsigned char *p = rgba[a * 95 * 16 + i * 16 + b];
+                    p[0] = p[1] = p[2] = d == 1 ? 255 : 0;
+                    p[3] = d == 1 ? 255 : d ? 160 : 0;
+                }
+            }
+        }
+        letters = SDL_CreateTexture(to, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, 95 * 16, 16);
+        SDL_UpdateTexture(letters, 0, rgba, 95 * 16 * 4);
+        SDL_SetTextureBlendMode(letters, SDL_BLENDMODE_BLEND);
+        SDL_SetTextureScaleMode(letters, SDL_SCALEMODE_NEAREST);
+    }
+    SDL_SetTextureColorMod(letters, color >> 24, color >> 16, color >> 8);
+    SDL_SetTextureAlphaMod(letters, color);
+    for (; *say; say++) {
+        if (*say > 32 && *say < 127) {
+            SDL_FRect from = {(*say - 32) * 16, 0, 16, 16}, at = {off_x + x * scale, off_y + y * scale, 16 * scale, 16 * scale};
+            SDL_RenderTexture(to, letters, &from, &at);
+        }
+        one[0] = *say;
+        x += text_wide(one) - 1;
+    }
+    return x;
+}
+
+static void text_in_lines(SDL_Renderer *to, float x, float y, int room, const char *say, unsigned color) {
+    char line[200];
+    while (*say) {
+        int n = 0, good = 0;
+        for (;;) {
+            if (say[n] == ' ' || !say[n]) {
+                snprintf(line, sizeof line, "%.*s", n, say);
+                if (good && text_wide(line) > room) {
+                    break;
+                }
+                good = n;
+                if (!say[n]) {
+                    break;
+                }
+            }
+            n++;
+        }
+        snprintf(line, sizeof line, "%.*s", good, say);
+        text(to, x, y, line, color);
+        y += 14;
+        say += good;
+        while (*say == ' ') {
+            say++;
+        }
+    }
+}
+
+#define PALE 0xe8dcc8ff
+#define DIM 0x9a8f80ff
+#define LIT 0xffb070ff
+#define RUST 0x7a2a18c0
+
+void menu_draw(SDL_Renderer *to) {
+    int w, h, i;
+    const Row *r;
+    char say[80];
+    SDL_GetRenderOutputSize(to, &w, &h);
+    scale = w * HIGH > h * WIDE ? h / (float)HIGH : w / (float)WIDE;
+    if (scale >= 2) {
+        scale = (int)(scale * 2) / 2.0f;        /* whole dots look better */
+    }
+    off_x = (int)((w - WIDE * scale) / 2);
+    off_y = (int)((h - HIGH * scale) / 2);
+    SDL_SetRenderDrawBlendMode(to, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(to, 0, 0, 0, 150);
+    SDL_RenderFillRect(to, 0);
+    box(to, 6, 6, WIDE - 12, HIGH - 12, 0x100a08e0);
+    box(to, 6, 30, WIDE - 12, 1, RUST);
+    box(to, LEFT - 8, 31, 1, HIGH - 76, RUST);
+    box(to, 6, HIGH - 45, WIDE - 12, 1, RUST);
+    text(to, 16, 11, "SEPHIRAH", LIT);
+    text(to, LEFT, 11, sections[section].name, PALE);
+    for (i = 0; i < SECTIONS; i++) {
+        if (i == section) {
+            box(to, 12, TOP + i * STEP, LEFT - 24, STEP - 1, in_rows ? 0x7a2a1850 : RUST);
+        }
+        text(to, 18, TOP + i * STEP, sections[i].name, i == section ? PALE : DIM);
+    }
+    if (section == 3) {
+        text(to, 230, 28, "Keyboard", DIM);
+        text(to, 345, 28, "Controller", DIM);
+    }
+    for (i = 0; i < FIT && first + i < sections[section].count; i++) {
+        int y = TOP + i * STEP, is = in_rows && first + i == row;
+        unsigned color = is ? 0xffffffff : PALE;
+        r = &sections[section].rows[first + i];
+        if (is) {
+            box(to, LEFT - 4, y, WIDE - LEFT - 8, STEP - 1, RUST);
+        }
+        text(to, LEFT + 2, y, r->name, color);
+        if (r->kind == SWITCH) {
+            text(to, 330, y, r->names[*r->at], color);
+        } else if (r->kind == CHOICE) {
+            snprintf(say, sizeof say, "%d x %d", *r->at * 4 / 3, *r->at);
+            text(to, 330, y, say, color);
+        } else if (r->kind == PERCENT) {
+            box(to, 330, y + 7, 100, 3, 0x000000ff);
+            box(to, 330, y + 7, *r->at, 3, LIT);
+            snprintf(say, sizeof say, "%d", *r->at);
+            text(to, 440, y, say, color);
+        } else if (r->kind == KEY) {
+            if (is && waiting) {
+                text(to, 230, y, "Press a key or a button ...", LIT);
+            } else {
+                text(to, 230, y, settings.keys[r->low] > 0 ? SDL_GetScancodeName(settings.keys[r->low]) : "-", color);
+                text(to, 345, y, settings_pad_name(settings.pad[r->low]), color);
+            }
+        } else if (is && sure) {
+            text(to, 330, y, "Sure? Once more.", LIT);
+        }
+    }
+    if (first > 0) {
+        text(to, WIDE - 40, 28, "more", DIM);
+    }
+    if (first + FIT < sections[section].count) {
+        text(to, WIDE - 40, TOP + FIT * STEP - 4, "more", DIM);
+    }
+    text_in_lines(to, 16, HIGH - 42, WIDE - 34, in_rows ? now()->help : "Up and down: section.  Right or Enter: its settings.  Escape or F1: back to the game.", DIM);
+    if (section == 3 && !in_rows) {
+        text(to, 16, HIGH - 28, "This menu itself always uses the arrow keys, Enter and Escape, or the controller's cross and A / B.", DIM);
+    }
+}

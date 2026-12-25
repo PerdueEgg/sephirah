@@ -22,6 +22,18 @@ static unsigned __cdecl not_there(const PortFunction *f) {
     return 0;
 }
 
+/* functions that stand in for the game's own ones (port/sdk/language.c); they call those if they need them */
+extern const struct { const char *name; void *function; } port_instead[];
+static void *instead(const char *name) {
+    int i;
+    for (i = 0; port_instead[i].name; i++) {
+        if (!strcmp(port_instead[i].name, name)) {
+            return port_instead[i].function;
+        }
+    }
+    return 0;
+}
+
 int patch_missing(void) { return missing; }
 
 void patch_program(const PortFunction *list) {
@@ -33,6 +45,9 @@ void patch_program(const PortFunction *list) {
     for (; list->at; list++) {
         unsigned char *at = (unsigned char *)list->at;
         unsigned to = (unsigned)list->function;
+        if (list->name && instead(list->name)) {
+            to = (unsigned)instead(list->name);
+        }
         if (!to) {
             unsigned char *s = stubs + used;
             unsigned v;

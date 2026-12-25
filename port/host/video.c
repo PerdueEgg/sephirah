@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include "host.h"
 #include "gpu.h"
+#include "settings.h"
 
 #define BLANKS 59.826                           /* a second, on the console without interlace */
 
@@ -15,23 +16,8 @@ static unsigned blanks;
 static Uint64 next;
 static unsigned char pixels[1024 * 512 * 4];
 
-enum { SELECT = 0x0100, START = 0x0800, UP = 0x1000, RIGHT = 0x2000, DOWN = 0x4000, LEFT = 0x8000,
-       L2 = 1, R2 = 2, L1 = 4, R1 = 8, TRIANGLE = 0x10, CIRCLE = 0x20, CROSS = 0x40, SQUARE = 0x80 };
-
-static const struct { SDL_Scancode key; unsigned button; } keys[] = {
-    {SDL_SCANCODE_UP, UP}, {SDL_SCANCODE_DOWN, DOWN}, {SDL_SCANCODE_LEFT, LEFT}, {SDL_SCANCODE_RIGHT, RIGHT},
-    {SDL_SCANCODE_X, CIRCLE}, {SDL_SCANCODE_Z, CROSS}, {SDL_SCANCODE_A, SQUARE}, {SDL_SCANCODE_S, TRIANGLE},
-    {SDL_SCANCODE_Q, L1}, {SDL_SCANCODE_W, R1}, {SDL_SCANCODE_1, L2}, {SDL_SCANCODE_2, R2},
-    {SDL_SCANCODE_RETURN, START}, {SDL_SCANCODE_BACKSPACE, SELECT},
-};
-static const struct { SDL_GamepadButton key; unsigned button; } buttons[] = {
-    {SDL_GAMEPAD_BUTTON_DPAD_UP, UP}, {SDL_GAMEPAD_BUTTON_DPAD_DOWN, DOWN}, {SDL_GAMEPAD_BUTTON_DPAD_LEFT, LEFT}, {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, RIGHT},
-    {SDL_GAMEPAD_BUTTON_EAST, CIRCLE}, {SDL_GAMEPAD_BUTTON_SOUTH, CROSS}, {SDL_GAMEPAD_BUTTON_WEST, SQUARE}, {SDL_GAMEPAD_BUTTON_NORTH, TRIANGLE},
-    {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, L1}, {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, R1}, {SDL_GAMEPAD_BUTTON_START, START}, {SDL_GAMEPAD_BUTTON_BACK, SELECT},
-};
-
 int video_start(void) {
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD) || !SDL_CreateWindowAndRenderer("Sephirah", 960, 720, SDL_WINDOW_RESIZABLE, &window, &renderer)) {
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD) || !SDL_CreateWindowAndRenderer("Sephirah", settings.window * 4 / 3, settings.window, SDL_WINDOW_RESIZABLE | (settings.fullscreen ? SDL_WINDOW_FULLSCREEN : 0), &window, &renderer)) {
         host_log("SDL: %s", SDL_GetError());
         return 0;
     }
@@ -42,7 +28,28 @@ int video_start(void) {
 
 unsigned video_blanks(void) { return blanks; }
 
-/* For tests: a file with lines "picture, buttons in hexadecimal, how many pictures". */
+/* The settings have changed. */
+void video_apply(void) {
+    static int window_was, smooth_was = -1;
+    int full = (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
+    if (full != settings.fullscreen) {
+        SDL_SetWindowFullscreen(window, settings.fullscreen);
+    }
+    if (!window_was) {
+        window_was = settings.window;
+    } else if (window_was != settings.window) {
+        window_was = settings.window;
+        SDL_SetWindowSize(window, settings.window * 4 / 3, settings.window);
+        SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+    }
+    if (picture && smooth_was != settings.smooth) {
+        smooth_was = settings.smooth;
+        SDL_SetTextureScaleMode(picture, settings.smooth ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
+    }
+}
+
+static unsigned ticks;                          /* pictures, and those that the menu shows while the game stands still */
+/* For tests: a file with lines "picture, buttons in hexadecimal, how many pictures". 10000 = F1; in the menu the directions, circle and cross are its own. */
 static unsigned keys_from_file(void) {
     static struct { unsigned from, buttons, count; } list[4096];
     static int used = -1;
@@ -59,39 +66,44 @@ static unsigned keys_from_file(void) {
         }
     }
     for (i = 0; i < used; i++) {
-        if (blanks >= list[i].from && blanks < list[i].from + list[i].count) {
+        if (ticks >= list[i].from && ticks < list[i].from + list[i].count) {
             r |= list[i].buttons;
         }
     }
     return r;
 }
 
+static int pad_holds(int button) {
+    return button == TRIGGER_LEFT ? SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 8000 : button == TRIGGER_RIGHT ? SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 8000 :
+           button >= 0 && SDL_GetGamepadButton(pad, button);
+}
+
+static unsigned not_yet = 0;                    /* held when the menu was closed: counts again once it has been let go */
+
 unsigned video_pad(int *plain, unsigned char sticks[4]) {
     unsigned held = 0, i;
     const bool *down = SDL_GetKeyboardState(0);
-    for (i = 0; i < sizeof keys / sizeof *keys; i++) {
-        if (down[keys[i].key] && !(keys[i].key == SDL_SCANCODE_RETURN && (SDL_GetModState() & SDL_KMOD_ALT))) {
-            held |= keys[i].button;
+    for (i = 0; i < BUTTONS; i++) {
+        if (settings.keys[i] > 0 && down[settings.keys[i]] && !(settings.keys[i] == SDL_SCANCODE_RETURN && (SDL_GetModState() & SDL_KMOD_ALT))) {
+            held |= button_bits[i];
         }
     }
     *plain = 1;
     sticks[0] = sticks[1] = sticks[2] = sticks[3] = 0x80;
     if (pad) {
         static const SDL_GamepadAxis axes[4] = {SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY};
-        for (i = 0; i < sizeof buttons / sizeof *buttons; i++) {
-            if (SDL_GetGamepadButton(pad, buttons[i].key)) {
-                held |= buttons[i].button;
-            }
+        for (i = 0; i < BUTTONS; i++) {
+            held |= pad_holds(settings.pad[i]) ? button_bits[i] : 0;
         }
-        held |= SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 8000 ? L2 : 0;
-        held |= SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 8000 ? R2 : 0;
         for (i = 0; i < 4; i++) {
             sticks[i] = (unsigned char)((SDL_GetGamepadAxis(pad, axes[i]) + 32768) >> 8);
         }
         *plain = 0;
     }
+    not_yet &= held;
+    held &= ~not_yet;
     if (options.keys) {
-        held |= keys_from_file();
+        held |= keys_from_file() & 0xffff;
     }
     return ~held & 0xffff;
 }
@@ -103,7 +115,10 @@ static void events(void) {
             host_end(0);
         } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat &&
                    (e.key.scancode == SDL_SCANCODE_F11 || (e.key.scancode == SDL_SCANCODE_RETURN && (e.key.mod & SDL_KMOD_ALT)))) {
-            SDL_SetWindowFullscreen(window, !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN));
+            settings.fullscreen = !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN);
+            video_apply();
+            settings_save();
+        } else if (menu_event(&e)) {
         } else if (e.type == SDL_EVENT_GAMEPAD_ADDED && !pad) {
             pad = SDL_OpenGamepad(e.gdevice.which);
         } else if (e.type == SDL_EVENT_GAMEPAD_REMOVED && pad && e.gdevice.which == SDL_GetGamepadID(pad)) {
@@ -116,7 +131,7 @@ static void events(void) {
 static int wanted(void) {                       /* is this picture one for a file? */
     const char *p = options.shots;
     while (p && *p) {
-        if ((unsigned)strtoul(p, (char **)&p, 10) == blanks) {
+        if ((unsigned)strtoul(p, (char **)&p, 10) == ticks) {
             return 1;
         }
         p += *p == ',';
@@ -128,10 +143,10 @@ static int wanted(void) {                       /* is this picture one for a fil
 static void shot(int w, int h) {
     const char *p = options.shots;
     while (p && *p) {
-        if ((unsigned)strtoul(p, (char **)&p, 10) == blanks) {
+        if ((unsigned)strtoul(p, (char **)&p, 10) == ticks) {
             char name[64];
-            SDL_Surface *s = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGBA32, pixels, w * 4);
-            snprintf(name, sizeof name, "shot_%05u.bmp", blanks);
+            SDL_Surface *s = menu_open() ? SDL_RenderReadPixels(renderer, 0) : SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGBA32, pixels, w * 4);
+            snprintf(name, sizeof name, "shot_%05u.bmp", ticks);
             SDL_SaveBMP(s, name);
             SDL_DestroySurface(s);
         }
@@ -144,14 +159,18 @@ static void show(void) {
     SDL_FRect to;
     int w, h, ww, wh;
     if (!gpu_display_rgba(pixels, &w, &h)) {
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
+        if (menu_open()) {
+            menu_draw(renderer);
+        }
         SDL_RenderPresent(renderer);
         return;
     }
     if (!picture || w != have_w || h != have_h) {
         SDL_DestroyTexture(picture);
         picture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, w, h);
-        SDL_SetTextureScaleMode(picture, SDL_SCALEMODE_NEAREST);
+        SDL_SetTextureScaleMode(picture, settings.smooth ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
         have_w = w;
         have_h = h;
     }
@@ -165,18 +184,69 @@ static void show(void) {
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     SDL_RenderTexture(renderer, picture, 0, &to);
+    if (menu_open()) {
+        menu_draw(renderer);
+        shot(w, h);
+        SDL_RenderPresent(renderer);
+        return;
+    }
     SDL_RenderPresent(renderer);
     shot(w, h);
+}
+
+/* F1 or both sticks: the settings, and the game waits here until they are closed. */
+static void menu(void) {
+    static unsigned was;
+    unsigned held = 0, test = options.keys ? keys_from_file() : 0;
+    int i;
+    if ((test & 0x10000 & ~was) || (pad && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK) && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_STICK))) {
+        menu_toggle();
+    }
+    was = test;
+    if (!menu_open()) {
+        return;
+    }
+    audio_pause(1);
+    SDL_ShowCursor();
+    while (menu_open()) {
+        static const int own[6][2] = {{0x1000, SDL_GAMEPAD_BUTTON_DPAD_UP}, {0x4000, SDL_GAMEPAD_BUTTON_DPAD_DOWN}, {0x8000, SDL_GAMEPAD_BUTTON_DPAD_LEFT},
+            {0x2000, SDL_GAMEPAD_BUTTON_DPAD_RIGHT}, {0x20, SDL_GAMEPAD_BUTTON_SOUTH}, {0x40, SDL_GAMEPAD_BUTTON_EAST}};
+        ticks++;
+        events();
+        held = 0;
+        for (i = 0; pad && i < 21; i++) {
+            held |= SDL_GetGamepadButton(pad, i) ? 1u << i : 0;
+        }
+        test = options.keys ? keys_from_file() : 0;
+        for (i = 0; i < 6; i++) {
+            held |= test & own[i][0] ? 1u << own[i][1] : 0;
+        }
+        menu_buttons(held);
+        if (test & 0x10000 & ~was && menu_open()) {
+            menu_toggle();
+        }
+        was = test;
+        if (options.frames && ticks >= (unsigned)options.frames) {
+            host_end(0);
+        }
+        show();
+        SDL_Delay(options.fast ? 0 : 15);
+    }
+    not_yet = 0xffff;
+    audio_pause(0);
+    next = SDL_GetTicksNS();
 }
 
 void video_blank(void) {
     Uint64 now;
     blanks++;
+    ticks++;
     events();
+    menu();
     if (!options.fast || blanks % 256 == 0 || wanted()) {       /* (in a hurry: shows only some) */
         show();
     }
-    if (options.frames && blanks >= (unsigned)options.frames) {
+    if (options.frames && ticks >= (unsigned)options.frames) {
         host_end(0);
     }
     if (!options.fast) {

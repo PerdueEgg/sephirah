@@ -2,6 +2,7 @@
 #include "sdk/psx.h"
 #include "../host/host.h"
 #include "../mdec/mdec.h"
+#include "../host/settings.h"
 /* Films: Sony's libraries for reading pictures from the running disc (the St functions of libcd) and for the picture processor (libpress), on
  * Zeptar's decoder (port/mdec). The game's film player follows Sony's example program: it takes a packed picture from a ring of sectors, unpacks it, and is
  * called back for every strip that is done.
@@ -65,9 +66,19 @@ static void clear_ring(void) {
 }
 
 void StSetRing(u32 *ring, u32 size) { clear_ring(); }           /* ours is somewhere else */
-void StUnSetRing(void) { clear_ring(); }
+static s32 g_runs;
+s32 film_runs(void) { return g_runs; }
+void StUnSetRing(void) { clear_ring(); g_runs = 0; }
 void StCdInterrupt(void) {}
-void StSetStream(u32 mode, u32 first, u32 last, void (*each)(void), void (*end)(void)) { from_picture = first; }
+
+extern s16 g_film_keys;                         /* what ends a film: 1 = the cancel button, 2 = Start. The game allows Start only from the second time on */
+void StSetStream(u32 mode, u32 first, u32 last, void (*each)(void), void (*end)(void)) {
+    from_picture = first;
+    g_runs = 1;
+    if (settings.skip_films) {
+        g_film_keys |= 2;
+    }
+}
 
 /* 0 = there is one. While there is none, the disc goes on. */
 u32 StGetNext(u32 **data, u32 **header) {

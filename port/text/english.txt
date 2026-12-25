@@ -1,0 +1,1128 @@
+# The game's texts in English.
+#
+# Each line: a number, a space, the text. The number is made from the Japanese text (its bytes on the disc, port/host/language.c), so a text is found
+# wherever the game has it, and nothing of the game is in this file.
+#
+#   |          a new line
+#   #          the number that the game puts in
+#   =160       behind the number: the text is broken into lines of this many dots
+#   <A ~B      for messages that are put together from pieces ("Hungry Box" + "ate" + "Junk Sword"): A goes in front of the piece before it.
+#              Where the text stands alone it is B.
+#
+# A file english.txt beside sephirah.exe is used instead of this one, so a text can be tried out without building anything.
+# Names of items and creatures are those of the official English version of the remake.
+
+# ITEM.MSB
+a3301977 Level
+fc9db33b HP
+00c04bc9 VT
+069b20dd HP/VT
+52c1606e ATK
+9ff6a5d1 DEF
+ca499324 ATK/DEF
+3eafc7e6 MAX
+4b572548 <+~recovered
+e686b82b fully recovered
+d1565848 halved
+332612ae Remaining
+b007aad2 <+~up
+b873a731 <-~down
+3b4ba45d damage
+a804da3c drained
+790b80bb #
+f42999e5 Your legs have gone numb
+6ec75b8a State
+36aaad6f Paralysis
+f64e6212 Confusion
+6a266943 Poison
+cd3be7c6 Blind
+bf16cd38 Lust
+c4b533b6 Lethargy
+b969a889 Stomachache
+86dcff55 All ailments
+e3e7b414 Defenseless
+fd4dad40 Normal
+0536cf01 obtained
+92696147 You can't carry any more.
+97e8d4da was left behind
+da7fbf38 VT is running low
+5c559b53 VT has run out
+bc6bb928 <No ~none dealt
+f8053f81 From the Meta-Being:
+883cac11 From yourself:
+f8a49796 Massive power!
+f5c50d92 taken off
+c84682f8 The larva
+043a0473 <grew into ~grew
+84315516 The winged
+a5091d0a flew away
+f02a04c0 Every item on this floor|has turned into a disk
+ec7fdaff Warped
+09cccb9c On yourself:
+c8dcb741 attached itself
+41040055 It is thrilled
+a64570af <+~more
+de234e48 Reversed
+1434724d <You stepped on the ~stepped on
+fc09eeeb <Something stepped on the ~stepped on
+7e42417c broke
+db9baf2c All disks on this floor flipped over
+18f3b769 but there is nothing to drop
+95db5902 but there is nothing to spoil
+39c76686 but there is nothing to recover
+66278470 but there is nothing to degrade
+63fc45ee but there is nothing to change
+52f90e63 but there is nothing to vanish
+089df31a but there is nothing to appear
+04ddf470 but there is no brand to erase
+7a40f0fa You chipped a tooth
+a85ca739 The Earplug Bone came out
+39a467dd The deepest floor is now floor
+0c25d549 <~F
+9633a6da You are above ground
+c3f2da6f wore off
+34d76ca4 evolved
+a8627b67 vanished
+376a492a appeared
+3625af5a was erased
+30a78363 spoiled
+503f67af recovered
+54923685 degraded
+0a69b30e split
+73bf91cb cured
+59d6d62d was halved
+78843f28 <ate the ~eaten
+2a0c975e 
+623310cc <became ~changed
+a6354546 shattered
+020ac70a lost its power
+52e11bb3 <became ~changed
+868e6731 <became ~changed
+ae8c82d5 returned to normal
+2d3897c0 <~identified
+a21f52f3 No effect
+812c9eae That was delicious
+2852794d Nothing to identify
+9a228f73 But it was spoiled
+ae58199d You have a stomachache
+1d9213df MAX +#
+e742dd31 Level up
+34d54cbe Level down
+a338c2ca Degrading
+344e3de3 Spoiling
+6b13661e prevented
+20a7f7c7 Meta-Being:
+b9809aa1 
+f867edf8 taken
+8e5cb786 avoided
+39c237a4 You came back to life
+4f754a02 Sentry Angel
+c4cfe859 Coffin Man
+c7d330e7 Horned Girl
+87f60d1c Bagged One
+bd246047 Longneck
+9d4dba2c Archangel
+7712a055 Cursebringer
+7dcd2918 Doctor Angelicus
+1fb897f6 Mind Reader
+7de27948 Koriel
+12cbc795 Worker Angel
+1c5ee5ae Research Angel
+24dd0288 Eliza
+345ee843 Alice
+ef99757d Boxbearer
+4b6f2940 Collector
+db60f921 Collector's Kin
+119435d1 The Glue Brand holds it on
+8c6ce221 It's too stubborn to remove
+ca187d54 All your equipment came off
+95f9248d It can't be equipped|on this floor
+0437f65d It had a Glue Brand on it!
+4ab6711e breathed its last
+f0489d86 as the host
+0f010c9e A dead parasite came out
+47c59d8b Parasites can't attach here
+ea397e7a Your Canbl Parasite|grew to +#
+40c526fd The Canbl Parasite grew|into an ATK or DEF Parasite
+9ddddec0 The parasite came back to life
+8466272e Contents: no reaction
+71bacba3 It can't attach here
+9bcc566e came out
+1583b146 Contents:
+6e48e441 The box's bomb was disarmed
+c33d8255 But it will explode|when it is opened
+fc637a09 But disks will scatter|when it is opened
+490e5f2f But your HP will be halved|when it is opened
+fbffa77c But opening it will give|you a stomachache
+66052d9e It won't open
+18a3c5fe Out of the box came:
+eedb339d 
+289d451b was a box
+10697a53 is to be branded
+3b83643d It can't be branded
+694ee91a erased
+40ed67e5 The bone was
+693be709 EXP doubled
+a81e3e44 Invincible
+542646a1 
+0e308854 Fire, ice and lightning|defense up
+9e05c5c3 It can't be used here
+a2a52c28 It can't be placed here
+982ac8c7 There is no one to give it to
+857b0832 Equip
+8d913d84 Remove
+83c412fa Eat
+4017c1a3 Open
+cd5af234 Inject
+e3107377 Brand
+033576b0 Execute
+71409b32 Place
+0773e877 Bite
+aaae733c Attach
+72dc00d0 Throw
+2426a019 Drop
+b424b762 Self
+8e49e624 Give
+2d9fd407 Reverse
+5326450e Sword
+48c6c5a4 Details unknown.
+11e157f5 Coat
+2152ec80 Wings
+0e71899b Heart
+2623bfa0 Flesh
+01361f2f (rotten)
+3223d284 Box
+589c6a1e Fluid
+f957e7ca Brand
+c31cdc67 Torturer
+f21f8ab7 Disk
+f92378c9 Bone
+3dde5bac Parasite
+c18efcc7 It dies once it has been|attached to something.
+e378e11c Attached to yourself.
+f5b06f1a It is dead.
+edc0d5a1 Mixed
+bf3f7c75 Go down to the next floor?
+f9c8db66 Enter the Neuro Tower?
+6e74c61e Get into the dungeon, will you?
+df02b18f Enter the underground laboratory?
+cd0a9dd5 Go
+8fe96a78 Don't go
+231316ce Enter
+efb739cb Don't enter
+1eb8bcbb Enter
+452b18a6 Don't enter
+bf35390d The angel insects keep you from firing
+c908903c It can't be fired after the purification
+69840621 Thrown back by the Collector
+
+# CUD.MSB
+1e467ba3 Loading
+1eb13e5b Continue the game?
+7bdc29ba Continue
+76a7fce8 Suspend
+82be51df To the title screen
+91759ba7 Cancel
+3ccf9139 The suspended game will|not be recorded! Next time|you can only go on from|your awakening data.
+2ec5c904 This suspended game is|deleted when you load it.|Suspend the game?
+c9b32941 Yes
+dbaaf6d2 No
+93c35dd8 Checking memory card
+f2437c15 Suspended game: SAVE|(will be overwritten!)|System data: new|(uses 1 block)
+c297572a Awakening data: SAVE|(will be overwritten!)|System data: new|(uses 1 block)
+0e86fbf0 Suspended game: SAVE|System data: SAVE|Both will be overwritten!
+c72876bf Awakening data: SAVE|System data: SAVE|Both will be overwritten!
+ace143f5 Suspended game: new|(uses 1 block)|System data: SAVE|(will be overwritten!)
+886d46da Suspended game: new|System data: new|(uses 2 blocks in all)
+346edaaa Awakening data: new|(uses 1 block)|System data: SAVE|(will be overwritten!)
+73e21f6b Awakening data: new|System data: new|(uses 2 blocks in all)
+c497d78a Memory card:|checking again
+306ee02d Save the system data?
+f8bdb1c1 System data will be made.|This needs 1 free block.|Make it?
+9aca0ef2 Without system data the|ranking and other records|can't be kept.|Go on without it?
+064d7441 If you don't save the|system data, the ranking|and other records are lost.|Go on without saving?
+0c57518c Saving the awakening data.|Please don't remove|the memory card.
+fe655167 Saving the suspended game.|Please don't remove|the memory card.
+a32ca577 Saving the system data.|Please don't remove|the memory card.
+38b10281 There is no memory card!
+57811c2f The memory card|can't be reached!
+17ccb78e Saving this takes 1 block.|Save it?
+1e2d7db9 New data takes 1 block.|There isn't enough space|on the memory card!
+07410d55 New data takes 2 blocks.|There isn't enough space|on the memory card!
+19c8c1bd The memory card is|not formatted.
+9b0ca3b3 Format it
+606e3758 Don't format it
+a6e33fb7 Formatting the memory card.|Please don't remove it.
+f6bc9e07 Saving failed!
+23088cd3 Formatting failed!
+d62b0ca8 Record your progress|up to here?
+230d1cb8 Record
+cc7d16d9 Don't record
+
+# AB_MES.MSB
+da00f7c5 Brightness adjustment
+c014124d Your own setting
+b2c2bc35 Guided setting
+8bb5b1bc Back
+dfbc9a50 I see a ○.......  press the ○ button
+0fa56360 I see a □.......  press the □ button
+30469e04 Too dark to tell..  press the × button
+3f48fced Press Start to stop
+cbb0b4b7 Use left and right to set the|brightness that you like.
+763db1b3 Is this brightness all right?
+efb7099d Yes
+119a594e Again
+21ec914c [Guided setting]|Answer a few questions, and the|brightness will be just right.
+3498b16a [Your own setting]|Change the brightness as you like|with left and right.
+dd0df005 [Back]|Return to the menu.
+
+# BP.MSB
+bc0e1325 New Game
+c5f84c9b Resume
+33c031f3 Last awakening
+21480bb3 Ranking
+2228949b Change name
+cba0ff8d Settings
+5813a468 Brightness
+0869a09f Save
+5a78ea37 Hiragana
+14396306 Katakana
+71c82795 Letters
+b45dd32a Next
+c19cc1d7 Done
+ddffec2a Unused
+767b3a64 Not connected
+b260e339 Not enough space
+b11532fe Choose where to make|the data.
+98784f0b Outside
+4b233eb8 May this data|be deleted?
+f2a6017a Menu memory
+822590de Sound
+c0983f21 Music volume
+ff98f92a Effect volume
+9a1cc0be TV type
+7e599ee7 Controller
+06fa3ed4 Remember
+13475297 First
+22ed4e8c Stereo
+1b9400d1 Mono
+0da78ae4 Normal
+1a280836 Wide
+a7bc1cf4 Type A
+714054f1 Type B
+41d7a2f2 Type C
+3799abd5 Custom
+5b9df63e Attack / OK
+9f6289bd Items / OK
+b6b86d7f Cancel
+bff6255b Map
+60a29f0a Sort items
+e0eef98d Choose the type with left and right.|Press Start to go back.
+639dc1ff Vibration
+5c57fe9c On
+f7b4449d Off
+a54b1be1 Which slot do you|want to use?
+0591c431 Slot 1
+0691c5c4 Slot 2
+853271fa Checking memory card
+41f71625 Loading the awakening data.|Please don't remove|the memory card!
+e3a55bd8 Loading the suspended game.|Please don't remove|the memory card!
+56946242 Deleting the suspended game.|Please don't remove|the memory card!
+ee4946c7 Making the system data.|Please don't remove|the memory card!
+c4578cf4 Saving the system data.|Please don't remove|the memory card!
+645169b9 There already is system data.|Overwrite it?
+3f5560d5 Overwrite the system data
+fbcb2e38 Load this system data
+b1cced7f Loading the system data.|Please don't remove the memory card.
+99b40da7 There is no memory card!
+9ba70914 The memory card is broken!
+1e5f1f78 There is no system data.|Make it now?
+e5f6f6ec Make system data
+a68bc36d Don't make system data
+4a0d5746 Without system data the ranking|and other records can't be kept.|Is that all right?
+c609f153 Yes
+a0228c96 No
+51b6e7bb Suspended game: LOAD|It is deleted after|loading!
+6c12e7d7 Awakening data: LOAD|The game goes on from|your last awakening.
+a4c8e9db The memory card is|not formatted.
+c7e5b2c9 Format it
+a043e848 Formatting.|Please don't remove|the memory card!
+0ed7f032 Formatting failed
+858a54c5 Load it now?
+9695a89f Loading.|Please don't remove|the memory card.
+55af9d4e Loading failed
+e99160c8 Loaded
+f6bcab76 There is no save data
+778b2358 There is no awakening data
+df434339 There is no suspended game
+baaabdd0 The save data is broken.|Please use another|memory card.
+74bba33d Save it now?
+2f116db5 There already is save data.|May it be overwritten?
+114c4083 New data takes 1 block.|There isn't enough space|on the memory card!
+8a4f357f New data takes 2 blocks.|There isn't enough space|on the memory card!
+3f53aec6 Saving failed
+c1caaf60 Saved
+75d279d6 Scene list
+1014f8eb Item list
+7b4cf100 Movie list
+9e63d21d "Baroque" does not end here.|You can go on playing|after the ending.||Save your awakening data now?
+534eaeed Save it and go to the title screen
+9f481a82 Go to the title screen without saving
+783289c6 There already is awakening data.|Overwrite it?
+b2582faa End the game without saving|the awakening data?
+b3769d44 Saving the awakening data.|Please don't remove the memory card.
+9a4011a7 Saving the system data.|Please don't remove the memory card.
+0f2445c9 System data: new|(uses 1 block)
+2140915d New data takes 1 block.|There isn't enough space|on the memory card!
+e015c562 There is no system data.|The game starts with the first settings.
+d5719711 There is no system data.|The game goes on with the first settings.
+3d543182 There is no system data.|All settings go back to the first ones.
+03103f48 The system data is broken!
+8a5a8f18 The suspended game is broken!
+cde33d85 The awakening data is broken!
+317d727b Saving the settings
+c114511c Saving the system data.|Please don't remove|the memory card!
+6607f7d0 Memory card: checking again
+
+# ITEM.MSB: the items, each name with what is said about it
+ca86d39a Junk Sword
+387806e4=160 A sword that looks weak, and is.
+f224182e Atonement Sword
+14a70dd0=160 A basic sword.
+3c7dba03 Cleansing Sword
+14c659ca=160 A sword with great power.
+90ead488 Purification Sword
+1ca9024c=160 A sword with immense power.
+9db11965 Cremation Sword
+e6932b4a=160 A sword of fire.
+dc50625f Frost Sword
+7d4ad3b7=160 A sword of ice.
+92f4ca19 Thunder Sword
+762fe0ae=160 A sword of lightning.
+b76613a4 Life Sword
+ffe11b14=160 A sword that raises MAX HP by #.
+2ecb0ffb Vitality Sword
+c8efb876=160 A sword that raises MAX VT by #.
+7ea3e31a Protector Sword
+a9a8ca2d=160 A sword that raises DEF by #.
+8ebc2a9d Lucky Sword
+dfb4660e=160 A sword that makes lucky hits more likely.
+c51cee1b Unlucky Sword
+5872a71f=160 A sword that makes lucky hits less likely.
+9b145c31 Storm Sword
+d2e6c12e=160 A sword that sometimes sends a Meta-Being flying when it hits.
+435d3c11 Comet Sword
+66cb40ae=160 A sword with a very fast attack.
+c2132b9c Combo Sword
+f2ab26a0=160 A sword that cuts again on the backswing.
+727e4bf3 Shockwave Sword
+1f7c1965=160 A sword that sometimes sends out a shockwave to strike from afar.
+3debe234 Trident Sword
+d16ff7f8=160 A sword whose tip sometimes opens in three directions for three hits.
+8f497559 Rusty Sword
+5e5daf9f=160 A sword that loses 1 ATK with every hit.
+12df6a60 Twin Sword
+3d2986d3=160 A sword of which you can equip two.
+dc0692bc Desperation Sword
+82a026d1=160 A sword that gets stronger as your HP gets lower.
+1ec2560a Explosion Sword
+e42f9bc4=160 A sword whose explosions deal fire damage. Its attack is slow.
+45472aa7 Chance Sword
+eddbe80b=160 Enormously powerful when it hits, but hard to handle: it often misses.
+efc23255 Fallen Sword
+60c9846f=160 An extremely powerful sword, but every swing costs you 5 HP.
+b582bb28 Vampire Sword
+7b8e7bce=160 Now and then it drains HP from a Meta-Being. It may grow stronger.
+c6ecc5c9 Growth Sword
+f68451bc=160 Gets stronger each time you go down the stairs, but EXP is 1/4 while you wear it. Taking it off resets it.
+40abea74 Glass Sword
+827d9a77=160 Many lucky hits, but it shatters when you take the stairs or remove it.
+c61afa42 Rose Sword
+4e295e41=160 Sometimes paralyzes a Meta-Being, but it may numb your own legs too.
+33f1d3a9 Twisted Sword
+615e624f=160 A sword that sometimes hits with massive power.
+18155267 Triple E Sword
+07f91c5e=160 A sword with three elements: fire, ice and lightning.
+8443f774 Angelic Rifle
+6ac230e4=160 A gun of absolute power that sends Meta-Beings to their graves.
+c127df90 Puny Coat
+ecb0a008=160 A weak coat.
+472bd61f Leather Coat
+71563a0b=160 A basic coat.
+cb6d1919 Beast Coat
+5b457d1a=160 A coat made of a wild beast's hide.
+5ed7ba5b Asbestos Coat
+8db2c172=160 A coat that resists fire attacks.
+79cf9110 Fleece Coat
+52ab5f9d=160 A coat that resists ice attacks.
+dffe4d0f Rubber Coat
+060bd9f6=160 A coat that resists lightning attacks.
+8e551b33 Life Coat
+e8b7ec8f=160 A coat that raises MAX HP by #.
+fe2e5a42 Vitality Coat
+b8756919=160 A coat that raises MAX VT by #.
+8f9ac4e2 AD Coat
+a51437e3=160 A coat that raises ATK by #.
+b15fdbec Lucky Coat
+7791f2a1=160 A coat that makes lucky hits more likely.
+bd351422 Unlucky Coat
+d61bec7a=160 A coat that makes lucky hits less likely.
+083cee4e Lost Coat
+f4c5fbdf=160 A coat with high defense, but VT drains faster while you wear it.
+e0033da8 Old Coat
+7da01cc7=160 A coat that loses 1 DEF whenever you take damage.
+d9c5530f Exposure Coat
+f3b8a228=160 Strong, but in front of a Meta-Being you will feel like taking it off.
+e7086098 Growth Coat
+af222acd=160 DEF rises each time you go down the stairs, but EXP is 1/4 while you wear it. Taking it off resets it.
+c430a6ac Stubborn Coat
+72ebf9f9=160 Can't be taken off once it is on. With the Stubborn Wings its defense doubles.
+de6e04b8 Twisted Coat
+bfe38361=160 A coat that wards off every ailment except stomachache and confusion.
+157a1843 Glass Coat
+e53fbbbd=160 A coat with high defense, but it shatters when you take the stairs or remove it.
+cb41636e Triple E Coat
+681df7f3=160 A coat that resists fire, ice and lightning attacks.
+14c75115 Stamina Wings
+1606f173=160 Wings that slow the loss of VT to 3/4.
+2faf173a Attack Wings
+9decf376=160 Wings that raise ATK by #.
+5df4fbf7 Defense Wings
+2a40fc3f=160 Wings that raise DEF by #.
+697af173 Lucky Wings
+7f95e8a0=160 Wings that make lucky hits more likely.
+871becaf Hope Wings
+0d0bbdc5=160 Wings that raise|MAX HP, MAX VT, ATK|and DEF by # each.
+fba67583 Experience Wings
+28ac3cc3=160 Wings that give you 20 more EXP for each Meta-Being you defeat.
+d304a0f6 Paralysis Wings
+9f7d0227=160 Wings that prevent paralysis.
+5d24ea3d Calm Wings
+e91416a6=160 Wings that prevent confusion and lust.
+600b2c1a Antidote Wings
+62b37bfc=160 Wings that prevent poison and paralysis.
+b5c83533 Sight Wings
+5e0aadaa=160 Wings that prevent blindness and lust.
+5a4f91ff Special Wings
+29d72759=160 Wings that prevent every ailment except stomachache.
+112e95d2 Stubborn Wings
+fd5ebe9c=160 Can't be taken off once they are on. They double the defense of the Stubborn Coat.
+f1d2df7d Glass Wings
+96f0fec1=160 VT recovers over time, but they shatter when you take the stairs or remove them.
+1f81723f Heart Seed
+b79381c2=160 Restores # VT. Eaten at full VT, it raises MAX VT by 10.
+83820fab Heart Fruit
+ed57d381=160 Restores all VT. Eaten at full VT, it raises MAX VT by 25.
+5661adad Burnt Heart
+86586bc0=160 A badly burnt heart. Restores all VT, but halves your HP.
+67007900 Guryu Flesh
+de9690b0=160 Restores # HP. Eaten at full HP, it raises MAX HP by 8.
+9a639fc8 Churyu Flesh
+587c1ff4=160 Restores # HP. Eaten at full HP, it raises MAX HP by 12.
+fef81383 Kenryu Flesh
+cc73fd2d=160 Restores all HP. Eaten at full HP, it raises MAX HP by 25.
+c2579135 Burnt Flesh
+923669be=160 Badly charred flesh. Restores all HP, but costs you 50 VT.
+8993f768 Empty Box
+756f7030=160 A box with nothing in it. Careful: it explodes when opened.
+58501a22 Recovery Box
+becb9239=160 A box that restores HP. You won't know how much until you open it.
+17cae73c Hope Box
+6b4f9176=160 A box with something wonderful in it. In rare cases it explodes when opened.
+b1dc9316 Twin Box
+477df520=160 A box that opens only if you have two of them.
+d9805be7 Stubborn Box
+a2babdb5=160 Opens if your total ATK is 30 or more. It holds an item of nothingness or erasing.
+594d0bb1 Addition Box
+2df60aa9=160 The item you picked up last before opening it comes out.
+0044acc9 Don't Have Box
+b6cdacfd=160 An item that you don't have yet comes out.
+07982543 Indefinite Box
+c503c8a7=160 A box with a basic item in it. In rare cases it explodes when opened.
+dd0d02da Flesh Box
+c4dda4cc=160 A box with flesh in it. In rare cases it explodes when opened.
+8f969fc6 Box Box
+0e2d8118=160 A box with a box in it. In rare cases it explodes when opened.
+88353186 Explosion Box
+84b365ca=160 It holds something explosive. Careful: the blast may be enormous.
+b96aff7e Revolution Box
+be629f40=160 It holds something revolutionary. Careful: it may explode when opened.
+a7a8bb02 Glass Box
+69e8e196=160 You can faintly see a sword inside. It may explode when opened.
+0f2274a7=160 You can faintly see a coat inside. It may explode when opened.
+e5aaa2b6=160 You can faintly see wings inside. They may explode when opened.
+f750d6dd Music Box
+44fa52b7=160 Opened at 1/3 HP or less, it restores all HP and VT. Otherwise you lose HP and VT.
+a3ad1956 Naked Box
+e65fc401=160 It holds something to wear. Careful: opening it may leave you defenseless.
+5573bfe3 Disk Box
+eece2667=160 It holds a disk. Careful: opening it may turn every item on the floor into a disk.
+3fe7db76 Double Edge Box
+938f37d8=160 Opening it halves your HP, but you are sure to get a sword.
+c1311509 Stomachache Box
+9e1dcb0a=160 Opening it gives you a stomachache, but you are sure to get an item.
+a37bc96e Hungry Box
+304750e6=160 It eats one of your items. If it doesn't explode when opened, you get the item back.
+bf996b57 Laughing Box
+8dd3963f=160 It laughs while you carry it, and when you open it. Meta-Beings will hear the laughter and find you.
+a85e8c70 Parasite Box
+de68c9cb=160 A box that turns your items into Parasite Boxes, one by one.
+3bca75a6 Wonderful Box
+3a596e83=160 A box with powerful equipment. Careful: in rare cases it explodes.
+d2fc537a Trials Box
+92b121f8=160 HP recovers at half speed while you carry it. Each Meta-Being you defeat changes what is in it, but putting it down ruins it.
+46ea5574 Toy Box
+8d019ed2=160 A joyful box that gives an item every time you open it. But it may shatter.
+711a6967 Evolve Box
+928db1f9=160 It holds an Evolution or a Recovery Fluid. In rare cases it explodes.
+8bcdf643 Nutritive Fluid
+0181f81f=160 Restores HP and VT and cures lethargy.
+52a9c230 Attack Fluid
+45ba78cc=160 Raises the ATK of your sword by 1.
+380cee04 Defense Fluid
+1111bec6=160 Raises the DEF of your coat by 1.
+f72f8563 AD Fluid
+d9984a65=160 Raises the ATK of your sword and the DEF of your coat by 1.
+8d56ae68 Rust Fluid
+8ef326a5=160 Degrades the sword you have equipped.
+78fd0c1c Acid Fluid
+9e667b3a=160 Degrades the coat you have equipped.
+6c1a6188 Evolution Fluid
+05dfdc9e=160 Raises your level by one.
+c10a2f57 Devolution Fluid
+d4175da5=160 Lowers your level by one.
+22125e4f Recovery A Fluid
+290d2036=160 Restores all your ATK. Injected at full ATK, it raises MAX ATK by 1.
+23125fe2 Recovery D Fluid
+47f8d382=160 Restores all your DEF. Injected at full DEF, it raises MAX DEF by 1.
+92eb73d0 Recovery AD Fluid
+5d96aea7=160 Restores all your ATK and DEF. Injected when full, it raises each MAX by 1.
+66ebda23 Recovery DX Fluid
+f6aada2a=160 Restores all your ATK and DEF, and raises both MAX by 2.
+c15b6009 Calming Fluid
+f4ed0ce1=160 Cures confusion and lust.
+9ac103cc Antidote Fluid
+4df88e05=160 Cures poison and paralysis.
+8c602e3f Sight Fluid
+84973245=160 Cures blindness and lust.
+13fb9a01 Invigorating Fluid
+71a78a1a=160 Cures lethargy.
+d25ad21c Special Fluid
+9dabbaec=160 Cures every ailment.
+14cae283 Hope Fluid
+ad149bfa=160 Restores everything about you. Spoiled flesh and hearts and degraded equipment recover too.
+e9d83277 Appraisal Fluid
+507a52ec=160 Identifies all your items. Throw it to learn how much HP a Meta-Being has left.
+ae306724 Preservative Fluid
+d9ef549a=160 Keeps things from spoiling and degrading. Works on your equipment, flesh and hearts.
+c0632ae7 Marrow Fluid
+d3eb3150=160 Gives you more of the bones that you carry.
+be6b075d Revolution Fluid
+fcc59be9=160 Changes your HP and VT: what you have left and what you have lost trade places.
+5e202d96 Cultivating Fluid
+bc84ccea=160 Throw it at a Meta-Being, and another of the same kind appears. Injecting it does nothing.
+ffa2cc73 Moldy Fluid
+8e8ee4fc=160 Filthy water. Injecting it hurts you. Thrown, it raises a Meta-Being's ATK by 3.
+3e5e2e29 Parasite Fluid
+00568258=160 Injecting it puts a parasite into your body.
+2ea7c319 Healing Brand
+54d6a003=160 A brand that makes HP recover faster.
+e456aac2 Stamina Brand
+daca57d4=160 A brand that halves the loss of VT.
+a082269e Immobile Brand
+6e7f07b8=160 Prevents Meta-Beings from throwing you, stealing from you and scattering your items.
+503d1e39 Disarm Brand
+7c23da81=160 Keeps boxes from exploding. Opening a box restores a little HP and VT.
+79e4c76c Appraisal Brand
+a26398c1=160 Gives you the power to appraise. All items are identified.
+bec5709e Resurrect Brand
+5c299d07=160 Brings you back to life when your HP runs out. Used once, it becomes a No Brand.
+30ce957f Me Brand
+19c4826d=160 If you die with an item that has a Me Brand, the item returns to 1F above ground.
+d7873aef Throw Brand
+d468cac9=160 Raises the range and the power of thrown items.
+9036765f Split Brand
+a2cbe5fd=160 Leave it on, and items you carry split when you go down the stairs.
+2d1f0fa3 No Brand
+41a245e3=160 A brand that has lost its power.
+657b6988 Glue Brand
+e181c602=160 A brand that keeps equipment from coming off.
+1294cc23 Unbrand Brand
+2ca496e9=160 A brand that erases brands.
+77397885 Storm Brand
+a1a09f2f=160 Your punches and sword sometimes send a Meta-Being flying.
+8ccddb52 Combo Brand
+c1ff73fb=160 Lets you cut twice in a row with a sword.
+84e1c0f3 Shockwave Brand
+7030bc51=160 Your sword sometimes sends out a shockwave.
+926b340a Trident Brand
+69ce3ca8=160 Your sword sometimes opens into three points.
+a3fea3e4 Disk Brand
+42b27f9e=160 Tells you the names of disks when you come near.
+e4c1b359 Exploding Brand
+6733a08e=160 When you take damage, in very rare cases you explode and hurt everything around you.
+673f505c Fire Breath Brand
+6ecbe30f=160 When you level up, you breathe fire.
+3153804a Eros Brand
+74213ff1=160 While you are in lust, your sword is at its fastest and your luck is better.
+acc76d7e Invincible Brand
+70938506=160 Makes you invincible for a moment after you go down the stairs.
+31852ce4 Halftime Brand
+b3875c6e=160 All ailments heal in half the time.
+cd5ae5cb Flame Torturer
+a63d05fc=160 Attacks the Meta-Beings around you with an explosion.
+bba5e8a6 Explosion Torturer
+5a824df1=160 Attacks all Meta-Beings in the room with an explosion.
+06804f12 Fire Torturer
+2143bb2b=160 Attacks all Meta-Beings in the room with fire.
+6d919e93 Ice Torturer
+2718315e=160 Attacks all Meta-Beings in the room with ice.
+5e81892d Lightning Torturer
+756db27f=160 Attacks all Meta-Beings in the room with lightning.
+8c2a0cad Paralysis Torturer
+c1cf389f=160 Paralyzes all Meta-Beings in the room.
+9768d6ac Confusion Torturer
+a6980dde=160 Confuses all Meta-Beings in the room.
+544006b7 Poison Torturer
+6e086861=160 Poisons all Meta-Beings in the room.
+d3fecad8 Blind Torturer
+3441e4be=160 Blinds all Meta-Beings in the room.
+9939f773 Stomachache Torturer
+8d6d7719=160 Gives all Meta-Beings in the room a stomachache.
+9907f976 Lust Torturer
+7d7753c8=160 Fills all Meta-Beings in the room with lust.
+bbec9b08 Lethargy Torturer
+1eef61ca=160 Makes all Meta-Beings in the room lethargic.
+553db654 Summon Torturer
+4aa7a187=160 Gathers all Meta-Beings and items of the floor in this room.
+89ac8734 Storm Torturer
+9259f9b3=160 Blows away the Meta-Beings around you.
+efc866a4 Warp Torturer
+fa671f24=160 Sends the Meta-Beings and items in the room to another room.
+db65b3f1 Heart Torturer
+131f0d96=160 Turns the Meta-Beings in the room into hearts.
+7f5fea72 Spoiled Torturer
+230fb9f5=160 Turns the Meta-Beings in the room into spoiled flesh. But the flesh you carry spoils too.
+72b70922 Rotten Torturer
+55ae41af=160 Scatters filth that hurts the Meta-Beings in the room. But your flesh and hearts spoil too.
+d685a252 Vampire Torturer
+2e320fea=160 Drains HP from the Meta-Beings in the room.
+4e47c687 Half Torturer
+a4d66838=160 Wipes out half of the Meta-Beings in the room.
+4fca0d46 Recovery Torturer
+440c9bac=160 Restores 50 HP to every Meta-Being in the room, and to you.
+4f325ff2 Revolution Torturer
+b0654887=160 For you and all Meta-Beings in the room, the HP and VT left and lost trade places.
+7e9594bb Cat Torturer
+b34f90f2=160 Puts the soul of a cat into the floor. It meows when you bump into a wall.
+010dee14 No Name Torturer
+caacc92b=160 There is no telling what will happen.
+ce2ec756 Recovery Disk
+b5bcf686=160 Restores HP and VT. Reversed: takes them.
+5f9e107f Mine Disk
+937fdad7=160 Explodes when stepped on. Reversed: you get it.
+b339b913 Flame Disk
+014994f3=160 Attacks everything around it with an explosion. Reversed: you get it.
+34d2b9b6 Explosion Disk
+33c04c24=160 Attacks the whole room with an explosion. Reversed: you get it.
+83e07eda Fire Disk
+3c68d4f9=160 Attacks everything around it with fire. Reversed: you get it.
+c5165dbb Ice Disk
+ca19f4a8=160 Attacks everything around it with ice. Reversed: you get it.
+b407ec71 Lightning Disk
+a9dcfd92=160 Attacks everything around it with lightning. Reversed: you get it.
+bdc75620 Confusion Disk
+16644a18=160 Confuses everything around it. Reversed: cures confusion, or else you get it.
+5dd1e2f4 Blind Disk
+439d3288=160 Blinds everything around it. Reversed: cures blindness, or else you get it.
+e19b969b Stomachache Disk
+0f0d988a=160 Gives everything around it a stomachache. Reversed: cures it, or else you get the disk.
+5e283234 Special Disk
+4d386488=160 Gives everything around it an ailment. Reversed: cures ailments, or else you get it.
+802e08ce Rot Disk
+6d77a675=160 Spoils one heart or flesh that you carry. Reversed: one spoiled thing recovers.
+ed98ce28 Storm Disk
+8c8b5c9b=160 Throws you backward when you step on it. Reversed: throws you forward.
+ceaf7a98 Warp Disk
+f977ea8b=160 Warps you to another room. Reversed: you get it.
+1fe90b46 Rust Disk
+65282b5d=160 Degrades your equipment with each step on it. Reversed: degraded equipment recovers by 1.
+7de36055 Food Disk
+04dd7ef9=160 Turns one of your items into food. Reversed: turns food into an item.
+387dc41e Drop Disk
+16fef29d=160 Scatters the items you carry over the room. Reversed: the same.
+39688b01 Vaporize Disk
+c7a0d238=160 One of your items vanishes. Reversed: one appears.
+c8c9dcdc Unbrand Disk
+8def1620=160 The brand on yourself vanishes. Reversed: you get it.
+f13648ff Flip Disk
+633a294b=160 Flips over every disk on the floor. Reversed: the same.
+dfb0c2c6 HPVT Disk
+bcb9fcbe=160 Raises MAX HP by 5. Reversed: raises MAX VT by 5.
+0d306106 Lust Disk
+4c6a27c6=160 Fills everything around it with lust. Reversed: cures lust, or else you get it.
+5eea798f Rock Bone
+dd65aa10=160 Biting it breaks a tooth and hurts. Thrown, it damages a Meta-Being.
+77f26289 Arrow Bone
+ade7a046=160 Biting it breaks a tooth and hurts. Thrown, it pierces all Meta-Beings in a line.
+d8d745d5 Homing Bone
+7958d0bf=160 Biting it breaks a tooth and hurts. Thrown, it follows a Meta-Being and damages it.
+b23be04f Boom Bone
+7aa1683e=160 Explodes and hurts everything around it.
+25405564 Protection Bone
+8125b948=160 Raises fire, ice and lightning defense. Wears off after a while.
+109d0472 Experience Bone
+ec187e64=160 Doubles the EXP you get. Wears off after a while.
+24e7e17f Paralysis Bone
+477f281a=160 A bone that paralyzes.
+74e23648 Confusion Bone
+9f612b4f=160 A bone that confuses.
+8296cb2b Toxic Bone
+799fe336=160 A bone that poisons.
+9f45085e Blind Bone
+f2d0edab=160 A bone that blinds.
+9e7be5b5 Stomachache Bone
+574c09c0=160 A bone that gives you a stomachache.
+80166a0b Lust Bone
+561e8d39=160 A bone that fills you with lust.
+17b987f6 Lethargy Bone
+b55150db=160 A bone that makes you lethargic.
+d9664528 Rotten Bone
+c47c972d=160 Thrown, it turns a Meta-Being into spoiled flesh. Biting it gives you a stomachache.
+496e4df0 Warp Bone
+11be4d3e=160 Warps you in an instant. Has no effect in the room with the stairs.
+a2c75dc0 Invincible Bone
+89f03c04=160 Makes you invincible. Wears off after a while.
+def6900a Earplug Bone
+34cd6f0c=160 Plugs your ears, and you hear nothing. Wears off after a while.
+9a30401b Death Bone
+ee461e98=160 Leaves you with 1 HP.
+3b8ea452 Sweat Bone
+38196823=160 Biting it leaves a puddle of body fluid at your feet. So does throwing it.
+d8646fc7 Silver Bone
+ae6c93a4=160 Biting it makes you breathe fire. Throw three to a Cursebringer to get a Toy Box.
+855ee6bb Gold Bone
+a4a548b9=160 Biting it blows up the whole room. Throw one to a Cursebringer to get a Toy Box.
+ced0b503 Port Bone
+52356521=160 Bite it after you have been to the room with the stairs, and it takes you back there. If you haven't, you stay.
+83e4d72a Identifying Bone
+8ce713b2=160 Biting it hurts, but all your items are identified.
+249b2c07 Larva
+942f4b83=160 Carry it down the stairs, and it may grow into another parasite.
+6ed49c52 Fire Parasite
+9f30b2f2=160 Attaches to a sword or to you and adds a fire attack.
+19507b95 Ice Parasite
+2c028479=160 Attaches to a sword or to you and adds an ice attack.
+9a432cbe Elec Parasite
+8b1a1c2e=160 Attaches to a sword or to you and adds a lightning attack.
+9fe23ea2 Life Parasite
+ecd58ed7=160 Attaches to you and raises MAX HP by #.
+804f4e03 Vital Parasite
+362f3f15=160 Attaches to you and raises MAX VT by #.
+8089c932 ATK Parasite
+6d27af51=160 Attaches to you and raises ATK by #.
+c73fc16a DEF Parasite
+aa5ae2ac=160 Attaches to you and raises DEF by #.
+737e0964 Lucky Parasite
+abc90c54=160 Attaches to you and makes you luckier.
+86e6e8c5 Paral Parasite
+3fc9f0c2=160 Attaches to a coat or to you and prevents paralysis.
+16e1a24e Conf Parasite
+4322253d=160 Attaches to a coat or to you and prevents confusion.
+2497ca31 Poisn Parasite
+fc5717ee=160 Attaches to a coat or to you and prevents poison.
+fd440958 Blind Parasite
+c18c7989=160 Attaches to a coat or to you and prevents blindness.
+3c7b4b6f Ache Parasite
+ce9a4ecc=160 Attaches to a coat or to you and prevents stomachache.
+e2157151 Lust Parasite
+a0419123=160 Attaches to a coat or to you and prevents lust.
+04637728 Leth Parasite
+5c268329=160 Attaches to a coat or to you and prevents lethargy.
+28362d9d Comet Parasite
+8de13c8d=160 Attaches to a sword or to you and speeds up your attack.
+e1e56b24 Aprsl Parasite
+d611db88=160 Attaches to an unknown item and identifies it.
+cb231783 Disrm Parasite
+fdec8992=160 Attaches to a box and disarms its bomb.
+89416b04 Canbl Parasite
+1f792e19=160 Eats parasites and grows. Where it attaches, it devours all others. At +11 it becomes a strong ATK or DEF Parasite.
+64eb76f1 Wing Parasite
+9ec86684=160 Flies away together with the item it attaches to.
+16c46826 Rez Parasite
+9698973c=160 Brings a dead parasite back to life.
+b3139aaa Dead Parasite
+bf3e4a5a Longneck's Crystal
+1206f2a7=160 The Idea Sephirah of the Longneck.
+226c9df1 Your Crystal
+8d91fa2a=160 Your own Idea Sephirah.
+b7d96a54 Koriel's Crystal
+fb7a409c=160 The Idea Sephirah of a Koriel.
+d3f43ad3 Bagged One's Crystal
+2e717db2=160 The Idea Sephirah of the Bagged One.
+93d0d13f Littles' Crystal
+e3475536=160 The Idea Sephirah of the Littles.
+8115ec7a Horned Girl's Crystal
+7dbd9475=160 The Idea Sephirah of the Horned Girl.
+1c892ea8 Boxbearer's Crystal
+264bbe45=160 The Idea Sephirah of the Boxbearer.
+
+# ITEM2.MSB: the list of items
+024b3cbd=272 Junk Sword   ATK +3   Thrown: 62|A sword that looks weak, and is.
+62f1fbd4=272 Atonement Sword   ATK +4   Thrown: 68|A basic sword.
+d4013eb6=272 Cleansing Sword   ATK +5   Thrown: 73|A sword with great power.
+43d905ca=272 Purification Sword   ATK +6   Thrown: 79|A sword with immense power.
+065f6cf1=272 Rusty Sword   ATK +0   Thrown: 78|A sword that loses 1 ATK with every hit.
+f72419a1=272 Storm Sword   ATK +1   Thrown: 90|A sword that sometimes sends a Meta-Being flying when it hits.
+86dd4e53=272 Comet Sword   ATK +3   Thrown: 90|A sword with a very fast attack.
+20239c65=272 Combo Sword   ATK +4   Thrown: 90|A sword that cuts again on the backswing.
+c27db405=272 Shockwave Sword   ATK +4   Thrown: 90|A sword that sometimes sends out a shockwave to strike from afar.
+61be6d06=272 Trident Sword   ATK +1   Thrown: 90|A sword whose tip sometimes opens in three directions for three hits.
+e106638b=272 Cremation Sword   ATK +4   Thrown: 82|A sword of fire.
+82a8a3b0=272 Frost Sword   ATK +4   Thrown: 82|A sword of ice.
+d00866c3=272 Thunder Sword   ATK +4   Thrown: 82|A sword of lightning.
+55a32142=272 Life Sword   ATK +4   Thrown: 80|A sword that raises MAX HP by 20.
+b6df132f=272 Vitality Sword   ATK +4   Thrown: 80|A sword that raises MAX VT by 20.
+9370c212=272 Protector Sword   ATK +4   Thrown: 80|A sword that raises DEF by 3.
+ee532924=272 Lucky Sword   ATK +3   Thrown: 80|A sword that makes lucky hits more likely.
+5a1e10c9=272 Unlucky Sword   ATK +2   Thrown: 90|A sword that makes lucky hits less likely.
+34825e53=272 Fallen Sword   ATK +13   Thrown: 90|An extremely powerful sword, but every swing costs you 5 HP.
+03a78d2f=272 Explosion Sword   ATK +9   Thrown: 80|A sword whose explosions deal fire damage. Its attack is slow.
+351fb0db=272 Vampire Sword   ATK +2   Thrown: 100|Now and then it drains HP from a Meta-Being. It may grow stronger.
+193ced46=272 Growth Sword   ATK +0   Thrown: 100|Gets stronger each time you go down the stairs, but EXP is 1/4 while you wear it. Taking it off resets it.
+94aac010=272 Rose Sword   ATK +5   Thrown: 88|Sometimes paralyzes a Meta-Being, but it may numb your own legs too.
+399d54d2=272 Chance Sword   ATK +15   Thrown: 80|Enormously powerful when it hits, but hard to handle: it often misses.
+84c5b936=272 Desperation Sword   ATK +4   Thrown: 70|A sword that gets stronger as your HP gets lower.
+1f599ca6=272 Twisted Sword   ATK +4   Thrown: 88|A sword that sometimes hits with massive power.
+1275cb21=272 Glass Sword   ATK +10   Thrown: 88|Many lucky hits, but it shatters when you take the stairs or remove it.
+59a26b24=272 Twin Sword   ATK +1   Thrown: 80|A sword of which you can equip two.
+25684f4a=272 Triple E Sword   ATK +5   Thrown: 129|A sword with three elements: fire, ice and lightning.
+66948661=272 Angelic Rifle|A gun of absolute power that sends Meta-Beings to their graves.
+1786bfce=272 Puny Coat   DEF +1   Thrown: 35|A weak coat.
+869b827b=272 Leather Coat   DEF +2   Thrown: 40|A basic coat.
+a9ee5ca7=272 Beast Coat   DEF +4   Thrown: 45|A coat made of a wild beast's hide.
+2a7dcc10=272 Asbestos Coat   DEF +2   Thrown: 50|A coat that resists fire attacks.
+1917d6d0=272 Fleece Coat   DEF +2   Thrown: 50|A coat that resists ice attacks.
+cd39c938=272 Rubber Coat   DEF +2   Thrown: 50|A coat that resists lightning attacks.
+dd6404b3=272 Life Coat   DEF +2   Thrown: 63|A coat that raises MAX HP by 25.
+5bbce146=272 Vitality Coat   DEF +2   Thrown: 49|A coat that raises MAX VT by 25.
+737d495a=272 AD Coat   DEF +2   Thrown: 72|A coat that raises ATK by 3.
+4178f802=272 Lucky Coat   DEF +2   Thrown: 66|A coat that makes lucky hits more likely.
+d5f5c41a=272 Unlucky Coat   DEF +3   Thrown: 55|A coat that makes lucky hits less likely.
+132ea52c=272 Old Coat   DEF +0   Thrown: 55|A coat that loses 1 DEF whenever you take damage.
+995d3ace=272 Exposure Coat   DEF +7   Thrown: 85|Strong, but in front of a Meta-Being you will feel like taking it off.
+13511cd0=272 Growth Coat   DEF +0   Thrown: 75|DEF rises each time you go down the stairs, but EXP is 1/4 while you wear it. Taking it off resets it.
+b65553b1=272 Stubborn Coat   DEF +4   Thrown: 155|Can't be taken off once it is on. With the Stubborn Wings its defense doubles.
+237976bc=272 Twisted Coat   DEF +4   Thrown: 99|A coat that wards off every ailment except stomachache and confusion.
+8e1c06bc=272 Glass Coat   DEF +9   Thrown: 99|A coat with high defense, but it shatters when you take the stairs or remove it.
+c8074f3b=272 Triple E Coat   DEF +3   Thrown: 129|A coat that resists fire, ice and lightning attacks.
+76c4127a=272 Lost Coat   DEF +6   Thrown: 55|A coat with high defense, but VT drains faster while you wear it.
+b27019d5=272 Stamina Wings   Thrown: 50|Wings that slow the loss of VT to 3/4.
+3b3dba34=272 Attack Wings   Thrown: 50|Wings that raise ATK by ?.
+8c1d06a0=272 Defense Wings   Thrown: 50|Wings that raise DEF by ?.
+81e1d093=272 Lucky Wings   Thrown: 50|Wings that make lucky hits more likely.
+be90b8a6=272 Hope Wings   Thrown: 50|Wings that raise MAX HP, MAX VT, ATK and DEF by ? each.
+fbc2f9c2=272 Experience Wings   Thrown: 50|Wings that give you 20 more EXP for each Meta-Being you defeat.
+9f52a1fd=272 Paralysis Wings   Thrown: 50|Wings that prevent paralysis.
+522843fc=272 Calm Wings   Thrown: 50|Wings that prevent confusion and lust.
+b8f752d9=272 Antidote Wings   Thrown: 50|Wings that prevent poison and paralysis.
+f381ee76=272 Sight Wings   Thrown: 50|Wings that prevent blindness and lust.
+d7eaeaf4=272 Special Wings   Thrown: 50|Wings that prevent every ailment except stomachache.
+549570bf=272 Stubborn Wings   Thrown: 156|Can't be taken off once they are on. They double the defense of the Stubborn Coat.
+7e93e644=272 Glass Wings   Thrown: 58|VT recovers over time, but they shatter when you take the stairs or remove them.
+4cb17b08=272 Heart Seed   Thrown: 50|Restores 30 VT. Eaten at full VT, it raises MAX VT by 10.
+616fc948=272 Heart Fruit   Thrown: 65|Restores all VT. Eaten at full VT, it raises MAX VT by 25.
+397e86a4=272 Burnt Heart   Thrown: 80|A badly burnt heart. Restores all VT, but halves your HP.
+fa1dd5a1=272 Guryu Flesh   Thrown: heals 40|Restores 30 HP. Eaten at full HP, it raises MAX HP by 8.
+76178e2c=272 Churyu Flesh   Thrown: heals 60|Restores 99 HP. Eaten at full HP, it raises MAX HP by 12.
+ad1fcb55=272 Kenryu Flesh   Thrown: heals 999|Restores all HP. Eaten at full HP, it raises MAX HP by 25.
+36d9adf9=272 Burnt Flesh   Thrown: heals 999|Badly charred flesh. Restores all HP, but costs you 50 VT.
+7ed562af=272 Empty Box   Thrown: 121|A box with nothing in it. Careful: it explodes when opened.
+e39bb96e=272 Recovery Box   Thrown: 99|A box that restores HP. You won't know how much until you open it.
+b3c2e63b=272 Hope Box   Thrown: 75|A box with something wonderful in it. In rare cases it explodes when opened.
+5d46b391=272 Twin Box   Thrown: 75|A box that opens only if you have two of them.
+4d6ac301=272 Stubborn Box   Thrown: 75|Opens if your total ATK is 30 or more. It holds an item of nothingness or erasing.
+57435a9b=272 Addition Box   Thrown: 75|The item you picked up last before opening it comes out.
+5a44696d=272 Don't Have Box   Thrown: 75|An item that you don't have yet comes out.
+6fb9ea23=272 Indefinite Box   Thrown: 75|A box with a basic item in it. In rare cases it explodes when opened.
+80a6e081=272 Flesh Box   Thrown: 75|A box with flesh in it. In rare cases it explodes when opened.
+eda434a9=272 Box Box   Thrown: 75|A box with a box in it. In rare cases it explodes when opened.
+e10730df=272 Explosion Box   Thrown: 75|It holds something explosive. Careful: the blast may be enormous.
+7ce83427=272 Revolution Box   Thrown: 75|It holds something revolutionary. Careful: it may explode when opened.
+343a11b3=272 Glass S Box   Thrown: 75|You can faintly see a sword inside. It may explode when opened.
+220d6855=272 Glass C Box   Thrown: 75|You can faintly see a coat inside. It may explode when opened.
+eeaeceb7=272 Glass W Box   Thrown: 75|You can faintly see wings inside. They may explode when opened.
+97c0b5e3=272 Music Box   Thrown: 75|Opened at 1/3 HP or less, it restores all HP and VT. Otherwise you lose HP and VT.
+4353472e=272 Naked Box   Thrown: 75|It holds something to wear. Careful: opening it may leave you defenseless.
+9d9389c9=272 Disk Box   Thrown: 75|It holds a disk. Careful: opening it may turn every item on the floor into a disk.
+db6009f3=272 Double Edge Box   Thrown: 75|Opening it halves your HP, but you are sure to get a sword.
+be2aa8be=272 Stomachache Box   Thrown: 75|Opening it gives you a stomachache, but you are sure to get an item.
+ea0cda2d=272 Hungry Box   Thrown: 128|It eats one of your items. If it doesn't explode when opened, you get the item back.
+e0297657=272 Parasite Box   Thrown: 139|A box that turns your items into Parasite Boxes, one by one.
+8c878bfa=272 Wonderful Box   Thrown: 115|A box with powerful equipment. Careful: in rare cases it explodes.
+4e4f4d82=272 Trials Box   Thrown: 108|HP recovers at half speed while you carry it. Each Meta-Being you defeat changes what is in it, but putting it down ruins it.
+d34801a6=272 Toy Box   Thrown: 155|A joyful box that gives an item every time you open it. But it may shatter.
+480bcc2c=272 Laughing Box   Thrown: 119|It laughs while you carry it, and when you open it. Meta-Beings will hear the laughter and find you.
+8675b578=272 Evolve Box   Thrown: 111|It holds an Evolution or a Recovery Fluid. In rare cases it explodes.
+200e49ed=272 Nutritive Fluid|Restores HP and VT and cures lethargy.
+4528e161=272 Attack Fluid|Raises the ATK of your sword by 1.
+aba02983=272 Defense Fluid|Raises the DEF of your coat by 1.
+f40fd6bf=272 AD Fluid|Raises the ATK of your sword and the DEF of your coat by 1.
+924d7124=272 Rust Fluid|Degrades the sword you have equipped.
+4855aa0d=272 Acid Fluid|Degrades the coat you have equipped.
+83d622c7=272 Evolution Fluid|Raises your level by one.
+16311db1=272 Devolution Fluid|Lowers your level by one.
+3bb36b6c=272 Recovery A Fluid|Restores all your ATK. Injected at full ATK, it raises MAX ATK by 1.
+3a79b833=272 Recovery D Fluid|Restores all your DEF. Injected at full DEF, it raises MAX DEF by 1.
+996c00c9=272 Recovery AD Fluid|Restores all your ATK and DEF. Injected when full, it raises each MAX by 1.
+9b22bc85=272 Recovery DX Fluid|Restores all your ATK and DEF, and raises both MAX by 2.
+b7d827d1=272 Calming Fluid|Cures confusion and lust.
+f9c5d606=272 Antidote Fluid|Cures poison and paralysis.
+e041896f=272 Sight Fluid|Cures blindness and lust.
+bf06cad2=272 Invigorating Fluid|Cures lethargy.
+97e4da2d=272 Special Fluid|Cures every ailment.
+bf2dd243=272 Hope Fluid|Restores everything about you. Spoiled flesh and hearts and degraded equipment recover too.
+041f7063=272 Appraisal Fluid|Identifies all your items. Throw it to learn how much HP a Meta-Being has left.
+12f74b8f=272 Preservative Fluid|Keeps things from spoiling and degrading. Works on your equipment, flesh and hearts.
+d235904c=272 Marrow Fluid|Gives you more of the bones that you carry.
+bd0afccb=272 Revolution Fluid|Changes your HP and VT: what you have left and what you have lost trade places.
+d8b6dea7=272 Cultivating Fluid|Throw it at a Meta-Being, and another of the same kind appears. Injecting it does nothing.
+0d324138=272 Moldy Fluid|Filthy water. Injecting it hurts you. Thrown, it raises a Meta-Being's ATK by 3.
+07476388=272 Parasite Fluid|Injecting it puts a parasite into your body.
+269b26ba=272 Healing Brand   Thrown: 83|A brand that makes HP recover faster.
+31ced18c=272 Stamina Brand   Thrown: 83|A brand that halves the loss of VT.
+4c702852=272 Immobile Brand   Thrown: 83|Prevents Meta-Beings from throwing you, stealing from you and scattering your items.
+eca94653=272 Disarm Brand   Thrown: 83|Keeps boxes from exploding. Opening a box restores a little HP and VT.
+b1480e9e=272 Appraisal Brand|Gives you the power to appraise. All items are identified.
+6a296cab=272 Resurrect Brand   Thrown: 153|Brings you back to life when your HP runs out. Used once, it becomes a No Brand.
+1867d9be=272 Me Brand   Thrown: 133|If you die with an item that has a Me Brand, the item returns to 1F above ground.
+a026994e=272 Throw Brand   Thrown: 133|Raises the range and the power of thrown items.
+38973a12=272 Split Brand   Thrown: 113|Leave it on, and items you carry split when you go down the stairs.
+5213934a=272 No Brand   Thrown: 63|A brand that has lost its power.
+ba7ded62=272 Glue Brand   Thrown: 63|A brand that keeps equipment from coming off.
+ace488ec=272 Unbrand Brand   Thrown: 63|A brand that erases brands.
+6fcdb624=272 Storm Brand   Thrown: 113|Your punches and sword sometimes send a Meta-Being flying.
+b93dc6f1=272 Combo Brand   Thrown: 113|Lets you cut twice in a row with a sword.
+df839154=272 Shockwave Brand   Thrown: 113|Your sword sometimes sends out a shockwave.
+188a45d0=272 Trident Brand   Thrown: 113|Your sword sometimes opens into three points.
+ac52e870=272 Disk Brand   Thrown: 113|Tells you the names of disks when you come near.
+d428c609=272 Exploding Brand   Thrown: 133|When you take damage, in very rare cases you explode and hurt everything around you.
+17eb4389=272 Fire Breath Brand   Thrown: 133|When you level up, you breathe fire.
+a7413671=272 Eros Brand   Thrown: 133|While you are in lust, your sword is at its fastest and your luck is better.
+48ad0511=272 Invincible Brand|Makes you invincible for a moment after you go down the stairs.
+b9eca37b=272 Halftime Brand|All ailments heal in half the time.
+eb75b3ce=272 Flame Torturer|Attacks the Meta-Beings around you with an explosion.
+62cb918e=272 Explosion Torturer|Attacks all Meta-Beings in the room with an explosion.
+4957440e=272 Fire Torturer|Attacks all Meta-Beings in the room with fire.
+37c813d4=272 Ice Torturer|Attacks all Meta-Beings in the room with ice.
+a9c74637=272 Lightning Torturer|Attacks all Meta-Beings in the room with lightning.
+dd741209=272 Paralysis Torturer|Paralyzes all Meta-Beings in the room.
+1c565701=272 Confusion Torturer|Confuses all Meta-Beings in the room.
+6faf9671=272 Poison Torturer|Poisons all Meta-Beings in the room.
+b93931f3=272 Blind Torturer|Blinds all Meta-Beings in the room.
+fd7e5cf5=272 Stomachache Torturer|Gives all Meta-Beings in the room a stomachache.
+f7ba1209=272 Lust Torturer|Fills all Meta-Beings in the room with lust.
+9d9e1195=272 Lethargy Torturer|Makes all Meta-Beings in the room lethargic.
+ede81b62=272 Summon Torturer|Gathers all Meta-Beings and items of the floor in this room.
+a01a5a90=272 Storm Torturer|Blows away the Meta-Beings around you.
+57d72817=272 Warp Torturer|Sends the Meta-Beings and items in the room to another room.
+4d21893a=272 Heart Torturer|Turns the Meta-Beings in the room into hearts.
+bdf73916=272 Spoiled Torturer|Turns the Meta-Beings in the room into spoiled flesh. But the flesh you carry spoils too.
+8cebab14=272 Rotten Torturer|Scatters filth that hurts the Meta-Beings in the room. But your flesh and hearts spoil too.
+f1a6b635=272 Vampire Torturer|Drains HP from the Meta-Beings in the room.
+c3cd5502=272 Half Torturer|Wipes out half of the Meta-Beings in the room.
+8ec5e744=272 Recovery Torturer|Restores 50 HP to every Meta-Being in the room, and to you.
+03144d45=272 Revolution Torturer|For you and all Meta-Beings in the room, the HP and VT left and lost trade places.
+25f83a1e=272 Cat Torturer|Puts the soul of a cat into the floor. It meows when you bump into a wall.
+09df725e=272 No Name Torturer|There is no telling what will happen.
+e928eac1=272 Recovery Disk|Restores HP and VT. Reversed: takes them.
+04107e75=272 Mine Disk|Explodes when stepped on. Reversed: you get it.
+2964e755=272 Flame Disk|Attacks everything around it with an explosion. Reversed: you get it.
+75ba2f80=272 Explosion Disk|Attacks the whole room with an explosion. Reversed: you get it.
+47524bee=272 Fire Disk|Attacks everything around it with fire. Reversed: you get it.
+a25ff41e=272 Ice Disk|Attacks everything around it with ice. Reversed: you get it.
+af8ad3fa=272 Lightning Disk|Attacks everything around it with lightning. Reversed: you get it.
+2566febe=272 Confusion Disk|Confuses everything around it. Reversed: cures confusion, or else you get it.
+ef1d35da=272 Blind Disk|Blinds everything around it. Reversed: cures blindness, or else you get it.
+595a64bd=272 Stomachache Disk|Gives everything around it a stomachache. Reversed: cures it, or else you get the disk.
+018bbff3=272 Special Disk|Gives everything around it an ailment. Reversed: cures ailments, or else you get it.
+f10ff76c=272 Rot Disk|Spoils one heart or flesh that you carry. Reversed: one spoiled thing recovers.
+39791caf=272 Storm Disk|Throws you backward when you step on it. Reversed: throws you forward.
+e4537715=272 Warp Disk|Warps you to another room. Reversed: you get it.
+d3582a86=272 Rust Disk|Degrades your equipment with each step on it. Reversed: degraded equipment recovers by 1.
+fa00fda3=272 Food Disk|Turns one of your items into food. Reversed: turns food into an item.
+a87eb678=272 Drop Disk|Scatters the items you carry over the room. Reversed: the same.
+7f10d836=272 Vaporize Disk|One of your items vanishes. Reversed: one appears.
+9371540b=272 Unbrand Disk|The brand on yourself vanishes. Reversed: you get it.
+77756af9=272 Flip Disk|Flips over every disk on the floor. Reversed: the same.
+42206471=272 HPVT Disk|Raises MAX HP by 5. Reversed: raises MAX VT by 5.
+8fdf00dc=272 Lust Disk|Fills everything around it with lust. Reversed: cures lust, or else you get it.
+c1561290=272 Rock Bone   Thrown: 88|Biting it breaks a tooth and hurts. Thrown, it damages a Meta-Being.
+1f0023da=272 Arrow Bone   Thrown: 85|Biting it breaks a tooth and hurts. Thrown, it pierces all Meta-Beings in a line.
+f18a8064=272 Homing Bone   Thrown: 82|Biting it breaks a tooth and hurts. Thrown, it follows a Meta-Being and damages it.
+98da9a52=272 Boom Bone   Thrown: 82|Explodes and hurts everything around it.
+2dcb7353=272 Protection Bone   Thrown: 82|Raises fire, ice and lightning defense. Wears off after a while.
+8b72e660=272 Experience Bone   Thrown: 92|Doubles the EXP you get. Wears off after a while.
+4950ceca=272 Paralysis Bone|A bone that paralyzes.
+b3473262=272 Confusion Bone|A bone that confuses.
+3f2a61fc=272 Toxic Bone|A bone that poisons.
+8cc476b4=272 Blind Bone|A bone that blinds.
+2bd01772=272 Stomachache Bone|A bone that gives you a stomachache.
+3482e70f=272 Lust Bone|A bone that fills you with lust.
+d52c37c4=272 Lethargy Bone|A bone that makes you lethargic.
+3861aa9e=272 Rotten Bone|Thrown, it turns a Meta-Being into spoiled flesh. Biting it gives you a stomachache.
+f1a5b897=272 Warp Bone|Warps you in an instant. Has no effect in the room with the stairs.
+d61bb73b=272 Invincible Bone|Makes you invincible. Wears off after a while.
+5892c3c4=272 Earplug Bone   Thrown: 92|Plugs your ears, and you hear nothing. Wears off after a while.
+9826a97e=272 Death Bone|Leaves you with 1 HP.
+f8d9bb43=272 Sweat Bone|Biting it leaves a puddle of body fluid at your feet. So does throwing it.
+bfab5b93=272 Silver Bone   Thrown: 90|Biting it makes you breathe fire. Throw three to a Cursebringer to get a Toy Box.
+4cd39392=272 Gold Bone   Thrown: 90|Biting it blows up the whole room. Throw one to a Cursebringer to get a Toy Box.
+bc8c83cc=272 Port Bone|Bite it after you have been to the room with the stairs, and it takes you back there. If you haven't, you stay.
+8b0ae786=272 Identifying Bone|Biting it hurts, but all your items are identified.
+c04153c2=272 Larva   Thrown: 70|Carry it down the stairs, and it may grow into another parasite.
+42ec1224=272 Fire Parasite   Thrown: 70|Attaches to a sword or to you and adds a fire attack.
+7b1c842c=272 Ice Parasite   Thrown: 70|Attaches to a sword or to you and adds an ice attack.
+3097b6b4=272 Elec Parasite   Thrown: 70|Attaches to a sword or to you and adds a lightning attack.
+28821653=272 Life Parasite   Thrown: 90|Attaches to you and raises MAX HP by ?.
+4cfa8320=272 Vital Parasite   Thrown: 90|Attaches to you and raises MAX VT by ?.
+ff493a09=272 ATK Parasite   Thrown: 90|Attaches to you and raises ATK by ?.
+1ee345fe=272 DEF Parasite   Thrown: 90|Attaches to you and raises DEF by ?.
+aa6d0b40=272 Lucky Parasite   Thrown: 90|Attaches to you and makes you luckier.
+f5092da3=272 Paral Parasite   Thrown: 60|Attaches to a coat or to you and prevents paralysis.
+e14a88d7=272 Conf Parasite   Thrown: 60|Attaches to a coat or to you and prevents confusion.
+d76ec421=272 Poisn Parasite   Thrown: 90|Attaches to a coat or to you and prevents poison.
+dd83d521=272 Blind Parasite   Thrown: 60|Attaches to a coat or to you and prevents blindness.
+63d853eb=272 Ache Parasite   Thrown: 60|Attaches to a coat or to you and prevents stomachache.
+5bbc4b62=272 Lust Parasite   Thrown: 60|Attaches to a coat or to you and prevents lust.
+24383249=272 Leth Parasite   Thrown: 60|Attaches to a coat or to you and prevents lethargy.
+2901c6ba=272 Comet Parasite   Thrown: 90|Attaches to a sword or to you and speeds up your attack.
+86ecfce7=272 Aprsl Parasite   Thrown: 90|Attaches to an unknown item and identifies it.
+96739957=272 Disrm Parasite   Thrown: 81|Attaches to a box and disarms its bomb.
+80345487=272 Canbl Parasite   Thrown: 81|Eats parasites and grows. Where it attaches, it devours all others. At +11 it becomes a strong ATK or DEF Parasite.
+a5296374=272 Wing Parasite|Flies away together with the item it attaches to.
+d5deada4=272 Rez Parasite   Thrown: 25|Brings a dead parasite back to life.
+9de58392=272 Dead Parasite   Thrown: 3|It is dead.
+f9c9af49=272 Longneck's Crystal   Thrown: 120|The Idea Sephirah of the Longneck.
+74deef35=272 Your Crystal   Thrown: 120|Your own Idea Sephirah.
+e21a76b4=272 Koriel's Crystal   Thrown: 120|The Idea Sephirah of a Koriel.
+dc3c6a15=272 Bagged One's Crystal   Thrown: 120|The Idea Sephirah of the Bagged One.
+5c1c21bd=272 Littles' Crystal   Thrown: 120|The Idea Sephirah of the Littles.
+9629c325=272 Horned Girl's Crystal   Thrown: 120|The Idea Sephirah of the Horned Girl.
+beaafb01=272 Boxbearer's Crystal   Thrown: 120|The Idea Sephirah of the Boxbearer.
+
+# ITEM2.MSB: the films
+ff14ccd4 Title demo|Neuro Tower ▲ PICNIC
+9450dac1 Title demo|Baroque ▲ WORDS
+9defb60e Title demo|BAROQUE MODE
+7239f0a8 Consciousness Simulation
+9b439d0f MOVIE / Logo animation
+86ae6b4e Consciousness Simulation ▲ END
+3593f3ff Consciousness Simulation ▼ END
+0f9ab7d5 Heart of 20320514 ▲ right
+0c9ab31c Heart of 20320514 ▲ left
+41946990 Crystal of Reincarnation
+9607ee1f The One Who Knows No Pain
+236ce26d O multiple gods who are not our Lord
+9de4a53e End credits
+6cd9cf56 MOVIE / for shops

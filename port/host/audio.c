@@ -5,6 +5,7 @@
 #include <string.h>
 #include "../spu/spu.h"
 #include "host.h"
+#include "settings.h"
 
 #define RATE 44100
 #define BLANKS 59.826
@@ -71,6 +72,9 @@ void audio_cd(const short *sound, int count, int rate, int channels) {
     memcpy(last, all + count, sizeof last);
 }
 
+/* a setting from 0 to 100, for the ear: 65536 = as it is */
+static int loud(int setting) { return setting * setting * 65536 / 10000; }
+
 /* The chip asks for one sample at a time. A sector comes every 53 thousandths of a second, more or less: it begins when a second one is there. */
 static void cd_sample(spu_s16 *left, spu_s16 *right, spu_s16 *heard_left, spu_s16 *heard_right) {
     if (!flows && to - from >= 3500) {
@@ -84,8 +88,8 @@ static void cd_sample(spu_s16 *left, spu_s16 *right, spu_s16 *heard_left, spu_s1
         *left = waiting[from % HELD][0];
         *right = waiting[from++ % HELD][1];
     }
-    *heard_left = *left;
-    *heard_right = *right;
+    *heard_left = *left * loud(settings.music) >> 16;
+    *heard_right = *right * loud(settings.music) >> 16;
 }
 
 /* ---- the PC ---- */
@@ -136,6 +140,10 @@ void audio_blank(void) {
     static double samples, until_tick;
     int left, done = 0;
     speakers_open();
+    spu_set_voice_gain(loud(settings.effects));
+    if (speakers) {
+        SDL_SetAudioStreamGain(speakers, loud(settings.volume) / 65536.0f);
+    }
     samples += RATE / BLANKS;
     left = (int)samples;
     samples -= left;
@@ -159,6 +167,17 @@ void audio_blank(void) {
         }
         if (file) {
             fwrite(sound, 4, done, file);
+        }
+    }
+}
+
+/* While the menu is open: nothing is to be heard. */
+void audio_pause(int on) {
+    if (speakers) {
+        if (on) {
+            SDL_PauseAudioStreamDevice(speakers);
+        } else {
+            SDL_ResumeAudioStreamDevice(speakers);
         }
     }
 }

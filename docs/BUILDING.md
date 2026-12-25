@@ -33,5 +33,6 @@ When the game calls one, the program writes its name to `sephirah.log`, returns 
 | `--shots 60,120` | saves these pictures as `shot_00060.bmp`, … |
 | `--keys FILE` | presses buttons: lines of "picture, buttons in hexadecimal, for how many pictures" |
 | `--watch ADDRESS` | writes to the log who changes the four bytes there |
+| `--items 101,712` | these things are in the bag at the beginning (the numbers in the decompilation's `src/game/data_items.c`), for use with `--region` |
 | `--region 104` | a new game begins on this floor (0 = town, 1nn = tower, 2nn = below, hexadecimal), without the films |
 | `--sound FILE` | writes what is to be heard: 44,100 samples a second, two channels of 16 bits |
