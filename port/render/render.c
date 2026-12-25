@@ -78,7 +78,7 @@ static float shape(void) {                      /* across / down */
     return a;
 }
 
-static float squeeze(void) { return on && settings.aspect != 5 ? OWN / shape() : 1; }
+static float squeeze(void) { return on ? 1 / across : 1; }
 int render_squeeze(void) { return (int)(squeeze() * 4096 + 0.5f); }
 void render_wide(int is) { wide_now = is; }
 void render_shown(void) { wide_shown = wide_now; }
@@ -510,6 +510,9 @@ void render_settings(void) {
     while (s > 1 && 1024 * s * a > most_wide) {
         s--;
     }
+    /* The game draws in turn at 0 and at 384: both have to begin at a whole dot, or every other picture is a part of a dot beside the last one. By 6: the
+     * middle (192) and the whole memory (1,024) come out even too. */
+    a = (int)(384 * s * a / 6 + 0.5f) * 6 / (384.0f * s);
     if (on && s == scale && a == across) {
         return;
     }
