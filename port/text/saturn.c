@@ -13,6 +13,7 @@ static unsigned char *brq;
 static unsigned brq_size;
 static SaturnFloor floors[48];
 static int floor_count;
+static unsigned char *program;                  /* the floor file that was read last */
 
 static unsigned get(const unsigned char *d, unsigned size, unsigned at, int bytes) {
     unsigned v = 0;
@@ -69,6 +70,8 @@ int saturn_open(const char *path) {
     image_close(&image);
     image = m;
     floor_count = 0;
+    free(program);
+    program = 0;
     return 1;
 }
 
@@ -108,32 +111,61 @@ static int pairs(const unsigned char *d, unsigned size, unsigned at, unsigned sh
     return all == 16;
 }
 
-const SaturnFloor *saturn_floor(const char *name) {
+/* A floor file as it is in the Saturn's memory; the last one is kept. */
+static unsigned program_size;
+static char program_name[12];
+
+static int program_open(const char *name) {
     char file[24];
-    unsigned sector, size, long_, i, at;
-    unsigned char *packed, *d;
+    unsigned sector, size;
+    unsigned char *packed;
+    if (!brq) {
+        return 0;
+    }
+    if (program && !strcmp(program_name, name)) {
+        return 1;
+    }
+    snprintf(file, sizeof file, "%s.BIN", name);
+    if (!image_find(&image, file, &sector, &size) || size > 1 << 20) {
+        return 0;
+    }
+    packed = malloc(size);
+    image_read(&image, sector, size, packed);
+    free(program);
+    program = unpacked(packed, size, &program_size);
+    free(packed);
+    snprintf(program_name, sizeof program_name, "%s", name);
+    return 1;
+}
+
+unsigned saturn_word(const char *name, unsigned at) { return program_open(name) ? get(program, program_size, at - FLOOR, 4) : 0; }
+unsigned saturn_half(const char *name, unsigned at) { return program_open(name) ? get(program, program_size, at - FLOOR, 2) : 0; }
+
+/* Some files are for more than one floor and have a table for each: number counts them from 0. */
+const SaturnFloor *saturn_floor(const char *name) { return saturn_floor_of(name, 0); }
+const SaturnFloor *saturn_floor_of(const char *name, int number) {
+    unsigned long_, i, at;
+    unsigned char *d;
     SaturnFloor *f;
     int k;
     if (!brq) {
         return 0;
     }
     for (k = 0; k < floor_count; k++) {
-        if (!strcmp(floors[k].name, name)) {
+        if (!strcmp(floors[k].name, name) && floors[k].number == number) {
             return &floors[k];
         }
     }
-    snprintf(file, sizeof file, "%s.BIN", name);
-    if (floor_count == 48 || !image_find(&image, file, &sector, &size) || size > 1 << 20) {
+    if (floor_count == 48 || !program_open(name)) {
         return 0;
     }
-    packed = malloc(size);
-    image_read(&image, sector, size, packed);
-    d = unpacked(packed, size, &long_);
-    free(packed);
+    d = program;
+    long_ = program_size;
     f = &floors[floor_count++];
     memset(f, 0, sizeof *f);
     snprintf(f->name, sizeof f->name, "%s", name);
-#define WORD(n) get(d, long_, 4 * (n), 4)
+    f->number = number;
+#define WORD(n) get(d, long_, 0x48 * number + 4 * (n), 4)
     f->has_plans = pairs(d, long_, WORD(10), f->plans);
     f->has_enemies = pairs(d, long_, WORD(15), f->enemies);
     f->has_items = pairs(d, long_, WORD(17), f->items);
@@ -148,6 +180,5 @@ const SaturnFloor *saturn_floor(const char *name) {
     }
     f->has_times = i > 0;
 #undef WORD
-    free(d);
     return f;
 }

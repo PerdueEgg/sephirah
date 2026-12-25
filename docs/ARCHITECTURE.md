@@ -187,10 +187,23 @@ repository, no numbers. Item numbers differ by the five items that were cut. Tes
 `port/sdk/progress.c` has the way through the tower. This version visits the same floor files in another order, some twice, and asks for `g_region` all over its code to know which floor it is on. So
 `g_region` keeps this version's number of the file, and only what is shown or goes by depth uses the Saturn's (`progress_number`). `progress_leave` decides what comes next.
 
-**Guests.** Most floors have other creatures on the Saturn, and a floor file only holds the code, tables and models of its own ones. Nine floor files that together have every creature can be loaded a second
+**Guests.** Most floors have other creatures on the Saturn, and a floor file only holds the code, tables and models of its own ones. Ten floor files that together have every creature can be loaded a second
 time, into memory of our own from `0x80c00000` on (`port/host/guests.c`): every word that points into the file is moved, and `tools/build.py` compiles their functions once more with the addresses there. A
 guest's entry then takes the place of one of the floor's own in its list of creatures. Rooms ask for people by their place in that list, so people keep theirs. Pictures of creatures and people go to
 `0x80e80000`, 128 KB for each kind, and the sound banks of the floor are exchanged too.
+
+**The dungeon in the town** (`port/sdk/below.c`). This version made three lessons out of it, and after the fourth ending a hundred floors. On the Saturn it is one small dungeon in `TRAIN.BIN`, whose twelve
+rooms are those of the lessons, so the second lesson's file (`TRN01`) is loaded and gets the Saturn's numbers: how many rooms and creatures, what lies in the rooms. `stage_start` is told that the fourth ending
+has been seen, because its hundred floors are made the way the Saturn makes these; with that mark `game_program` would also show the screen between floors every time, so `progress_choose` puts it away while the
+player is down there (bit 0x100 of `unused_36` remembers it).
+
+**Conversations of the Saturn.** They are lists of the same words as here (`include/script.h` of the decompilation), so the game can go through them itself. `talk_convert` reads one from the player's disc and
+changes what is different: the order of the bytes, addresses in the saved game (the same distance from its beginning), the pictures that go with a text, and functions, which `below.c` has again. The text is
+where the Saturn's `ALLMSG.MSB` has been read to; its English is found like any other, by its number (letters `s` to `v` in `dialogue.txt` are files of the patched Saturn disc). So far: the guide in the dungeon
+and the Coffin Man.
+
+**Sense Spheres.** Both versions take an item away with one; here it goes to the chest that the Collector looks after, on the Saturn it lies in the town in the next life. The Saturn's ten places are the
+chest's last ten, marked with 0x100 in the item's flags.
 
 ## Wording
 

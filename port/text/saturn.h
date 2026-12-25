@@ -11,8 +11,11 @@ unsigned saturn_16(unsigned at), saturn_32(unsigned at);        /* from BRQ.BIN,
 /* A floor file's own numbers. Each list of pairs is a number and its chance in 16. */
 typedef struct {
     char name[12];
+    int number;
     unsigned short plans[24], enemies[24], items[24], times[40], shares[24], kinds[24];
     int has_plans, has_enemies, has_items, has_times;
 } SaturnFloor;
+const SaturnFloor *saturn_floor_of(const char *name, int number);       /* the file's floor of that number, from 0 */
 const SaturnFloor *saturn_floor(const char *name);              /* "BF09", as here; 0 = it has none of that name */
+unsigned saturn_word(const char *name, unsigned at), saturn_half(const char *name, unsigned at);       /* from a floor file */
 #endif

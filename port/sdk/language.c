@@ -21,6 +21,9 @@ extern u16 parasite_is_mixed(Item *parasite);
 
 extern u16 n_text_draw(u8 *text, s16 x, s16 y, s32 color, u16 flags);
 extern void n_message_show(void *text, s32 number, s32 name);
+extern u8 *g_say_lowest_floor[];
+extern s32 progress_lowest(s32 number), below_here(void);
+extern __declspec(data) s32 g_game_flags;
 extern u16 n_game_item_name_draw(Item *item, u16 x, u16 y, s32 look);
 extern u8 *n_movie_text_show_line(s32 font, u8 *text, u8 shade);
 extern u8 *n_movie_text_write_line(u16 *font, u8 *text, u8 *layer, u16 line_size, u8 shade);
@@ -290,6 +293,9 @@ static void language_message_show(void *text, s32 number, s32 name) {
     static char line[256];
     u8 **piece;
     char part[128], *to = line, *before = line, *const end = line + sizeof line - 1;
+    if (text == (void *)g_say_lowest_floor) {
+        number = progress_lowest(number);
+    }
     *to = 0;
     for (piece = text; *piece; piece++) {
         const Translation *t = 0;
@@ -529,6 +535,9 @@ static void language_text_start(u8 *text, u16 x, u16 y, u16 mode, s32 window, u1
     const Translation *t = text_find(text);
     s32 n, wide = 0, left, top, room, grid;
     n_text_start(text, x, y, mode, window, speed, pause);
+    if (below_here()) {
+        g_game_flags |= 0x10;                   /* as everywhere else: port/sdk/below.c */
+    }
     talk.text = 0;
     if (options.frames) {
         host_log("text %05x x %x y %x mode %x window %x speed %d: %s", (u32)text - 0x801b6800, x, y, mode, window, speed, t ? t->text : "-");

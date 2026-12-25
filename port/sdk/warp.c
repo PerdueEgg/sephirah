@@ -17,20 +17,24 @@
 typedef struct { u16 region; u8 bottom, kind, rooms[2]; } Spot;     /* bottom: 1 = the bottom of the tower, 2 = ventilators are wanted, 3 = the shaft above the bottom */
 static const Spot spots[] = {                   /* rooms: which of the floor's rooms, + 1 */
     [WARP_HUNGONES] = {0x10e, 0, 12}, [WARP_SQUARES] = {0x110, 2}, [WARP_DEATH] = {0x10d, 0, 13}, [WARP_TOWER] = {0x10e, 0, 16}, [WARP_GOD] = {0x120, 1},
+    [WARP_COFFIN] = {0},
     [WARP_ROOM_1] = {0x10a, 0, 0, {2, 3}}, [WARP_ROOM_2] = {0x10b, 0, 0, {2, 3}}, [WARP_ROOM_3] = {0x10d, 0, 0, {2, 3}}, [WARP_ROOM_4] = {0x10f, 0, 0, {7, 11}},
 };
 static s32 asked = -1, going, warped, wanted_floor;
 static Spot spot;
 
 extern void *progress_choose(void);
+extern void below_left(void);
+extern FileLoad *g_floor_files[];
 extern s32 rules_saturn(void), progress_region(s32 floor), progress_number(void);
 extern u16 n_status_screen(void);
-extern void n_stage_start(void);
+extern void below_stage_start(void);
 extern s32 n_save_store(GameState *game, s32 how), n_save_load(GameState *game);
 extern void n_scores_update(GameState *game);
 extern void rules_begin(s32 how), rules_floor(void), rules_log(void);
 extern void n_hp_take(u16 amount);
-extern void n_game_floor_make(u16 count);
+extern __declspec(data) s16 g_hp, g_vt;
+extern void below_floor_make(u16 count);
 extern void music_keep(s32 on), music_let_go(void);
 extern void *patch_at(const char *name);
 extern u32 random_range(u32 low, u32 high);
@@ -99,6 +103,45 @@ void warp_tick(void) {
         g_progress.tries = wanted_floor;
         return;
     }
+    if (what == 97) {                           /* tests: so often in the dungeon */
+        g_progress.visit = wanted_floor;
+        return;
+    }
+    if (what == 93) {                           /* tests: the player dies, and keeps the things in the bag */
+        s32 n;
+        for (n = 0; n < 20; n++) {
+            g_state.bag[n].brand = 7;
+        }
+        g_vt = 0;                               /* of hunger */
+        g_hp = 1;
+        return;
+    }
+    if (what == 94) {                           /* tests: a Sense Sphere takes everything that lies there */
+        extern u16 below_keeper_take(Actor *actor);
+        s32 n;
+        for (n = 15; n < 65; n++) {
+            if (g_actors[n].update && actor_info(&g_actors[n])->item.id) {
+                host_log("%x taken: %d", actor_info(&g_actors[n])->item.id, below_keeper_take(&g_actors[n]));
+            }
+        }
+        return;
+    }
+    if (what == 95) {                           /* tests: to somebody who is there */
+        s32 n;
+        for (n = 1; n < 15; n++) {
+            if (g_actors[n].update && g_actors[n].model && actor_kind(&g_actors[n]) == wanted_floor) {
+                stand_near(g_actors[n].x, g_actors[n].z, 1);
+                break;
+            }
+        }
+        return;
+    }
+    if (what == 96) {                           /* tests: to a place, in squares of the map; what it is turned to = the thousands */
+        g_player.x = (wanted_floor % 100 - 50) << 19 | 0x40000;
+        g_player.z = (wanted_floor / 100 % 100 - 50) << 19 | 0x40000;
+        g_player.turn.y = g_player.angle = wanted_floor / 10000 << 10;
+        return;
+    }
     if (what == WARP_LIGHT) {
         if (g_way_out_light && !stand_near(g_way_out_light->x, g_way_out_light->z, 2)) {
             host_log("no free square near the light");
@@ -111,20 +154,33 @@ void warp_tick(void) {
         spot.bottom = wanted_floor > 200 ? 1 : wanted_floor > 100 || wanted_floor == 31 || (rules_saturn() && wanted_floor >= 21) ? 3 : 0;
         if (rules_saturn() && wanted_floor >= 21 && wanted_floor < 100) {
             spot.region = 0x11f;                /* the Saturn's 21 is the last shaft */
+        }
+        if (wanted_floor > 300) {               /* the dungeon */
+            s32 floor = wanted_floor - 300;
+            floor = !rules_saturn() && floor > 7 ? 7 : floor;
+            spot.region = 0x200 + floor;
+            spot.bottom = 0;
+            if (!options.warp) {                /* how deep it is goes by how often the player has been to its end */
+                g_progress.visit = !rules_saturn() ? 0 : floor <= 4 ? 0 : floor <= 7 ? 1 : 2;
+            }
         }       /* there the way always goes the deep way down */
     } else if (what >= 100) {                   /* test: creature what - 100 on a floor */
         spot.region = rules_saturn() && wanted_floor < 21 ? progress_region(wanted_floor) : rules_saturn() ? 0x11f : 0x100 + wanted_floor;
+        spot.region = wanted_floor > 300 ? 0x200 + wanted_floor - 300 : spot.region;
         spot.bottom = spot.region == 0x11f ? 3 : 0;
         spot.kind = what - 100;
         settings.unhurt = 1;
     } else {
         spot = spots[what];
+        spot.kind = what == WARP_COFFIN ? 60 : spot.kind;
     }
     going = warped = 1;
     g_game_flags |= 0x20004000;
 }
 
+static s32 for_below;
 void *warp_floor_choose(void) {
+    void *list;
     if (options.region >= 0) {                  /* --region 105 */
         g_region = options.region;
     }
@@ -139,11 +195,26 @@ void *warp_floor_choose(void) {
         g_game_flags |= 0x400000;               /* the power is on: water runs, and one hears it */
         spot.region = 0;
     }
-    return progress_choose();
+    if (going) {
+        below_left();
+    }
+    list = progress_choose();
+    if (going && !list && (g_region & 0xff00) == 0x200) {
+        list = g_floor_files[51 + g_progress.visit % 3];
+    }
+    if (going && (g_region & 0xff00) == 0x200 && !(g_progress.flags & STORY_END_4)) {
+        g_progress.flags |= STORY_END_4;        /* floors behind the dungeon's first one are only loaded with this; warp_status_screen puts it away again */
+        for_below = 1;
+    }
+    return list;
 }
 
 u16 warp_status_screen(void) {
     u16 stops;
+    if (for_below) {
+        for_below = 0;
+        g_progress.flags &= ~STORY_END_4;
+    }
     controls_auto(going || options.warp ? g_state.buttons[0] : 0);      /* "Continue" chooses itself */
     music_keep(settings.lost_music);
     stops = n_status_screen();
@@ -219,14 +290,14 @@ void warp_floor_make(u16 count) {
     static u8 actors[sizeof(Actor) * ACTOR_COUNT], infos[sizeof(ActorInfo) * ENEMY_COUNT], small[sizeof(SmallEffect) * 30];
     s32 tries = 0, squares = going && spot.bottom == 2;
     if (!going || (!spot.rooms[0] && !squares)) {
-        n_game_floor_make(count);
+        below_floor_make(count);
         return;
     }
     memcpy(actors, g_actors, sizeof actors);
     memcpy(infos, g_actor_infos, sizeof infos);
     memcpy(small, g_small_effects, sizeof small);
     for (;;) {
-        n_game_floor_make(count);
+        below_floor_make(count);
         if (squares ? square_find() != 0 : has_room() >= 0) {
             break;
         }
@@ -242,7 +313,7 @@ void warp_floor_make(u16 count) {
 
 void warp_stage_start(void) {
     s32 n, room;
-    n_stage_start();
+    below_stage_start();
     if (options.warp) {
         rules_log();
     }
@@ -290,12 +361,12 @@ void warp_stage_start(void) {
             }
         }
         if (who) {                              /* alone with the player, a few squares away */
-            for (n = 1; n < 15; n++) {
+            for (n = 1; n < 15 && spot.kind != 60; n++) {
                 if (g_actors[n].update && g_actors[n].model && &g_actors[n] != who) {
                     actor_remove(&g_actors[n]);
                 }
             }
-            if (!stand_near(who->x, who->z, spot.kind == 13 ? 4 : 2)) {
+            if (!stand_near(who->x, who->z, spot.kind == 13 ? 4 : spot.kind == 60 ? 1 : 2)) {
                 host_log("no free square near the creature");
             }
             if (options.warp) {

@@ -25,7 +25,7 @@ static unsigned __cdecl not_there(const PortFunction *f) {
 /* functions that stand in for the game's own ones (port/sdk/language.c, render.c, walk.c); they call those if they need them */
 extern const struct { const char *name; void *function; } port_instead[];
 extern void film_play_either(void), render_quad_add_16(void), render_quad_add_4(void), render_picture_split(void), render_scene_begin(void), render_scene_end(void), render_floor_draw(void), render_actor_near(void), render_position_near(void), render_part_draw(void), render_model_show(void), render_model_draw(void), render_job_run(void), render_frame_draw(void), walk_player(void), walk_camera_turn(void), walk_swing_draw(void);
-extern void restored_room_sounds(void), warp_floor_choose(void), warp_status_screen(void), warp_stage_start(void), warp_save_store(void), warp_save_load(void), warp_scores_update(void), rules_item_level(void), progress_leave(void), progress_prepare(void), progress_draw_large(void), progress_draw_level(void), progress_draw(void), progress_score(void), warp_hp_take(void), warp_floor_make(void);
+extern void restored_room_sounds(void), warp_floor_choose(void), warp_status_screen(void), warp_stage_start(void), warp_save_store(void), warp_save_load(void), warp_scores_update(void), rules_item_level(void), progress_leave(void), progress_prepare(void), progress_draw_large(void), progress_draw_level(void), progress_draw(void), progress_score(void), warp_hp_take(void), warp_floor_make(void), below_banks(void), below_item_make(void), below_shelf(void), below_run_script(void), below_keeper_take(void), below_shelf_forget(void);
 static void *instead(const char *name) {
     static const struct { const char *name; void *function; } drawing[] = {
         {"quad_add_16", render_quad_add_16}, {"quad_add_4", render_quad_add_4}, {"picture_split", render_picture_split},
@@ -34,7 +34,9 @@ static void *instead(const char *name) {
         {"film_play", film_play_either}, {"player_walk", walk_player}, {"camera_turn", walk_camera_turn}, {"swing_draw", walk_swing_draw},
         {"room_sounds_update", restored_room_sounds}, {"floor_choose", warp_floor_choose}, {"stage_leave", progress_leave}, {"floor_prepare", progress_prepare}, {"number_draw_large", progress_draw_large}, {"gauge_draw_level", progress_draw_level},
         {"number_draw", progress_draw}, {"score_insert", progress_score}, {"status_screen", warp_status_screen}, {"stage_start", warp_stage_start},
-        {"save_store", warp_save_store}, {"save_load", warp_save_load}, {"item_level", rules_item_level}, {"scores_update", warp_scores_update}, {"hp_take", warp_hp_take}, {"floor_make", warp_floor_make}, {0, 0},
+        {"save_store", warp_save_store}, {"save_load", warp_save_load}, {"item_level", rules_item_level}, {"scores_update", warp_scores_update}, {"hp_take", warp_hp_take}, {"floor_make", warp_floor_make}, {"banks_choose", below_banks},
+        {"item_make", below_item_make}, {"shelf_lay_out", below_shelf}, {"actor_run_script", below_run_script},
+        {"keeper_take", below_keeper_take}, {"shelf_forget", below_shelf_forget}, {0, 0},
     };
     int i;
     for (i = 0; drawing[i].name; i++) {

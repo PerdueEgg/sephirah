@@ -1,7 +1,7 @@
 # Where the English for a Japanese text is, on discs that the player has (port/text/dialogue.c). Numbers only.
 #
 # Each line: a number made from the Japanese text (port/text/find.c); then, for the fans' translation (patch 1.0.2), the file - a = ETC/ALLMSG.MSB, 0 to 2 = MSG/MSG0.MSB to
-# MSG2.MSB, i = ETC/ITEM.MSB, f = ETC/FONT.BIN, b = ETC/BP.MSB, c = ETC/CUD.MSB - and the place in it; then, for the PlayStation 2 remake, which files of DATA/TALK_EN it is, counted from 0. 12.30.40 = 40 letters from the 30th on.
+# MSG2.MSB, i = ETC/ITEM.MSB, f = ETC/FONT.BIN, b = ETC/BP.MSB, c = ETC/CUD.MSB; s to v = ZMSG0.MSB to ZMSG3.MSB of the patched Saturn disc (1.0.1) - and the place in it; then, for the PlayStation 2 remake, which files of DATA/TALK_EN it is, counted from 0. 12.30.40 = 40 letters from the 30th on.
 #
 0016f935 0:7c1e 1135
 00365593 2:50e
@@ -46,6 +46,7 @@
 059bb463 0:5fb8 184.0.69
 05a6da44 2:32b2 417.0.32
 05a6f5f3 1:2b08 36
+05b289cd u:20e8
 05dfdc9e i:179a
 05f13c0c 1:5490
 060bd9f6 i:766
@@ -53,6 +54,7 @@
 065f6cf1 f:5478
 06804f12 i:2258
 068ce5a8 2:2b3a 463
+0697ef6e u:1d64
 0699110e 1:1986 275.0.68
 06fa3ed4 b:4d2
 0732fca8 2:2016 446
@@ -207,6 +209,7 @@
 1c565701 f:7a78
 1c5ee5ae i:4090
 1c646602 0:6b9a 203.37.42
+1c731dfc u:1bc2
 1c892ea8 i:3aa6
 1c8f56e7 0:10a4 563
 1ca9024c i:d4
@@ -220,6 +223,7 @@
 1e467ba3 c:0
 1e5f1f78 b:704
 1e607064 2:1afa 442
+1e6ec07c u:22b0
 1e87a80a 0:6aa 527
 1ea13b04 1:2374
 1eb13e5b c:30
@@ -253,6 +257,7 @@
 2143bb2b i:2260
 21480bb3 b:d2
 2152ec80 i:3be2
+21693572 s:72a
 218bbf74 1:65a8 663
 219b160f 0:1222 552
 21c7e855 0:248c 807
@@ -287,10 +292,12 @@
 24e7e17f i:30da
 24f0dea7 1:1a2e 273.0.182
 25146e30 0:6788 196.25.56
+252030a7 s:d4a
 25405564 i:303e
 255dbd82 1:97a 347
 2566febe f:81c8
 25684f4a f:5832
+256de2e0 u:255a
 25d99c33 0:327a 993
 25f83a1e f:7f02
 2607097f 2:d2e 777.58.18
@@ -316,6 +323,7 @@
 2964e755 f:801e
 298ac3a7 1:4b94 583
 29abc8ce 1:26f4
+29b5b6e2 s:97e
 29d72759 i:c0c
 29e3d818 0:512e 162
 2a2f2e4e 0:70e6 1154
@@ -323,6 +331,7 @@
 2a40fc3f i:ac4
 2a418198 1:302
 2a42f70d 2:e22 363
+2a7801ab s:cac
 2a7dc864 0:e46 549
 2a7dcc10 f:595e
 2ad2c5e3 0:a7a 534
@@ -333,6 +342,7 @@
 2c028479 i:3540
 2c161dc8 0:13f8 567
 2c316751 1:427a 148.63.65
+2c399b69 u:1ee4
 2c3c3a5a 1:34b6
 2c5094e0 2:38f4 393.0.24
 2c59ac28 1:4dc8 598
@@ -361,6 +371,7 @@
 2f232211 1:5810 616
 2f30cc17 0:21e0 796
 2f4a1829 2:6144 85
+2f72af48 u:1e54
 2f8ef13c 0:4b96
 2f90e6dc 1:3778
 2faf173a i:aa0
@@ -434,6 +445,7 @@
 38973a12 f:74cc
 38b10281 c:15e
 38d7440e 0:7d2e 1138
+38f7b4c3 u:2328
 3921cb59 1:17ce 278.97.60
 3936fd3c 0:20cc 802
 39688b01 i:2d70
@@ -469,8 +481,10 @@
 3d22d9fa 1:4a36 589
 3d2618b1 0:1a80 815
 3d2986d3 i:370
+3d4cb2d8 u:1ffa
 3d543182 b:362
 3dde5bac i:3c32
+3de71fe7 u:243c
 3debe234 i:2f8
 3df3d72f 0:c78 543
 3e4352f0 1:3a38 1011
@@ -552,6 +566,7 @@
 48c6c5a4 i:4144
 48ec00d5 1:6f10 696
 48fb0e31 2:44a8 431.0.20
+490e55c1 u:1c88
 4950ceca f:892e
 4957440e f:79a4
 496cb98d 1:d92 351.68.27
@@ -560,6 +575,7 @@
 4a0d5746 b:736
 4aa7a187 i:249e
 4aaa6a59 2:4268 419.0.22
+4ae7162c u:23be
 4afcc28d 2:5738 737
 4b217d8d 2:1170 1037
 4b41cf60 1:702c 699
@@ -611,6 +627,7 @@
 51ee1295 0:dca 551
 5213934a f:7520
 522843fc f:5f50
+5228fe17 s:a0a
 52356521 i:342a
 525a2508 2:152c 46.72.134
 5274b981 1:ca4 342
@@ -670,6 +687,7 @@
 58501a22 i:ef0
 5872a71f i:1fe
 58747b8a 1:1e6a 265.0.59
+58757899 s:a60
 587c1ff4 i:de8
 5892c3c4 f:8b56
 589c6a1e i:3c00
@@ -768,6 +786,7 @@
 62f1fbd4 f:50a0
 633a294b i:2e24
 639dc1ff b:904
+63c7219e u:1f28
 63d853eb f:912a
 63f12483 a:1424 1126
 63f569d4 1:177e 311
@@ -1164,6 +1183,7 @@
 8f5cb21a 2:6a2
 8f969fc6 i:10e8
 8f9ac4e2 i:7be
+8fcd9525 s:dac
 8fdf00dc f:86b6
 902cab79 0:56d4 168.40.61
 9036765f i:1e30
@@ -1172,6 +1192,7 @@
 90ead488 i:c6
 90f04e56 2:51de 762
 912b2fa1 0:6c02 208
+913370ec u:2214
 914970c8 1:4746 1082.4.24
 91537efe 2:350e 414.0.21
 91759ba7 c:e0
@@ -1274,6 +1295,7 @@
 9ba70914 b:156
 9c473bf7 1:7dc 357
 9c62397d 0:9fc 539
+9c6d837f u:1b5e
 9c9e0ed2 2:1b2
 9cca9088 0:6b50 202.28.36
 9cd84891 2:81c4 260.0.116
@@ -1372,6 +1394,7 @@ a5296374 f:9312
 a53a7a55 2:4c40 750
 a5675f2e 1:f0
 a5c59f44 2:49e
+a5f91774 s:946
 a5f92fdc 0:2286 798
 a63a427c 1:55d6 609
 a63d05fc i:21e4
@@ -1643,6 +1666,7 @@ c5165dbb i:2964
 c51cee1b i:1f4
 c5262b0f 0:37a
 c5909c81 0:5894 171
+c5afc201 u:1f8e
 c5c285d2 2:d0
 c5c90af4 0:a34 533
 c5ca43a0 2:2718 457.433.86
@@ -1652,6 +1676,7 @@ c609f153 b:69c
 c61afa42 i:5b8
 c62258ec 0:d76 546
 c64eeed0 1:1bf6 269.115.30
+c6743262 u:1ea2
 c68b17c6 1:4712 1076.18.31
 c68b5332 1:49ce 588
 c6ecc5c9 i:506
@@ -1725,6 +1750,7 @@ ceaf7a98 i:2c14
 ced0b503 i:341c
 cee96149 0:6d32 209.245.80
 cef58359 0:4c8e 155.118.14
+cefbb878 s:df2
 cf06ba4b 1:31be
 cf2e104d 0:77a2 1116
 d006baf5 0:5808 170.29.85
@@ -1829,6 +1855,7 @@ db13cf6a 2:2374 453.0.93
 db149276 1:60ca 653
 db1da866 0:608a 186.116.63
 db25955d 0:837c 826
+db48e841 s:ac8
 db6009f3 f:68cc
 db65b3f1 i:2560
 db73f7f1 0:32c8 905
@@ -1863,6 +1890,7 @@ dee76705 1:2d96 96
 def6900a i:329c
 df16d5cd 0:4c9e 155.0.117
 df434339 b:1e0
+df5af55d u:24c6
 df839154 f:7694
 df8641af 0:63fc 194.152.37
 dfaa36b0 2:1cee 436
@@ -1967,6 +1995,7 @@ ec721f22 1:48a 355
 ec826698 1:2822
 eca94653 f:7314
 ecb0a008 i:6b8
+ecbd5134 u:1e04
 ecc289ea 0:3f24 516
 ecd58ed7 i:35c0
 ed0388d0 0:775c 1115
@@ -2056,6 +2085,7 @@ f72a45f6 1:3f26 995
 f72f8563 i:16d6
 f74dd886 0:23b8 805
 f750d6dd i:1278
+f775dd2f u:2058
 f77ca6cd 1:e10
 f796b7ef 1:8ac 333
 f7ac0218 2:39c2 396.26.104

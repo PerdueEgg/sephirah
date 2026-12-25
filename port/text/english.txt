@@ -1129,3 +1129,39 @@ ff14ccd4 Title demo|Neuro Tower ▲ PICNIC
 236ce26d O multiple gods who are not our Lord
 9de4a53e End credits
 6cd9cf56 MOVIE / for shops
+
+# What a Sense Sphere does with an item
+008a1828 was sent to the surface
+eea73469 Transfer limit reached
+
+# The Saturn version's own lines (its ALLMSG.MSB): the Coffin Man in the town, and his voice in the dungeon
+21693572 I take what I can get.|That's how I live.
+a5f91774 Don't want it.|Junk like that is no use to me.
+29b5b6e2 Those things near the Archangel are|Sense Spheres. Go straight between the|two of them to reach the Nerve Tower.
+5228fe17 There's a pattern near here. Find it|and step on it. It restores HP and VT.
+58757899 Go that way and the fish will get you.|Go the other way and you'll find the|Archangel.
+db48e841 Care to try your luck?|Then get over here, please, damn you.
+2a7801ab All set. Get in, please, damn you.
+252030a7 Welcome to my catacombs.|They're seven floors deep now.|If that suits you, get in, damn you.
+8fcd9525 The bottom is the tenth floor.|Do your best and dive in, damn you.
+cefbb878 Nobody can dig a dungeon deeper|than ten floors.
+9c6d837f Welcome! With my voice to guide you,|please enjoy this dungeon tour of|terror, damn you!!
+1c731dfc At 0 VT, your HP starts to drop. A|pattern outside heals you, so please use|it. Until then, please hang in there,|damn you.
+490e55c1 A stomachache lowers your ATK and DEF.|Please cure it with a recovery fluid,|damn you.
+0697ef6e Your VT drains while you stand around.|At zero your HP goes too, so please|eat a heart to recover, damn you.
+ecbd5134 Flesh restores HP, so please eat|all the flesh you can, damn you.
+2f72af48 You won't level up without killing|Grotesques. So go kill them!
+c6743262 A coat is meant to be worn.|Please put it on already, damn you!
+2c399b69 A sword is meant to be equipped.|Please equip it already, damn you!
+63c7219e I leave items in the rooms of this|dungeon. Please be grateful for my|kindness, damn you.
+c5afc201 Picking up a Grotesque's Idea Sephiroth|restores a little VT, so please grab|them, damn you.
+3d4cb2d8 Please watch out for patterns, damn you.|If one lies face down, you may be able|to pick it up.
+f775dd2f Punches, sword strikes, thrown items,|stomping, attack items. Please use every|way there is to beat Grotesques,|damn you!
+05b289cd Grotesques multiply while you stand|around. If you'd like to die soon,|please relax and let your guard down,|damn you.
+913370ec Poison turns your vision green and|drains your HP. Use an item to recover,|or please sweat it out until it wears|off, damn you.
+1e6ec07c In lust, Grotesques look like pretty|girls. Use an item to recover, or please|enjoy yourself until it wears off,|damn you.
+38f7b4c3 In darkness you can't see far. Use an|item to recover, or please wander about|until it wears off, damn you.
+4ae7162c When paralyzed, you can't move. Use an|item to recover, or please panic until|it wears off, damn you.
+3de71fe7 When confused, you can't move straight.|Use an item to recover, or please|stagger about until it wears off,|damn you.
+df5af55d When exhausted, you move slowly. Use an|item to recover, or please laze about|until it wears off, damn you.
+256de2e0 Rotten food gives you a stomachache and|lowers your ATK and DEF. It won't pass|until you use an item, so please suffer|with your bowels, damn you.

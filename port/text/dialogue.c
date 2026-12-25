@@ -12,13 +12,14 @@
 /* ---- the two translations ---- */
 
 enum { TALKS = 1590, TALK_SIZE = 2048 };
-enum { FANS = 8, FONT = 5, MENUS = 6 };        /* from MENUS on: the menus */
-static const struct { const char *name; char letter; } fan_files[FANS] = {
+enum { FANS = 8, FONT = 5, MENUS = 6, FAN_FILES = 12 };        /* from MENUS on: the menus; from FANS on: the Saturn disc's */
+static const struct { const char *name; char letter; } fan_files[FAN_FILES] = {
     {"ETC\\ALLMSG.MSB", 'a'}, {"MSG\\MSG0.MSB", '0'}, {"MSG\\MSG1.MSB", '1'}, {"MSG\\MSG2.MSB", '2'}, {"ETC\\ITEM.MSB", 'i'}, {"ETC\\FONT.BIN", 'f'}, {"ETC\\BP.MSB", 'b'}, {"ETC\\CUD.MSB", 'c'},
+    {"ZMSG0.MSB", 's'}, {"ZMSG1.MSB", 't'}, {"ZMSG2.MSB", 'u'}, {"ZMSG3.MSB", 'v'},
 };
 static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
-static unsigned char *fan[FANS], *remake;
-static unsigned fan_size[FANS];
+static unsigned char *fan[FAN_FILES], *remake;
+static unsigned fan_size[FAN_FILES];
 static Image fan_image;                         /* stays open: its films have subtitles */
 static char where[3][1024];                     /* the image files: the fans', the remake, the Saturn's */
 
@@ -135,11 +136,18 @@ int dialogue_open(int which, const char *path) {
     int i, k, ok = which == 1 ? fan_open(path) : which == 2 ? remake_open(path) : saturn_open(path);
     if (ok > 0) {
         snprintf(where[which - 1], sizeof where[0], "%s", path);
-        if (which == 3) {
-            host_log("the Saturn version: %s", path);
-            return ok;
+        for (i = FANS; which == 3 && i < FAN_FILES; i++) {  /* the lines that only the Saturn has, in English, if it is the patched disc */
+            unsigned sector, size;
+            free(fan[i]);
+            fan[i] = 0;
+            if (saturn_patched() && saturn_file(fan_files[i].name, &sector, &size) && size < 1 << 20) {
+                fan[i] = malloc(size + 1);
+                saturn_read(sector, 0, size, fan[i]);
+                fan[i][size] = 0xff;
+                fan_size[i] = size;
+            }
         }
-        host_log("%s: %s", which == 1 ? "the fans' translation" : "the remake's texts", path);
+        host_log("%s: %s", which == 1 ? "the fans' translation" : which == 2 ? "the remake's texts" : "the Saturn version", path);
         places_read();
         for (i = 0; i < place_count; i++) {
             for (k = 0; k < 3; k++) {
@@ -168,11 +176,12 @@ static char *from_fan(int file, unsigned at, const Translation *own) {
     static char text[1200];
     const unsigned char *s = fan[file] + at, *end = fan[file] + fan_size[file];
     const char *kind = 0;
+    int menus = file >= MENUS && file < FANS;
     char *to = text;
     unsigned i;
     for (i = 0; i < at && s[-1 - (int)i] == 0; i++) {
     }
-    if (i > 2 && file < MENUS) {                /* a picture made of letters: its first line stands as far in as its second one */
+    if (i > 2 && !menus) {                /* a picture made of letters: its first line stands as far in as its second one */
         const unsigned char *next = memchr(s, 0xfe, end - s);
         for (; next && *++next == 0 && next[1] == 0 || next && *next == 0 && to > text; ) {
             *to++ = ' ';
@@ -186,7 +195,7 @@ static char *from_fan(int file, unsigned at, const Translation *own) {
             one[0] = c < 0xd6 ? 'A' + c - 0xbc : 'a' + c - 0xd6;
             say = one;
         } else if (c == 0) {
-            say = file >= MENUS && (to == text || to[-1] == '|') ? "" : to > text && to[-1] != '|' ? " " : at ? " " : "";     /* (menus: we put a line into the middle ourselves) */
+            say = menus && (to == text || to[-1] == '|') ? "" : to > text && to[-1] != '|' ? " " : at ? " " : "";     /* (menus: we put a line into the middle ourselves) */
         } else if (c == 0xfe) {
             say = "|";
         } else if (c == 0xfc) {
@@ -291,9 +300,9 @@ static char *from_remake(const char *what) {
 static int fan_at(const Place *p, int *file, unsigned *at) {
     const char *colon = strchr(p->what, ':');
     int i;
-    for (i = 0; colon && fan[0] && i < FANS; i++) {
+    for (i = 0; colon && i < FAN_FILES; i++) {
         *at = strtoul(colon + 1, 0, 16);
-        if (fan_files[i].letter == colon[-1] && *at < fan_size[i]) {
+        if (fan[i] && fan_files[i].letter == colon[-1] && *at < fan_size[i]) {
             *file = i;
             return 1;
         }

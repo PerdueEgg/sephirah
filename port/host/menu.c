@@ -91,11 +91,13 @@ static const Row computer[] = {
     {"PS2 Disc", "Disc image (.iso) of the US PS2 version. Used for the official dialogue.", 0, ENGLISH_DISC, 2},
     {"Quit Game", "Closes the program. Unsaved progress is lost.", 0, QUIT},
 };
-static int warp_to = 1;
+static int warp_to = 1, warp_below = 1;
 #define NO_SAVE " Disables saving until you return to the title screen."
 static const Row warps[] = {
     {"Floor", "Select a tower floor with Left and Right, then press Enter. The Saturn ruleset has 21 floors." NO_SAVE, &warp_to, WARP_NUMBER, 0, WARP_FLOORS - 1, 1},
     {"Floor Exit", "Moves you next to the exit of the current floor.", 0, WARP, WARP_LIGHT},
+    {"Coffin Man", "Warps to the entrance of the training dungeon." NO_SAVE, 0, WARP, WARP_COFFIN},
+    {"Training Dungeon", "Select a dungeon floor with Left and Right, then press Enter. Saturn rewards are on floors 4, 7 and 10." NO_SAVE, &warp_below, WARP_NUMBER, 1, 10, 1},
     {"Hungones", "Walk under the Hungones to wake it, then step back." NO_SAVE, 0, WARP, WARP_HUNGONES},
     {"Fans", "Spinning fans on floor 16." NO_SAVE, 0, WARP, WARP_SQUARES},
     {"Death", "Warps to a room with Death." NO_SAVE, 0, WARP, WARP_DEATH},
@@ -194,7 +196,7 @@ static void choose(void) {
         settings_default_controls();
     } else if (r->kind == WARP || r->kind == WARP_NUMBER) {
         if (controls_stage()) {
-            warp_ask(r->kind == WARP ? r->low : WARP_FLOOR, warp_to);
+            warp_ask(r->kind == WARP ? r->low : WARP_FLOOR, r->at == &warp_below ? 300 + warp_below : warp_to);
             menu_toggle();
         }
     } else if (r->kind == ENGLISH_DISC) {

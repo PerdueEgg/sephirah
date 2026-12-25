@@ -30,6 +30,10 @@ typedef struct { s32 pictures, cluts; u16 kind; } CreatureFiles;
 extern __declspec(data) CreatureFiles g_enemy_files[8];
 extern const char *disc_program(void);
 extern u32 guest_load(const char *file);        /* port/host/guests.c */
+extern s32 below_here(void), below_goal(void);  /* port/sdk/below.c */
+extern FileLoad *below_choose(void);
+extern void below_left(void), below_begin(void), below_numbers(void);
+extern const SaturnFloor *below_floor(void);
 
 #define FALLEN STORY_FLOOR_FALLEN
 #define BOTTOM STORY_FLOOR_BOTTOM
@@ -87,6 +91,14 @@ u16 progress_leave(void) {
 
 /* ---- where the number is shown ---- */
 
+/* Which floor is the lowest one: a bone tells it (this version's number -> the Saturn's). */
+s32 progress_lowest(s32 number) {
+    if (!rules_saturn()) {
+        return number;
+    }
+    return (g_region & 0xff00) == 0x200 ? below_goal() : number == 5 ? 7 : number == 17 ? 14 : number == 22 ? 17 : number == 24 ? 18 : 22;
+}
+
 void progress_draw_large(s32 number, u16 x, u16 y) { n_number_draw_large(rules_saturn() && x == 0x1f && y == 2 ? progress_number() : number, x, y); }
 void progress_draw_level(s32 tiles, u16 level) { n_gauge_draw_level(tiles, rules_saturn() && tiles == (s32)g_big_letters ? progress_number() : level); }
 extern s32 language_list;
@@ -109,10 +121,10 @@ void progress_score(u16 place, GameState *game) {
 /* ---- the creatures ---- */
 
 /* For each creature from 1 to 24: its pictures among the disc's files, and which floor file has it. */
-static const u8 files[25] = {0, 0x24, 0x26, 0x1a, 0x19, 0x1f, 0x23, 0x2a, 0x27, 0x1e, 0x22, 0x21, 0x1d, 0x17, 0x2b, 0x18, 0x2c, 0x28, 0x25, 0x29, 0x20, 0x2d, 0x1b, 0x1c, 0x1a};
-enum { BF03, BF05_0, BF09_2, BF12, BF12F, BF14, BF15_0, BF17, BF20_0, NONE };
-static const struct { const char *file; u8 region; } houses[] = {{"BF03", 6}, {"BF05_0", 5}, {"BF09_2", 0x0c}, {"BF12", 0x0f}, {"BF12F", 0}, {"BF14", 0x12}, {"BF15_0", 0x13}, {"BF17", 0x18}, {"BF20_0", 0x1e}};
-static const u8 homes[25] = {NONE, BF15_0, BF17, BF05_0, BF17, BF20_0, BF14, BF20_0, BF09_2, BF14, BF05_0, BF09_2, BF12, BF09_2, BF20_0, BF05_0, BF12, BF03, NONE, BF14, BF12F, BF12, BF17, BF05_0, BF05_0};
+static const u8 files[27] = {0, 0x24, 0x26, 0x1a, 0x19, 0x1f, 0x23, 0x2a, 0x27, 0x1e, 0x22, 0x21, 0x1d, 0x17, 0x2b, 0x18, 0x2c, 0x28, 0x25, 0x29, 0x20, 0x2d, 0x1b, 0x1c, 0x1a, 0x1e, 0x25};
+enum { BF03, BF05_0, BF09_2, BF12, BF12F, BF14, BF15_0, BF17, BF20_0, TURO, NONE };
+static const struct { const char *file; u8 region; } houses[] = {{"BF03", 6}, {"BF05_0", 5}, {"BF09_2", 0x0c}, {"BF12", 0x0f}, {"BF12F", 0}, {"BF14", 0x12}, {"BF15_0", 0x13}, {"BF17", 0x18}, {"BF20_0", 0x1e}, {"TURO", 0xff}};
+static const u8 homes[27] = {NONE, BF15_0, BF17, BF05_0, BF17, BF20_0, BF14, BF20_0, BF09_2, BF14, BF05_0, BF09_2, BF12, BF09_2, BF20_0, BF05_0, BF12, BF03, NONE, BF14, BF12F, BF12, BF17, BF05_0, BF05_0, TURO, TURO};
 
 enum { CURSEBRINGER = 43 };                     /* the Saturn's number; here 66 */
 static u16 own_music[34], own_banks[39][4];
@@ -124,6 +136,9 @@ static u32 guests_at[NONE];
 static const SaturnFloor *floor_there(void) {
     char name[12];
     s32 n = progress_number();
+    if (below_here()) {
+        return below_floor();
+    }
     if (g_progress.flags & FALLEN) {
         return saturn_floor(g_region == 0x110 ? "BF21_2" : g_region == 0x11f ? "BF21" : "BF21_3");
     }
@@ -142,10 +157,25 @@ static s32 bank_of(s32 kind) { return kind == 22 ? 0x0f00 : kind >= 1 && kind <=
 
 /* The files of the floor that comes: its own pictures of creatures out, the Saturn's in. */
 void *progress_choose(void) {
-    FileLoad *from = n_floor_choose(), *to = list;
+    FileLoad *from, *to = list;
     const SaturnFloor *f;
     s32 n, slot = 0, row;
     u32 had = 0;
+    if (g_progress.unused_36 & 0x100) {         /* the last film's mark, which below_here puts away */
+        g_progress.unused_36 &= ~0x100;
+        g_progress.flags |= STORY_END_4;
+    }
+    below_begin();
+    if (below_here()) {
+        if (g_progress.flags & STORY_END_4) {
+            g_progress.unused_36 |= 0x100;
+            g_progress.flags &= ~STORY_END_4;
+        }
+        from = below_choose();
+    } else {
+        below_left();
+        from = n_floor_choose();
+    }
     if (!kept) {
         memcpy(own_music, g_floor_music, sizeof own_music);
         memcpy(own_banks, g_region_banks[1], sizeof own_banks);
@@ -166,18 +196,18 @@ void *progress_choose(void) {
         return from;
     }
     /* sounds: the first bank belongs to the place, the others to the creatures */
-    row = g_region & 0xff;
-    row = g_progress.flags & FALLEN ? (g_region == 0x115 ? 0x21 : 0x22) : row > 12 && row < 17 && !(g_game_flags & 0x400000) ? row + 22 : row;
+    row = below_here() ? 38 : g_region & 0xff;     /* (the dungeon's sounds: below_banks) */
+    row = below_here() ? row : g_progress.flags & FALLEN ? (g_region == 0x115 ? 0x21 : 0x22) : row > 12 && row < 17 && !(g_game_flags & 0x400000) ? row + 22 : row;
     memset(g_region_banks[1] + row * 4 + 1, 0, 6);
     for (n = 0, to = list; f->kinds[n] && n < 24; n++) {
-        s32 kind = f->kinds[n], same = kind == 24 ? 3 : kind, k;
+        s32 kind = f->kinds[n], same = kind == 24 ? 3 : kind == 25 ? 9 : kind == 26 ? 18 : kind, k;
         if (kind == CURSEBRINGER && progress_number() == 4) {        /* he is on the Saturn's floor 4 too; the other people are the same in both versions */
             to->id = 0x64;
             to->packed = 1;
             to->dest = (void *)(PICTURES + PICTURES_ROOM * slot++);
             to++;
         }
-        if (kind > 24) {
+        if (kind > 26) {
             continue;
         }
         for (k = 1; bank_of(same) && k < 4 && g_region_banks[1][row * 4 + k] != bank_of(same); k++) {
@@ -237,7 +267,7 @@ static s32 creature_find(s32 kind, const SpawnEntry *own, s32 count, SpawnEntry 
             return 1;
         }
     }
-    house = kind < 25 ? homes[kind] : kind == 66 ? BF05_0 : NONE;
+    house = kind < 27 ? homes[kind] : kind == 66 ? BF05_0 : NONE;
     if (house == NONE) {
         host_log("no home for creature %d", kind);
         return 0;
@@ -247,7 +277,7 @@ static s32 creature_find(s32 kind, const SpawnEntry *own, s32 count, SpawnEntry 
         here |= 1 << house;
     }
     if (guests_at[house]) {
-        floor = (FloorData *)((u32)(houses[house].region ? g_tower_floors[houses[house].region] : &g_tower_15b) - 0x8010e000 + guests_at[house]);
+        floor = (FloorData *)((u32)(houses[house].region ? g_tower_floors[houses[house].region == 0xff ? 0 : houses[house].region] : &g_tower_15b) - 0x8010e000 + guests_at[house]);
         for (k = 0; k < floor->spawn_count; k++) {
             if (floor->spawns[k].kind == kind) {
                 *to = floor->spawns[k];
@@ -266,6 +296,12 @@ static s32 creatures_come(const SaturnFloor *f, SpawnEntry *own, s32 count) {
     here = 0;                                   /* fresh guests for each floor: they keep things in their files */
     memcpy(spawns, own, PLACES * sizeof *own);
     memset(shares, 0, sizeof shares);
+    if (below_here()) {                         /* this version's lessons have others; nothing there asks for a place in the list */
+        for (n = 0; f->kinds[n] && n < 8 && creature_find(f->kinds[n], own, 0, &spawns[n]); n++) {
+            loads[n] = spawns[n];
+        }
+        return n;
+    }
     for (n = count; n < PLACES; n++) {          /* is there anything behind the counted ones? */
         if (own[n].kind < 1 || own[n].kind > 79 || (u32)own[n].create - 0x8010e000 >= 0x33800 || (u32)own[n].files - 0x8010e000 >= 0x33800) {
             spawns[n].kind = 0xff;
@@ -312,7 +348,10 @@ s32 progress_prepare(void) {
     if (rules_saturn()) {
         rules_floor();
     }
-    if (!f || !own) {
+    if (below_here() && g_region - 0x200 >= below_goal()) {
+        below_numbers();
+    }
+    if (!f || !own || below_here() && g_region - 0x200 >= below_goal()) {
         return n_floor_prepare();
     }
     g_floor->spawn_count = creatures_come(f, own, count);
@@ -320,6 +359,12 @@ s32 progress_prepare(void) {
     result = n_floor_prepare();
     g_floor->spawns = spawns;
     g_floor->spawn_count = count + one_more;
+    if (below_here()) {
+        for (n = 0; f->kinds[n]; n++) {
+        }
+        g_floor->spawn_count = n;
+        below_numbers();
+    }
     for (n = 0; n < 8 && g_enemy_files[n].pictures; n++) {
         s32 by = PICTURES + PICTURES_ROOM * n - g_enemy_files[n].pictures;
         g_enemy_files[n].pictures += by;

@@ -108,7 +108,7 @@ def chunks(asm):
     return t
 
 # Floor files whose creatures can live on other floors too (port/sdk/creatures.c). They are loaded into memory of our own, and have their functions once more, with the addresses there.
-GUESTS = ['BF05_0', 'BF09_2', 'BF12', 'BF14', 'BF17', 'BF20_0', 'BF03', 'BF12F', 'BF15_0']
+GUESTS = ['BF05_0', 'BF09_2', 'BF12', 'BF14', 'BF17', 'BF20_0', 'BF03', 'BF12F', 'BF15_0', 'TURO']
 GUESTS_AT, GUEST_ROOM, FLOOR_AT, FLOOR_END = 0x80c00000, 0x40000, 0x8010e000, 0x80141800
 
 def floor_file(name, places, parts, names, obj, by=0):

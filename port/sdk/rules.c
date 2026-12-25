@@ -22,6 +22,7 @@ extern s32 n_game_item_level(void);
 extern int menu_ask(const char *title, const char *const *names, const char *const *helps, int count);
 extern const char *disc_program(void);
 extern s32 progress_number(void);
+extern void below_new_game(void);
 extern u16 g_floor_music[];
 extern u16 g_enemy_powers[];                    /* counted from one place before */
 
@@ -29,7 +30,7 @@ static EnemyStats own_stats[26];
 static u16 own_first[24], own_powers[40];
 static s32 kept, told;
 
-s32 rules_saturn(void) { return RULES == 1 && saturn_there(); }
+s32 rules_saturn(void) { return (RULES & 0xff) == 1 && saturn_there(); }
 
 /* The Saturn has five items more, so numbers behind them are one or two higher there. */
 static s32 item_there(s32 kind, s32 n) {        /* this version's number (0 = the first) -> the Saturn's */
@@ -45,6 +46,8 @@ static u16 item_here(u16 id) {
     }
     return id;
 }
+
+u16 rules_item(u16 id) { return item_here(id); }
 
 static void first_values(void) {
     s32 n;
@@ -129,10 +132,11 @@ void rules_begin(s32 how) {
     static const char *const ok[] = {"Continue"};
     static const char *const missing[] = {"This save uses the Saturn ruleset. PS1 rules apply until the Saturn disc is set under System."};
     if (how == 0x100) {
+        below_new_game();
         RULES = options.rules == 0 || options.rules == 1 ? options.rules : saturn_there() && (!options.frames || options.rules == 2) ? menu_ask("Ruleset", names, helps, 2) : 0;
     }
     told = 0;
-    if (RULES == 1 && !saturn_there() && !options.frames) {
+    if ((RULES & 0xff) == 1 && !saturn_there() && !options.frames) {
         menu_ask("Saturn Disc Missing", ok, missing, 1);
     }
     apply();
@@ -183,9 +187,15 @@ void ask_wait(void) { VSync(0); }
 void rules_log(void) {
     s32 n, enemies = 0, things = 0, rooms = 0;
     for (n = 1; n < 65; n++) {
+        if (options.warp && g_actors[n].update && n < 15) {
+            host_log("actor %d: kind %d model %x at %x %x", n, actor_kind(&g_actors[n]), (u32)g_actors[n].model, g_actors[n].x, g_actors[n].z);
+        }
         if (g_actors[n].update && g_actors[n].model) {
             enemies += n < 15;
             things += n >= 15;
+            if (options.warp && n >= 15) {
+                host_log("item %x flags %x at %x %x", actor_info(&g_actors[n])->item.id, actor_info(&g_actors[n])->item.flags, g_actors[n].x, g_actors[n].z);
+            }
         }
     }
     for (n = 0; n < 64; n++) {
