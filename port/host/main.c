@@ -190,7 +190,9 @@ static LONG CALLBACK crashed(EXCEPTION_POINTERS *e) {
 /* --region 105: the game's own number of the region and floor is set just before it chooses the first floor. */
 extern void *n_floor_choose(void);              /* src/main/floors.c */
 static void *choose_region(void) {
-    *(unsigned short *)0x800bf698 = options.region;
+    if (options.region >= 0) {
+        *(unsigned short *)0x800bf698 = options.region;
+    }
     return n_floor_choose();
 }
 
