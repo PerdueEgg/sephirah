@@ -124,6 +124,16 @@ static s32 lay_out(const char *text, s32 room) {
 
 /* ---- the game and its menus: tiles ---- */
 
+/* Equal pieces of letters share their tiles: English has more letters than Japanese, and the game has set aside only so many tiles for each part of its menus. */
+static struct { u8 cell[32]; u16 tile, color; } same[256];
+static s32 same_count, same_last;
+
+extern void n_text_set_font(s32 font);
+static void language_text_set_font(s32 font) {
+    same_count = 0;
+    n_text_set_font(font);
+}
+
 static void tiles_draw(const char *line, u16 *map, s32 x, s32 y) {
     s32 wide = text_line(line, dots, ROOM), column, row, i;
     for (column = 0; column * 8 < wide; column++, x++) {
@@ -139,13 +149,27 @@ static void tiles_draw(const char *line, u16 *map, s32 x, s32 y) {
                 any |= cell[row * 2 + i] = d[0] << 6 | d[1] << 4 | d[2] << 2 | d[3];
             }
         }
-        if (any) {
+        if ((s32)g_glyph < same_last) {         /* the game begins again farther in front */
+            same_count = 0;
+        }
+        for (i = map == (u16 *)TILE_MAP ? 0 : same_count; any && i < same_count && (same[i].color != g_text_color || memcmp(same[i].cell, cell, 32)); i++) {
+        }
+        if (any && i < same_count) {
+            tile = same[i].tile;
+            below = tile + 1;
+        } else if (any) {
             glyphs_unpack(g_glyph, (u16 *)cell, g_text_color, 2);
             tile = g_glyph_tile;
             below = tile + 1;
+            if (same_count < 256 && map == (u16 *)TILE_MAP) {
+                memcpy(same[same_count].cell, cell, 32);
+                same[same_count].tile = tile;
+                same[same_count++].color = g_text_color;
+            }
             g_glyph += 2;
             g_glyph_tile += 2;
         }
+        same_last = g_glyph;
         map[(y << 6) + x] = tile;
         map[(y + 1 << 6) + x] = below;
     }
@@ -202,6 +226,8 @@ static u16 language_text_draw(u8 *text, s16 x, s16 y, s32 color, u16 flags) {
     return g_text_x;
 }
 
+extern int disc_is_patched(void);
+
 /* "Fire/Ice Parasite": 0 = one of them has no English name */
 static char *two_names(char *to, char *end, u8 *a, u8 *b) {
     const Translation *first = text_find(a), *second = text_find(b);
@@ -212,7 +238,11 @@ static char *two_names(char *to, char *end, u8 *a, u8 *b) {
     for (p = first->text; *p && *p != ' ' && to < end; p++) {
         *to++ = *p;
     }
-    return put(put(to, end, "/"), end, second->text);
+    p = second->text;
+    while ((unsigned char)*p == 0xee) {         /* one picture for both */
+        p += 3;
+    }
+    return put(put(to, end, "/"), end, p);
 }
 
 static u16 language_item_name_draw(Item *item, u16 x, u16 y, s32 look) {
@@ -223,6 +253,25 @@ static u16 language_item_name_draw(Item *item, u16 x, u16 y, s32 look) {
         }
     }
     return n_game_item_name_draw(item, x, y, look);
+}
+
+/* The patch has moved the numbers of swords and coats, for its longer names, and clears a line more below. */
+extern void n_game_item_list_draw(u16 place, s32 how, Item *bag, Item *with);
+extern void n_game_label_draw(u16 *label, u16 x, u16 y, u16 width, u16 look);
+extern void n_game_screen_clear(s32 x, s32 y, u16 x_end, u16 y_end);
+s32 language_list;                              /* 1 = the list of things is being drawn (also for port/sdk/progress.c) */
+static void language_item_list_draw(u16 place, s32 how, Item *bag, Item *with) {
+    language_list = text_fan();
+    n_game_item_list_draw(place, how, bag, with);
+    language_list = 0;
+}
+static void language_label_draw(u16 *label, u16 x, u16 y, u16 width, u16 look) { n_game_label_draw(label, language_list && (x == 38 || x == 39) ? x + 2 : x, y, width, look); }
+static void language_screen_clear(s32 x, s32 y, u16 x_end, u16 y_end) {
+    if (text_fan()) {
+        x_end += language_list && x_end == 42 ? 2 : 0;
+        y_end += x == 1 && y == 12 && x_end == 23 && y_end == 26 ? 2 : 0;
+    }
+    n_game_screen_clear(x, y, x_end, y_end);
 }
 
 /* A message is a list of pieces: 1 = the name, 0 = the end. In English they become one line. "<A ~B": A goes in front of the piece before. */
@@ -311,7 +360,7 @@ extern u8 g_letter_high;
 static void language_name_screen(u8 *self) {
     s32 begins = !(*(u16 *)(self + 0x24) & 1);
     n_movie_name_screen(self);
-    if (begins && settings.english) {
+    if (begins && (settings.english || disc_is_patched())) {
         u8 *text = (u8 *)0x801b6800 + title_name_texts[2];
         self[0x42] = 2;
         *(u8 **)(self + 0x44) = text;
@@ -323,6 +372,16 @@ static void language_name_screen(u8 *self) {
         text_write_line((u16 *)0x801c6800, &g_letter_high, (u8 *)0x8012e000, 0x110, 1);
         picture_to_vram((u8 *)0x8012e000, 0x1a028, 0x110, 0x60, 1);
     }
+}
+
+/* The patch has made the first menu wider for its letters. */
+extern void n_movie_frame_draw_box(u16 x, u16 y, u16 across, u32 down);
+extern void n_movie_picture_put(s32 page, u8 *from, u32 place, s32 unused, u16 w, u16 h);
+extern u8 title_line_a[], title_line_b[];
+static s32 wider;
+static void language_frame_draw_box(u16 x, u16 y, u16 across, u32 down) {
+    wider = x == 0x74 && y == 0x40 && across == 0x10 && text_fan();
+    n_movie_frame_draw_box(x, y, across + wider * 2, down);
 }
 
 static u8 *language_text_show_line(s32 font, u8 *text, u8 shade) {
@@ -369,6 +428,9 @@ static u8 *language_text_show_line(s32 font, u8 *text, u8 shade) {
 static u8 *language_text_write_line(u16 *font, u8 *text, u8 *layer, u16 line_size, u8 shade) {
     const Translation *t = text_find(text);
     s32 n, count, row, room, right = 0;
+    if (wider && line_size == 0x60 && (layer == title_line_a || layer == title_line_b)) {
+        line_size = 0x70;                       /* and language_picture_put */
+    }
     if (!t) {
         return n_movie_text_write_line(font, text, layer, line_size, shade);
     }
@@ -400,6 +462,10 @@ static u8 *language_text_write_line(u16 *font, u8 *text, u8 *layer, u16 line_siz
         }
     }
     return 0;
+}
+
+static void language_picture_put(s32 page, u8 *from, u32 place, s32 unused, u16 w, u16 h) {
+    n_movie_picture_put(page, from, place, unused, wider && w == 0x60 && h == 0x10 && (from == title_line_a || from == title_line_b) ? 0x70 : w, h);
 }
 
 /* ---- the conversations: tiles, letter by letter ---- */
@@ -573,7 +639,7 @@ static void language_text_write(s32 flags) {
         } else {
             char part[200];
             put(part, part + until, talk.line[n].say);
-            talk_line(n, talk.grid ? until * 8 : text_wide(part) - 1);
+            talk_line(n, talk.grid ? until * 8 : text_wide(part) - !text_fan());
         }
         until -= talk.line[n].letters;
     }
@@ -587,6 +653,7 @@ const struct { const char *name; void *function; } port_instead[] = {
     {"text_start", language_text_start}, {"text_write", language_text_write},
     {"text_draw", language_text_draw}, {"message_show", language_message_show}, {"item_name_draw", language_item_name_draw},
     {"text_show_line", language_text_show_line}, {"text_write_line", language_text_write_line}, {"name_screen", language_name_screen},
+    {"text_set_font", language_text_set_font}, {"item_list_draw", language_item_list_draw}, {"label_draw", language_label_draw}, {"screen_clear", language_screen_clear}, {"frame_draw_box", language_frame_draw_box}, {"picture_put", language_picture_put},
     {0, 0},
 };
 

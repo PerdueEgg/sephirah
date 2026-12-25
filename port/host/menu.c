@@ -5,6 +5,7 @@
 #include "../text/text.h"
 #include "host.h"
 #include "settings.h"
+#include "type.h"
 #include "controls.h"
 #include "warp.h"
 
@@ -25,7 +26,7 @@ enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, 
 static const char *const on_off[] = {"Off", "On"}, *const filters[] = {"Nearest", "Bilinear", "Sharp Bilinear"}, *const depths[] = {"PS1", "Per-Pixel"}, *const crts[] = {"Off", "Subtle", "Strong"},
     *const renderers[] = {"Original", "Enhanced"}, *const lights[] = {"PS1", "Saturn"}, *const shapes[] = {"Match Window", "16:10", "16:9", "21:9", "32:9", "4:3"},
     *const sizes[] = {"Match Window", "1x (240p)", "2x (480p)", "3x (720p)", "4x (960p)", "5x (1200p)", "6x (1440p)", "7x (1680p)", "8x (1920p)", "9x (2160p)"},
-    *const languages[] = {"Japanese", "English"}, *const ways[] = {"Original", "Modern"}, *const talks[] = {"Japanese", "Fan Translation", "Official (PS2)"}, *const percent[] = {"%"};
+    *const languages[] = {"Japanese", "English"}, *const ways[] = {"Original", "Modern"}, *const talks[] = {"Japanese", "Fan Translation", "Official (PS2)"}, *const percent[] = {"%"}, *const fonts[] = {"Sephirah", "Fan Translation"};
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 
 static const Row gameplay[] = {
@@ -36,6 +37,7 @@ static const Row gameplay[] = {
 };
 static const Row language[] = {
     {"Text", "Language of menus, items and messages.", &settings.english, SWITCH, 0, 1, 1, languages},
+    {"Text Font", "Font for English text. Fan Translation adds item icons and requires the fan translation disc.", &settings.patch_font, SWITCH, 0, 1, 1, fonts},
     {"Dialogue", "Language of conversations. Each English version requires its disc, set under System.", &settings.dialogue, NAMED, 0, 2, 1, talks},
     {"Movie Subtitles", "Shows English subtitles in movies. Requires the fan translation disc.", &settings.film_words, SWITCH, 0, 1, 1, on_off},
 };
@@ -82,7 +84,7 @@ static const Row handling[] = {
     {"Dead Zone", "Stick movement ignored around the center. Increase to stop stick drift.", &settings.dead_zone, PERCENT, 0, 60, 1, percent},
 };
 static const Row computer[] = {
-    {"Game Disc", "Selects another PS1 disc image. Restarts the program; unsaved progress is lost.", 0, OTHER_DISC},
+    {"Game Disc", "PS1 disc image, Japanese or with fan patch 1.0.2 applied. Selecting another restarts the program; unsaved progress is lost.", 0, OTHER_DISC},
     {"Fan Translation Disc", "Track 1 (.bin) of the PS1 disc with fan patch 1.0.2 applied. Used for dialogue and subtitles.", 0, ENGLISH_DISC, 1},
     {"Saturn Disc", "Track 1 (.bin) of the Japanese Saturn disc. Enables the Saturn ruleset for new games.", 0, ENGLISH_DISC, 3},
     {"PS2 Disc", "Disc image (.iso) of the US PS2 version. Used for the official dialogue.", 0, ENGLISH_DISC, 2},
@@ -113,7 +115,6 @@ static const struct { const char *name; const Row *rows; int count; } sections[S
 
 static int open, section, row, first, in_rows, waiting, sure, mouse_x, mouse_y;     /* waiting: for a key or button for this row; sure: asks once more */
 static unsigned held_before = ~0u, held_since;
-static SDL_Texture *letters;                    /* every letter that has been needed, 16 x 16 dots each */
 static float scale, off_x, off_y;
 
 /* A question before anything goes on: its answers one under the other. */
@@ -156,7 +157,10 @@ void menu_toggle(void) {
 static const Row *now(void) { return &sections[section].rows[row]; }
 
 static void change(const Row *r, int by, int round) {
-    int i, n = sizeof windows / sizeof *windows;
+    int i, n = sizeof windows / sizeof *windows, low = r->at == &settings.dialogue && disc_is_patched() ? 1 : r->low;
+    if (r->at == &settings.english && disc_is_patched()) {
+        return;                                 /* there is no Japanese on it */
+    }
     if (r->kind == SWITCH || r->kind == OTHER_KEYS) {
         *r->at = !*r->at;
         if (r->kind == OTHER_KEYS) {
@@ -170,7 +174,7 @@ static void change(const Row *r, int by, int round) {
         *r->at = i < r->low ? r->low : i > r->high ? (round ? r->low : r->high) : i;
     } else if (r->kind == NAMED) {
         i = *r->at + by;
-        *r->at = i < r->low ? r->low : i > r->high ? (round ? r->low : r->high) : i;
+        *r->at = i < low ? low : i > r->high ? (round ? low : r->high) : i;
     } else if (r->kind == CHOICE) {
         for (i = 0; i < n - 1 && windows[i] < *r->at; i++) {
         }
@@ -436,41 +440,7 @@ static void box(SDL_Renderer *to, float x, float y, float w, float h, unsigned c
     SDL_RenderFillRect(to, &r);
 }
 
-static float text(SDL_Renderer *to, float x, float y, const char *say, unsigned color) {
-    static unsigned char all[16 * 95 * 16], dots[16 * 16];
-    char one[2] = {0};
-    if (!letters) {
-        static unsigned char rgba[95 * 16 * 16][4];
-        int i, a, b;
-        for (i = 0; i < 95; i++) {
-            one[0] = 32 + i;
-            text_line(one, dots, 16);
-            for (a = 0; a < 16; a++) {
-                for (b = 0; b < 16; b++) {
-                    int d = all[a * 95 * 16 + i * 16 + b] = dots[a * 16 + b];
-                    unsigned char *p = rgba[a * 95 * 16 + i * 16 + b];
-                    p[0] = p[1] = p[2] = d == 1 ? 255 : 0;
-                    p[3] = d == 1 ? 255 : d ? 160 : 0;
-                }
-            }
-        }
-        letters = SDL_CreateTexture(to, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, 95 * 16, 16);
-        SDL_UpdateTexture(letters, 0, rgba, 95 * 16 * 4);
-        SDL_SetTextureBlendMode(letters, SDL_BLENDMODE_BLEND);
-        SDL_SetTextureScaleMode(letters, SDL_SCALEMODE_NEAREST);
-    }
-    SDL_SetTextureColorMod(letters, color >> 24, color >> 16, color >> 8);
-    SDL_SetTextureAlphaMod(letters, color);
-    for (; *say; say++) {
-        if (*say > 32 && *say < 127) {
-            SDL_FRect from = {(*say - 32) * 16, 0, 16, 16}, at = {off_x + x * scale, off_y + y * scale, 16 * scale, 16 * scale};
-            SDL_RenderTexture(to, letters, &from, &at);
-        }
-        one[0] = *say;
-        x += text_wide(one) - 1;
-    }
-    return x;
-}
+static void text(SDL_Renderer *to, float x, float y, const char *say, unsigned color) { type_draw(to, off_x + x * scale, off_y + (y - 1) * scale, scale, say, color); }
 
 static void text_in_lines(SDL_Renderer *to, float x, float y, int room, const char *say, unsigned color) {
     char line[200];
@@ -479,7 +449,7 @@ static void text_in_lines(SDL_Renderer *to, float x, float y, int room, const ch
         for (;;) {
             if (say[n] == ' ' || !say[n]) {
                 snprintf(line, sizeof line, "%.*s", n, say);
-                if (good && text_wide(line) > room) {
+                if (good && type_wide(line) > room) {
                     break;
                 }
                 good = n;
@@ -499,10 +469,7 @@ static void text_in_lines(SDL_Renderer *to, float x, float y, int room, const ch
     }
 }
 
-void menu_forget(void) {
-    SDL_DestroyTexture(letters);
-    letters = 0;
-}
+void menu_forget(void) { type_forget(); }
 
 #define PALE 0xe8dcc8ff
 #define DIM 0x9a8f80ff
@@ -515,9 +482,6 @@ void menu_draw(SDL_Renderer *to) {
     char say[80];
     SDL_GetRenderOutputSize(to, &w, &h);
     scale = w * HIGH > h * WIDE ? h / (float)HIGH : w / (float)WIDE;
-    if (scale >= 2) {
-        scale = (int)(scale * 2) / 2.0f;        /* whole dots look better */
-    }
     off_x = (int)((w - WIDE * scale) / 2);
     off_y = (int)((h - HIGH * scale) / 2);
     SDL_SetRenderDrawBlendMode(to, SDL_BLENDMODE_BLEND);
@@ -562,7 +526,7 @@ void menu_draw(SDL_Renderer *to) {
         }
         text(to, LEFT + 2, y, r->name, color);
         if (r->kind == SWITCH || r->kind == NAMED || r->kind == OTHER_KEYS) {
-            text(to, 330, y, r->names[*r->at], color);
+            text(to, 330, y, r->names[*r->at || !disc_is_patched() || r->at != &settings.english && r->at != &settings.dialogue ? *r->at && (r->at != &settings.patch_font || dialogue_have(1)) ? *r->at : 0 : 1], color);
         } else if (r->kind == CHOICE) {
             snprintf(say, sizeof say, "%d x %d", video_window_wide(), *r->at);
             text(to, 330, y, say, color);

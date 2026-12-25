@@ -11,6 +11,8 @@ static FILE *disc;
 typedef struct { char name[64]; unsigned sector, size; } File;
 static File files[1024];
 static int file_count;
+static int patched;                             /* it is the one with the English patch (port/text/patched.c) */
+int disc_is_patched(void) { return patched; }
 
 static void sector_read(unsigned n, unsigned char *to) {
     if (_fseeki64(disc, (long long)n * 2352 + 24, SEEK_SET) || fread(to, 1, 2048, disc) != 2048) {
@@ -63,6 +65,7 @@ int disc_open(const char *path, char *why, int size) {
     unsigned char head[2048];
     unsigned at, length;
     const char *end = strrchr(path, '.');
+    int i;
     snprintf(bin, sizeof bin, "%s", path);
     if (end && !_stricmp(end, ".cue")) {
         FILE *cue = fopen(path, "r");
@@ -97,17 +100,41 @@ int disc_open(const char *path, char *why, int size) {
         return 0;
     }
     folder(word(head + 158), word(head + 166), "");
+    patched = 0;
     if (!disc_find("\\SLPM_863.41;1", &at, &length)) {
-        snprintf(why, size, "Wrong disc. Baroque for PS1 (Japan, SLPM-86341) is required.");
-        return 0;
+        static unsigned char font[72 * 1024];
+        for (i = 0; i < file_count && strcmp(files[i].name, "\\SLPM_863.28;1"); i++) {
+        }
+        if (i == file_count || !disc_find("\\MSG\\MSG0.MSB;1", &at, &length)) {
+            snprintf(why, size, "Wrong disc. Baroque for PS1 (Japan, SLPM-86341) is required, with or without the English patch.");
+            return 0;
+        }
+        if (dialogue_open(1, bin) <= 0) {
+            snprintf(why, size, "Unsupported version of the English patch. Version 1.0.2 is required.");
+            return 0;
+        }
+        strcpy(files[i].name, "\\SLPM_863.41;1");
+        disc_find("\\ETC\\FONT.BIN;1", &at, &length);
+        disc_read(at, length / 2048, font);
+        patched_open(font);
+        patched = 1;
+        host_log("the disc has the English patch");
     }
     return 1;
 }
 
 void disc_read(unsigned sector, unsigned count, void *to) {
     unsigned char *p = to;
+    int i;
     while (count--) {
-        sector_read(sector++, p);
+        sector_read(sector, p);
+        for (i = 0; i < file_count && patched; i++) {
+            if (sector >= files[i].sector && sector < files[i].sector + (files[i].size + 2047) / 2048) {
+                patched_sector(files[i].name, (sector - files[i].sector) * 2048, p);
+                break;
+            }
+        }
+        sector++;
         p += 2048;
     }
 }

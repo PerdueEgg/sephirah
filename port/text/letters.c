@@ -1,6 +1,7 @@
 /* Draws a line of Latin letters into dots of two bits, as the game's own letters are: 1 = the letter, 3 = its dark edge. */
 #include <string.h>
 #include "letters.h"
+#include "../host/settings.h"
 #include "text.h"
 
 /* The signs that the game's font has and ours has not, by their place in it. */
@@ -39,10 +40,78 @@ static int sign_of(unsigned c) {
     return -1;
 }
 
+/* ---- the letters of the English patch ---- */
+
+static const unsigned char *fan_font;
+void text_fan_font(const unsigned char *font) { fan_font = font; }
+int text_fan(void) { return fan_font && settings.patch_font; }
+
+/* Where a letter is in it; two: it is as wide as two. "..." is one letter. */
+static int fan_place(unsigned c, const char **after, int *two) {
+    static const struct { char letter; unsigned char place; } others[] = {{'.', 0xbb}, {',', 0xba}, {'?', 0xae}, {'!', 0xaf}, {':', 0xad}, {';', 0xad}, {'-', 0xf1}, {'\'', 0xb1}, {'"', 0xb2},
+        {'(', 0xb4}, {')', 0xb5}, {'[', 0xb6}, {']', 0xb7}, {'<', 0xb8}, {'>', 0xb9}, {'+', 0xf0}, {'#', 0xf2}, {'*', 0xf3}, {'/', 0xf4}, {'&', 0xf5}, {'%', 0x99}, {'_', 0x73}, {'~', 0xf1}, {'=', 0xf1}};
+    static const unsigned char signs[] = {0x9c, 0x9e, 0x9a, 0xa0, 0xf6, 0xf7};
+    unsigned i;
+    *two = 0;
+    if (c >= 0xe000 && c < 0xe100) {
+        return c - 0xe000;
+    }
+    if (c >= 'a' && c <= 'z') {
+        return 0xd6 + c - 'a';
+    }
+    if (c >= 'A' && c <= 'Z') {
+        return 0xbc + c - 'A';
+    }
+    if (c >= '0' && c <= '9') {
+        return 0xa2 + c - '0';
+    }
+    if (c == '.' && after && (*after)[0] == '.' && (*after)[1] == '.') {
+        *after += 2;
+        return 0xac;
+    }
+    for (i = 0; i < sizeof others / sizeof *others; i++) {
+        if ((unsigned char)others[i].letter == c) {
+            return others[i].place;
+        }
+    }
+    if (sign_of(c) >= 0) {
+        *two = sign_of(c) < 4;
+        return signs[sign_of(c)];
+    }
+    return 0;
+}
+
+static int fan_line(const char *text, unsigned char *to, int room, int x) {
+    int row, column, two, open = 1;
+    if (to) {
+        memset(to, 0, room * 16);
+    }
+    while (*text && *text != '|') {
+        unsigned c = next_letter(&text);
+        int place = fan_place(c, &text, &two);
+        if (c == '"') {
+            place += !open;
+            open = !open;
+        }
+        for (row = 0; row < 16 && to && place; row++) {
+            for (column = 0; column < 8 << two; column++) {
+                if (x + column < room) {
+                    to[row * room + x + column] = fan_font[(place + column / 8) * 64 + (row / 8) * 16 + row % 8 * 2 + column % 8 / 4] >> (6 - 2 * (column % 4)) & 3;
+                }
+            }
+        }
+        x += 8 << two;
+    }
+    return to && x > room ? room : x;
+}
+
 static int letter_wide(unsigned c) { return c >= 32 && c < 127 ? letters[c - 32][0] : sign_of(c) >= 0 ? game_signs[sign_of(c)].wide : 0; }
 
 int text_wide(const char *text) {
     int wide = 0;
+    if (text_fan()) {
+        return fan_line(text, 0, 0, 0);
+    }
     while (*text && *text != '|') {
         wide += letter_wide(next_letter(&text));
     }
@@ -54,6 +123,9 @@ int text_line(const char *text, unsigned char *to, int room) { return text_line_
 
 int text_line_at(const char *text, unsigned char *to, int room, int x) {
     int i, row, column;
+    if (text_fan()) {
+        return fan_line(text, to, room, x);
+    }
     memset(to, 0, room * 16);
     while (*text && *text != '|') {
         unsigned c = next_letter(&text);

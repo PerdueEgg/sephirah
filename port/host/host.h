@@ -23,6 +23,7 @@ int patch_missing(void);                        /* how many functions were calle
 
 /* disc.c */
 int disc_open(const char *path, char *why, int size);
+int disc_is_patched(void);                      /* it is the one with the English patch */
 int disc_find(const char *name, unsigned *sector, unsigned *size);      /* "\\ETC\\FONT.BIN;1" */
 void disc_read(unsigned sector, unsigned count, void *to);              /* 2,048 bytes each */
 void disc_read_raw(unsigned sector, unsigned char to[2336]);             /* with the 8 bytes that say what kind of sector it is */

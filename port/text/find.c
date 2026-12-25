@@ -57,26 +57,29 @@ static void read(void) {
     qsort(list, count, sizeof *list, by_number);
 }
 
+/* The number that stands for a Japanese text. */
+unsigned text_number(const unsigned char *text) {
+    unsigned n = 0x811c9dc5;
+    while (*text == 0) {                        /* empty places in front do not count */
+        text++;
+    }
+    while (*text != 0xff) {
+        if ((*text & 0xf8) == 0xf8 && *text < 0xfc || *text == 0xfd) {
+            n = (n ^ *text++) * 0x01000193;
+        }
+        n = (n ^ *text++) * 0x01000193;
+    }
+    return n;
+}
+
 const Translation *text_find(const unsigned char *text) {
     Translation want;
-    unsigned n = 0x811c9dc5;
-    if (!settings.english) {
+    if (!settings.english && !disc_is_patched()) {
         return 0;
     }
     if (!list) {
         read();
     }
-    while (*text == 0) {                        /* empty places in front do not count */
-        text++;
-    }
-    while (*text != 0xff) {
-        if ((*text & 0xf8) == 0xf8 && *text < 0xfc) {
-            n = (n ^ *text++) * 0x01000193;
-        } else if (*text == 0xfd) {
-            n = (n ^ *text++) * 0x01000193;
-        }
-        n = (n ^ *text++) * 0x01000193;
-    }
-    want.number = n;
-    return dialogue_find(n, bsearch(&want, list, count, sizeof *list, by_number));
+    want.number = patched_number(text_number(text));
+    return dialogue_find(want.number, bsearch(&want, list, count, sizeof *list, by_number));
 }

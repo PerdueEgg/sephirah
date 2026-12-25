@@ -8,8 +8,12 @@ int text_line(const char *text, unsigned char *to, int room);
 int text_line_at(const char *text, unsigned char *to, int room, int x);        /* begins at x */
 void text_game_font(const unsigned char *font, const short signs[6]);  /* the font on the disc, for ○ □ △ × ▲ ▼ */
 
+void text_fan_font(const unsigned char *font);  /* the letters of the English patch (FONT.BIN on its disc): all 8 dots wide, and small pictures for the kinds of things */
+int text_fan(void);                             /* 1 = these are the letters now */
+
 /* find.c */
 typedef struct { unsigned number; short room, from; const char *text; } Translation;    /* from: 0 = english.txt, 1 = the fans, 2 = the remake */
+unsigned text_number(const unsigned char *text);
 const Translation *text_find(const unsigned char *text);       /* 0 = there is none, or the player wants Japanese */
 
 /* dialogue.c */
@@ -18,4 +22,9 @@ int dialogue_open(int which, const char *path);
 int dialogue_have(int which);
 const char *dialogue_where(int which);
 int dialogue_film_sector(unsigned sector, unsigned char to[2336]);     /* from the film with subtitles; 0 = there is none */
+
+/* patched.c: the disc with the English patch as the game's disc */
+void patched_open(const unsigned char *fan);    /* its FONT.BIN */
+void patched_sector(const char *name, unsigned at, unsigned char *d);
+unsigned patched_number(unsigned number);
 #endif

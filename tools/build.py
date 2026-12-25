@@ -242,7 +242,8 @@ def main():
     with concurrent.futures.ThreadPoolExecutor() as ex: hosts = list(ex.map(h, host))
     blob = os.path.join(o, 'english.s')
     open(blob, 'w').write('\t.section .rdata,"dr"\n' + ''.join('\t.globl _text_%s, _text_%s_end\n_text_%s:\n\t.incbin "%s"\n_text_%s_end:\n\t.byte 0\n' % (
-        n, n, n, os.path.join(ROOT, 'port', 'text', n + '.txt').replace('\\', '/'), n) for n in ('english', 'dialogue')))
+        n, n, n, os.path.join(ROOT, 'port', 'text', n + '.txt').replace('\\', '/'), n) for n in ('english', 'dialogue', 'patched'))
+        + '\t.globl _text_menu_font\n_text_menu_font:\n\t.incbin "%s"\n' % os.path.join(ROOT, 'third_party', 'fonts', 'menu.ttf').replace('\\', '/'))
     run([CC, '-c', '-o', blob[:-1] + 'o', blob]); hosts.append(blob[:-1] + 'o')
     exe = os.path.join(OUT, 'sephirah.exe')
     run([CC, '-o', exe, *[j[2] for j in jobs + sdk], *floors, *hosts, ld, '-L' + os.path.join(a.sdl, 'lib'), '-lSDL3', '-lcomdlg32', '-static-libgcc', '-Wl,--large-address-aware', '-Wl,--allow-multiple-definition',      # item_text (inline in include/item.h) is in several units

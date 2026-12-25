@@ -13,11 +13,11 @@
 
 enum { TALKS = 1590, TALK_SIZE = 2048 };
 static const struct { const char *name; char letter; } fan_files[] = {
-    {"ETC\\ALLMSG.MSB", 'a'}, {"MSG\\MSG0.MSB", '0'}, {"MSG\\MSG1.MSB", '1'}, {"MSG\\MSG2.MSB", '2'}, {"ETC\\ITEM.MSB", 'i'},
+    {"ETC\\ALLMSG.MSB", 'a'}, {"MSG\\MSG0.MSB", '0'}, {"MSG\\MSG1.MSB", '1'}, {"MSG\\MSG2.MSB", '2'}, {"ETC\\ITEM.MSB", 'i'}, {"ETC\\FONT.BIN", 'f'},
 };
 static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
-static unsigned char *fan[5], *remake;
-static unsigned fan_size[5];
+static unsigned char *fan[6], *remake;
+static unsigned fan_size[6];
 static Image fan_image;                         /* stays open: its films have subtitles */
 static char where[3][1024];                     /* the image files: the fans', the remake, the Saturn's */
 
@@ -61,13 +61,13 @@ static void places_read(void) {
 }
 
 static int fan_open(const char *path) {
-    static const unsigned known[5] = {0x16a2963b, 0x1cdeb9b1, 0x71a6b70e, 0x3b7fd76b, 0xcf254777};
+    static const unsigned known[6] = {0x16a2963b, 0x1cdeb9b1, 0x71a6b70e, 0x3b7fd76b, 0xcf254777, 0x60db5013};
     Image m;
     unsigned sector, size, i, k, sum;
     if (!image_open(&m, path)) {
         return 0;
     }
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < 6; i++) {
         unsigned char *d;
         if (!image_find(&m, fan_files[i].name, &sector, &size) || size > 1 << 20) {
             image_close(&m);
@@ -91,6 +91,7 @@ static int fan_open(const char *path) {
     }
     image_close(&fan_image);
     fan_image = m;
+    text_fan_font(fan[5]);
     return 1;
 }
 
@@ -150,7 +151,7 @@ int dialogue_open(int which, const char *path) {
 }
 
 int dialogue_film_sector(unsigned sector, unsigned char to[2336]) {
-    if (!fan_image.file || !settings.english || !settings.film_words || fan_image.step != 2352) {
+    if (!fan_image.file || !settings.film_words || !settings.english && !disc_is_patched() || fan_image.step != 2352) {
         return 0;
     }
     return !_fseeki64(fan_image.file, (long long)sector * 2352 + 16, SEEK_SET) && fread(to, 1, 2336, fan_image.file) == 2336;
@@ -161,8 +162,8 @@ static char *from_fan(int file, unsigned at) {
     static const char *const kinds[][2] = {{"\x79", "Flesh"}, {"\x7d", "Rifle"}, {"\x7f", "Sword"}, {"\x81", "Coat"}, {"\x83", "Wings"}, {"\x85", "Heart"}, {"\x87", "Box"}, {"\x89", "Fluid"},
         {"\x8b", "Brand"}, {"\x8d", "Pattern"}, {"\x8f", "Bone"}, {"\x91", "Worm"}, {"\x93", "Torturer"}, {"\x95", "Crystal"}};
     static const char *const signs[] = {"\xe2\x96\xb3", "", "\xe2\x97\x8b", "", "\xe2\x96\xa1", "", "\xc3\x97", ""};      /* 0x9a on: the buttons, two places each */
-    static const char *const rest[] = {"...", "~", "?", "!", "-", "'", "\"", "\"", "'", "'", "(", ")", "<", ">", ",", "."};  /* 0xac on */
-    static const char *const last[] = {"+", "-", "No.", "~", "/", "~", "\xe2\x96\xb2", "\xe2\x96\xbc"};                       /* 0xf0 on */
+    static const char *const rest[] = {"...", ":", "?", "!", "-", "'", "\"", "\"", "(", ")", "[", "]", "<", ">", ",", "."};  /* 0xac on */
+    static const char *const last[] = {"+", "-", "No.", "*", "/", "&", "\xe2\x96\xb2", "\xe2\x96\xbc"};                       /* 0xf0 on */
     static char text[1200];
     const unsigned char *s = fan[file] + at, *end = fan[file] + fan_size[file];
     const char *kind = 0;
@@ -207,6 +208,13 @@ static char *from_fan(int file, unsigned at) {
                     kind = kinds[i][1];
                 }
             }
+            if (c >= 0x77 && c < 0x9a) {        /* with the patch's letters: the picture itself */
+                if (text_fan()) {
+                    to += sprintf(to, "\xee%c%c", 0x80 | c >> 6, 0x80 | c & 63);
+                } else if (c >= 0x97) {
+                    say = c == 0x99 ? "%" : c == 0x97 ? "x" : "";
+                }
+            }
         }
         while (*say) {
             *to++ = *say++;
@@ -216,6 +224,9 @@ static char *from_fan(int file, unsigned at) {
         to--;
     }
     *to = 0;
+    if (text_fan()) {
+        return _strdup(text);
+    }
     if (kind && (!strcmp(text, "Seed") || !strcmp(text, "Fruit"))) {
         memmove(text + 6, text, strlen(text) + 1);
         memcpy(text, "Heart ", 6);
@@ -275,44 +286,46 @@ static char *from_remake(const char *what) {
 }
 
 /* own: what english.txt has for it, if anything. A name or a description that is on the fans' disc too comes from there if the player prefers it. */
-const Translation *dialogue_find(unsigned number, const Translation *own) {
-    Place want, *p;
-    int which, turn;
-    if (!settings.dialogue || !place_count) {
-        return own;
+/* Is the place in the fans' files? */
+static int fan_at(const Place *p, int *file, unsigned *at) {
+    const char *colon = strchr(p->what, ':');
+    int i;
+    for (i = 0; colon && fan[0] && i < 6; i++) {
+        *at = strtoul(colon + 1, 0, 16);
+        if (fan_files[i].letter == colon[-1] && *at < fan_size[i]) {
+            *file = i;
+            return 1;
+        }
     }
-    want.number = number;
-    p = bsearch(&want, places, place_count, sizeof *places, by_number);
-    if (!p) {
+    return 0;
+}
+
+static const Translation *find(Place *p, const Translation *own) {
+    int which, turn, i, wish = settings.dialogue ? settings.dialogue : disc_is_patched();
+    unsigned at, number = p->number;
+    if (!wish) {
         return own;
     }
     for (turn = 0; turn < 2; turn++) {
-        which = turn ? 3 - settings.dialogue : settings.dialogue;
+        which = turn ? 3 - wish : wish;
         if (turn && own) {
             return own;
         }
         if (p->made[which].text) {
             return &p->made[which];
         }
-        if (which == 1 && fan[0]) {
-            const char *colon = strchr(p->what, ':');
-            unsigned i, at;
-            for (i = 0; colon && i < 5; i++) {
-                at = strtoul(colon + 1, 0, 16);
-                if (fan_files[i].letter == colon[-1] && at < fan_size[i]) {
-                    p->made[1].text = from_fan(i, at);
-                    p->made[1].number = number;
-                    p->made[1].room = own ? own->room : 0;
-                    p->made[1].from = 1;
-                    if (own && own->room) {     /* the description of a thing has the list's width, not the console's */
-                        char *c = (char *)p->made[1].text;
-                        for (; *c; c++) {
-                            *c = *c == '|' ? ' ' : *c;
-                        }
-                    }
-                    return &p->made[1];
+        if (which == 1 && fan_at(p, &i, &at)) {
+            p->made[1].text = from_fan(i, at);
+            p->made[1].number = number;
+            p->made[1].room = own ? own->room : 0;
+            p->made[1].from = 1;
+            if (own && own->room) {             /* the description of a thing has the list's width, not the console's */
+                char *c = (char *)p->made[1].text;
+                for (; *c; c++) {
+                    *c = *c == '|' ? ' ' : *c;
                 }
             }
+            return &p->made[1];
         }
         if (which == 2 && remake) {
             const char *what = strchr(p->what, ':');
@@ -327,4 +340,51 @@ const Translation *dialogue_find(unsigned number, const Translation *own) {
         }
     }
     return own;
+}
+
+const Translation *dialogue_find(unsigned number, const Translation *own) {
+    static int font;
+    const Translation *t;
+    Place want, *p;
+    unsigned at;
+    int i, k;
+    if (font != text_fan()) {                   /* other letters: with or without the pictures */
+        font = text_fan();
+        for (i = 0; i < place_count; i++) {
+            for (k = 0; k < 2; k++) {
+                free((char *)places[i].made[k].text);
+                places[i].made[k].text = 0;
+            }
+        }
+    }
+    want.number = number;
+    p = place_count ? bsearch(&want, places, place_count, sizeof *places, by_number) : 0;
+    if (!p) {
+        return own;
+    }
+    t = find(p, own);
+    if (t && t == own && font && fan_at(p, &i, &at) && fan[i][at] >= 0x77 && fan[i][at] < 0x97) {      /* another name for a thing: with the patch's picture in front */
+        if (!p->made[0].text) {
+            static const struct { unsigned char picture; char word[12]; } kinds[] = {{0x79, " Flesh"}, {0x7f, " Sword"}, {0x81, " Coat"}, {0x83, " Wings"}, {0x85, " Heart"}, {0x87, " Box"}, {0x89, " Fluid"},
+                {0x8b, " Brand"}, {0x8d, " Disk"}, {0x8f, " Bone"}, {0x93, " Torturer"}, {0x95, " Crystal"}};
+            unsigned a = fan[i][at], b = fan[i][at + 1], k, long_ = strlen(t->text), word;
+            char *say = malloc(long_ + 8);
+            sprintf(say, "\xee%c%c\xee%c%c%s", 0x80 | a >> 6, 0x80 | a & 63, 0x80 | b >> 6, 0x80 | b & 63, t->text);
+            for (k = 0; k < sizeof kinds / sizeof *kinds; k++) {        /* the picture says it, and the lists have no room for both */
+                word = strlen(kinds[k].word);
+                if (long_ > word && !strcmp(t->text + long_ - word, kinds[k].word)) {
+                    say[6 + long_ - word] = 0;
+                    a = kinds[k].picture;       /* (the patch has a sword before the empty box) */
+                    say[1] = say[4] = 0x80 | a >> 6;
+                    say[2] = 0x80 | a & 63;
+                    say[5] = 0x80 | a + 1 & 63;
+                    say[4] = 0x80 | a + 1 >> 6;
+                }
+            }
+            p->made[0] = *t;
+            p->made[0].text = say;
+        }
+        return &p->made[0];
+    }
+    return t;
 }
