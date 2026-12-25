@@ -69,7 +69,7 @@ Some features of the Saturn original are missing from the PS1 version. F1, **Gam
 - *Saturn Ambience*: room ambience on floors 10 to 16 and the Tower enemy's rumble
 - *Seamless Music*: music keeps playing between floors
 
-*Cut Items* (off by default) adds five items that were cut. They are finished in the Saturn version, but no version ever lets you find one:
+*Cut Items* (off by default) adds eight items that were cut. Five are finished in the Saturn version, but no version ever lets you find one:
 
 - *Spirit Wings*: HP, VT, ATK, DEF and critical rate +2, or +4 together with the sword and the coat of three elements
 - *Chaos Torturer*: moves everyone else on the floor to other rooms
@@ -77,7 +77,13 @@ Some features of the Saturn original are missing from the PS1 version. F1, **Gam
 - *Treasure Bone*: takes you to a room with an item
 - *Probe Parasite*: attach it to a box to learn what is inside and whether it is trapped
 
-They are about as common as other items of their kind, and stay usable if you turn the option off. They do not count toward the item collection.
+Of three more, only the names and descriptions are left on the discs. These are reconstructions that follow the descriptions:
+
+- *Emission Wings*: protect you from lust
+- *Warp Box*: warps you to another room or to the floor below, with even odds
+- *Align Torturer*: lines up the enemies in the room in a single row, in front of you if there is space
+
+All eight are about as common as other items of their kind, and stay usable if you turn the option off. They do not count toward the item collection.
 
 ## Rulesets
 

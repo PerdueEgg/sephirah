@@ -26,7 +26,7 @@ static unsigned __cdecl not_there(const PortFunction *f) {
 extern const struct { const char *name; void *function; } port_instead[];
 extern void film_play_either(void), render_quad_add_16(void), render_quad_add_4(void), render_picture_split(void), render_scene_begin(void), render_scene_end(void), render_floor_draw(void), render_actor_near(void), render_position_near(void), render_part_draw(void), render_model_show(void), render_model_draw(void), render_job_run(void), render_frame_draw(void), walk_player(void), walk_camera_turn(void), walk_swing_draw(void);
 extern void restored_room_sounds(void), warp_floor_choose(void), warp_status_screen(void), warp_stage_start(void), warp_save_store(void), warp_save_load(void), warp_scores_update(void), rules_item_level(void), progress_leave(void), progress_prepare(void), progress_draw_large(void), progress_draw_level(void), progress_draw(void), progress_score(void), warp_hp_take(void), warp_floor_make(void), below_banks(void), below_item_make(void), below_shelf(void), below_run_script(void), below_keeper_take(void), below_shelf_forget(void),
-    cut_item_info(void), cut_item_known_bit(void), cut_items_known_count(void), cut_kind_know(void), cut_item_pick_kind(void), cut_bone_strike(void), cut_torturer_strike(void), cut_parasite_strike(void), cut_player_wing_power(void), cut_bone_use(void), cut_parasite_step(void), cut_parasite_look_into(void);
+    cut_item_info(void), cut_item_known_bit(void), cut_items_known_count(void), cut_kind_know(void), cut_item_pick_kind(void), cut_bone_strike(void), cut_torturer_strike(void), cut_parasite_strike(void), cut_player_wing_power(void), cut_bone_use(void), cut_parasite_step(void), cut_parasite_look_into(void), cut_box_use(void), cut_box_burst_add(void);
 static void *instead(const char *name) {
     static const struct { const char *name; void *function; } drawing[] = {
         {"quad_add_16", render_quad_add_16}, {"quad_add_4", render_quad_add_4}, {"picture_split", render_picture_split},
@@ -39,7 +39,7 @@ static void *instead(const char *name) {
         {"item_make", below_item_make}, {"shelf_lay_out", below_shelf}, {"actor_run_script", below_run_script},
         {"keeper_take", below_keeper_take}, {"shelf_forget", below_shelf_forget},
         {"item_info", cut_item_info}, {"item_known_bit", cut_item_known_bit}, {"items_known_count", cut_items_known_count}, {"kind_know", cut_kind_know}, {"item_pick_kind", cut_item_pick_kind},
-        {"bone_strike", cut_bone_strike}, {"torturer_strike", cut_torturer_strike}, {"parasite_strike", cut_parasite_strike}, {"player_wing_power", cut_player_wing_power}, {"bone_use", cut_bone_use}, {"parasite_step", cut_parasite_step}, {"parasite_look_into", cut_parasite_look_into}, {0, 0},
+        {"bone_strike", cut_bone_strike}, {"torturer_strike", cut_torturer_strike}, {"parasite_strike", cut_parasite_strike}, {"player_wing_power", cut_player_wing_power}, {"bone_use", cut_bone_use}, {"parasite_step", cut_parasite_step}, {"parasite_look_into", cut_parasite_look_into}, {"box_use", cut_box_use}, {"box_burst_add", cut_box_burst_add}, {0, 0},
     };
     int i;
     for (i = 0; drawing[i].name; i++) {
