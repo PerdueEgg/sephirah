@@ -17,6 +17,7 @@ int patch_missing(void);                        /* how many functions were calle
 int disc_open(const char *path, char *why, int size);
 int disc_find(const char *name, unsigned *sector, unsigned *size);      /* "\\ETC\\FONT.BIN;1" */
 void disc_read(unsigned sector, unsigned count, void *to);              /* 2,048 bytes each */
+void disc_read_raw(unsigned sector, unsigned char to[2336]);             /* with the 8 bytes that say what kind of sector it is */
 void disc_loaded(unsigned sector, void *to);                            /* a file was read to here: a program? */
 
 /* video.c: the window, the picture, the pad and the time */
@@ -25,11 +26,22 @@ void video_blank(void);                         /* one more picture of the conso
 unsigned video_blanks(void);
 unsigned video_pad(int *plain, unsigned char sticks[4]);        /* the pad's buttons, a bit is 0 when held */
 
+/* audio.c */
+void audio_film(const short *sound, int count, int rate, int channels);
+void audio_film_stop(void);
+
+/* card.c */
+unsigned char *card_open(void);                 /* 128 KB, or 0 */
+void card_empty(void);
+void card_seal(int frame);
+int card_store(void);
+
 typedef struct {
     const char *disc, *shots, *keys;
     int program, frames, fast;                  /* fast: do not wait */
 } Options;
 extern Options options;
+const char *host_folder(void);                  /* where the program is */
 void host_log(const char *format, ...);
 void host_end(const char *why);                 /* the program ends, with a message if there is one */
 #endif

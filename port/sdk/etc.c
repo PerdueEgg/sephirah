@@ -7,8 +7,11 @@ static void (*g_every_blank)(void);
 static u8 *g_pad_data;
 static s32 g_pad_plain;
 
-static void blank(void) {
+extern void film_blank(void);
+
+void blank(void) {
     video_blank();
+    film_blank();
     if (g_pad_data) {                           /* the pad as the console hears it: 0 = it is there, its kind, the buttons (a bit is 0 when held), the sticks */
         u32 held = video_pad(&g_pad_plain, g_pad_data + 4);
         g_pad_data[0] = 0;
@@ -38,6 +41,7 @@ s32 VSync(s32 mode) {
 }
 
 void VSyncCallback(void (*function)(void)) { g_every_blank = function; }
+void StopCallback(void) { g_every_blank = 0; }
 void ResetCallback(void) { g_every_blank = 0; }
 s32 EnterCriticalSection(void) { return 1; }
 void ExitCriticalSection(void) {}

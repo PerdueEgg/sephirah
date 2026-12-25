@@ -3,6 +3,7 @@
 #include "../host/host.h"
 /* Sony's library for the CD drive (libcd), on the player's disc image. Reading is done at once. */
 
+extern void film_stop(void), film_start(u32 sector);
 static u32 g_sector;            /* where the drive stands */
 static s32 g_last_command;
 
@@ -30,6 +31,9 @@ s32 CdSync(s32 mode, u8 *result) {
 
 s32 CdControl(u8 command, u8 *param, u8 *result) {
     g_last_command = command;
+    if (command == CdlPause || command == 8) {
+        film_stop();
+    }
     if (command == CdlSetloc) {
         g_sector = CdPosToInt((CdlLOC *)param);
     }
@@ -60,3 +64,11 @@ s32 CdRead(s32 sectors, void *buf, s32 mode) {
 }
 
 s32 CdReadSync(s32 mode, u8 *result) { return 0; }
+
+void CdFlush(void) {}
+
+/* A film: the drive goes on reading by itself (film.c). */
+s32 CdRead2(s32 mode) {
+    film_start(g_sector);
+    return 1;
+}

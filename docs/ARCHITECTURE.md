@@ -15,7 +15,7 @@ finished or corrected there arrives here with the next update of the submodule.
 
 `tools/build.py` compiles each unit to assembly and gives the names their meaning:
 
-- a function of ours is linked as `n_NAME` (`n_game_NAME` in GAME.BIN, `n_bright_NAME` in BRIGHT.BIN);
+- a function of ours is linked as `n_NAME` (`n_game_NAME` in GAME.BIN, `n_bright_NAME` in BRIGHT.BIN, `n_movie_NAME` in MOVIE.BIN);
 - everyone who uses `NAME` gets `c_NAME`, its address on the console, from the lists in `decomp/config`.
 
 When a program file has been loaded, `port/host/patch.c` writes a jump to our function over the start of each original one.
@@ -27,10 +27,11 @@ stub that says so in the log, once, and returns 0.
 
 | | |
 |---|---|
-| `port/sdk` | what the game calls of Sony's libraries, written anew: graphics, geometry, disc, controllers, sound (silent so far), card (none so far) |
+| `port/sdk` | what the game calls of Sony's libraries, written anew: graphics, geometry, disc, controllers, films, the memory card, sound (silent so far) |
 | `port/gte` | the geometry processor, from Zeptar |
+| `port/mdec` | the picture processor and the films' sound, from Zeptar |
 | `port/gpu` | the graphics processor in software, from Zeptar |
-| `port/host` | the PC's side: memory, disc image, window, keyboard and controllers |
+| `port/host` | the PC's side: memory, disc image, window, keyboard and controllers, speakers, the memory card's file |
 
 `port/override/sdk/gte.h` stands in for the decompilation's header of the same name, whose instructions only the original
 compiler knows.

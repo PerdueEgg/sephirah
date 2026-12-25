@@ -159,6 +159,8 @@ static LONG CALLBACK crashed(EXCEPTION_POINTERS *e) {
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
+const char *host_folder(void) { return folder; }
+
 /* The disc is asked for once and remembered in sephirah.ini beside the program. */
 static void disc_choose(void) {
     static char path[1024];

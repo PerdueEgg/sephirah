@@ -152,3 +152,30 @@ void SetDrawTPage(DR_MODE *p, s32 on_shown, s32 dither, u16 page) {
 
 u16 GetTPage(s32 mode, s32 blend, s32 x, s32 y) { return (mode & 3) << 7 | (blend & 3) << 5 | (y & 0x100) >> 4 | (x & 0x3ff) >> 6; }
 u16 GetClut(s32 x, s32 y) { return y << 6 | (x >> 4 & 0x3f); }
+
+void SetSprt(void *p) { setlen((POLY_F4 *)p, 4); setcode((POLY_F4 *)p, 0x64); }
+void DrawPrim(void *primitive) { gpu_draw_prim(primitive); }
+
+/* Pictures in Sony's TIM format: 0x10, the kind (3 bits = dots of 4, 8, 16 or 24 bits; 8 = has a table of colors), then blocks of length, place, contents. */
+typedef struct { u32 mode; RECT *colors_at; u32 *colors; RECT *at; u32 *dots; } TimImage;
+static u32 *g_tim;
+void OpenTIM(u32 *tim) { g_tim = tim; }
+
+TimImage *ReadTIM(TimImage *image) {
+    u32 *p = g_tim;
+    if (*p++ != 0x10) {
+        return 0;
+    }
+    image->mode = *p++;
+    image->colors_at = 0;
+    image->colors = 0;
+    if (image->mode & 8) {
+        image->colors_at = (RECT *)&p[1];
+        image->colors = &p[3];
+        p += *p / 4;
+    }
+    image->at = (RECT *)&p[1];
+    image->dots = &p[3];
+    g_tim = p + *p / 4;
+    return image;
+}

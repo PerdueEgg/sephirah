@@ -9,14 +9,16 @@ everything from an image of the disc `SLPM-86341` (a `.cue` with its `.bin` file
 
 ## Where it is
 
-This is an early stage. The program starts, reads the disc, and runs the game's own code for the first screen:
+This is an early stage. The program starts, reads the disc, and runs the game's own code up to the beginning of the first floor:
 
 | | |
 |---|---|
 | Depth adjustment (明暗調整) with its menus, the test, and the corridor in 3D | works |
-| Title screen, menus, opening film | next |
-| Town, tower, creatures, items | not yet |
-| Sound, music, memory card | not yet: silent, and no card |
+| Films, with their sound | work |
+| Title screen, name, settings, ranking, lists of what has been seen | work |
+| Memory card | works: `baroque.mcd` beside the program, in the form that emulators use too |
+| Town, tower, creatures, items | next |
+| Music and the other sounds | not yet |
 | New renderer, high resolution, the Saturn's light | not yet: the picture is drawn as the console draws it |
 
 ## Playing

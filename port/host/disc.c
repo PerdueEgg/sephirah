@@ -107,6 +107,12 @@ void disc_read(unsigned sector, unsigned count, void *to) {
     }
 }
 
+void disc_read_raw(unsigned sector, unsigned char to[2336]) {
+    if (_fseeki64(disc, (long long)sector * 2352 + 16, SEEK_SET) || fread(to, 1, 2336, disc) != 2336) {
+        memset(to, 0, 2336);
+    }
+}
+
 void disc_loaded(unsigned sector, void *to) {
     static const struct { const char *name; const PortFunction *list; } programs[] = {
         {"\\GAME.BIN;1", port_functions_game}, {"\\BRIGHT.BIN;1", port_functions_bright}, {"\\MOVIE.BIN;1", port_functions_movie},
