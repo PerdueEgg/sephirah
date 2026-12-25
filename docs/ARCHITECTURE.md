@@ -199,8 +199,9 @@ player is down there (bit 0x100 of `unused_36` remembers it).
 
 **Conversations of the Saturn.** They are lists of the same words as here (`include/script.h` of the decompilation), so the game can go through them itself. `talk_convert` reads one from the player's disc and
 changes what is different: the order of the bytes, addresses in the saved game (the same distance from its beginning), the pictures that go with a text, and functions, which `below.c` has again. The text is
-where the Saturn's `ALLMSG.MSB` has been read to; its English is found like any other, by its number (letters `s` to `v` in `dialogue.txt` are files of the patched Saturn disc). So far: the guide in the dungeon
-and the Coffin Man.
+where the Saturn's `ALLMSG.MSB` has been read to; its English is found like any other, by its number (letters `s` to `v` in `dialogue.txt` are files of the patched Saturn disc). The guide in the dungeon, the
+Coffin Man and the Archangel in the town have the Saturn's whole lists. Everybody else keeps this version's list, because the characters ask each other's notes about what has been said; `below_run_script` makes a
+copy of it the first time that it is run, with the Saturn's own lines put in (`more`), this version's own left out (`left_out`) and a few texts exchanged (`other_text`).
 
 **Sense Spheres.** Both versions take an item away with one; here it goes to the chest that the Collector looks after, on the Saturn it lies in the town in the next life. The Saturn's ten places are the
 chest's last ten, marked with 0x100 in the item's flags.

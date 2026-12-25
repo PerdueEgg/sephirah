@@ -15,6 +15,7 @@
  * And the music between floors: status_screen, which every floor begins with, stops the disc. The Saturn lets it play (port/sdk/cd.c has the rest). */
 
 typedef struct { u16 region; u8 bottom, kind, rooms[2]; } Spot;     /* bottom: 1 = the bottom of the tower, 2 = ventilators are wanted, 3 = the shaft above the bottom */
+static s32 first_life;                           /* tests: a warp may be the first descent */
 static const Spot spots[] = {                   /* rooms: which of the floor's rooms, + 1 */
     [WARP_HUNGONES] = {0x10e, 0, 12}, [WARP_SQUARES] = {0x110, 2}, [WARP_DEATH] = {0x10d, 0, 13}, [WARP_TOWER] = {0x10e, 0, 16}, [WARP_GOD] = {0x120, 1},
     [WARP_COFFIN] = {0},
@@ -101,10 +102,25 @@ void warp_tick(void) {
     }
     if (what == 98) {
         g_progress.tries = wanted_floor;
+        first_life = !wanted_floor;
         return;
     }
     if (what == 97) {                           /* tests: so often in the dungeon */
         g_progress.visit = wanted_floor;
+        return;
+    }
+    if (what == 90) {                           /* tests: how far the Worker Angel's story is */
+        extern __declspec(data) u8 g_worker_2_stories;
+        g_worker_2_stories = wanted_floor, *(u32 *)((u8 *)&g_state + 0x218) |= wanted_floor >> 8;
+        return;
+    }
+    if (what == 92) {                           /* tests: marks of the story */
+        g_state.story_flags |= wanted_floor;
+        return;
+    }
+    if (what == 91) {                           /* tests: how often the Archangel has given his order */
+        extern __declspec(data) u8 g_archangel_order_number;
+        g_archangel_order_number = wanted_floor;
         return;
     }
     if (what == 93) {                           /* tests: the player dies, and keeps the things in the bag */
@@ -189,7 +205,7 @@ void *warp_floor_choose(void) {
         g_progress.flags &= ~(STORY_FLOOR_FALLEN | STORY_FLOOR_BOTTOM | STORY_FLOOR_GOAL);
         g_progress.flags |= spot.bottom == 1 ? STORY_FLOOR_BOTTOM : spot.bottom == 3 ? STORY_FLOOR_FALLEN : 0;
         g_progress.seed = video_blanks() * 0x41c64e6d + 12345;
-        if (g_progress.tries == 0) {            /* the first descent has floors of its own */
+        if (g_progress.tries == 0 && !first_life) {            /* the first descent has floors of its own */
             g_progress.tries = 1;
         }
         g_game_flags |= 0x400000;               /* the power is on: water runs, and one hears it */

@@ -1130,14 +1130,14 @@ ff14ccd4 Title demo|Neuro Tower ▲ PICNIC
 9de4a53e End credits
 6cd9cf56 MOVIE / for shops
 
-# What a Sense Sphere does with an item
+# What a Consciousness Orb does with an item
 008a1828 was sent to the surface
 eea73469 Transfer limit reached
 
-# The Saturn version's own lines (its ALLMSG.MSB): the Coffin Man in the town, and his voice in the dungeon
+# The Saturn version's own lines (its ALLMSG.MSB): the Coffin Man in the town, his voice in the dungeon, and others
 21693572 I take what I can get.|That's how I live.
 a5f91774 Don't want it.|Junk like that is no use to me.
-29b5b6e2 Those things near the Archangel are|Sense Spheres. Go straight between the|two of them to reach the Nerve Tower.
+29b5b6e2 Those things near the Archangel are|Consciousness Orbs. Go straight between|the two to reach the Neuro Tower.
 5228fe17 There's a pattern near here. Find it|and step on it. It restores HP and VT.
 58757899 Go that way and the fish will get you.|Go the other way and you'll find the|Archangel.
 db48e841 Care to try your luck?|Then get over here, please, damn you.
@@ -1165,3 +1165,19 @@ f775dd2f Punches, sword strikes, thrown items,|stomping, attack items. Please us
 3de71fe7 When confused, you can't move straight.|Use an item to recover, or please|stagger about until it wears off,|damn you.
 df5af55d When exhausted, you move slowly. Use an|item to recover, or please laze about|until it wears off, damn you.
 256de2e0 Rotten food gives you a stomachache and|lowers your ATK and DEF. It won't pass|until you use an item, so please suffer|with your bowels, damn you.
+503788e4 The Coffin Man was digging underground.|He said he'd make it even deeper.
+e647df94 I don't need it. What is this?|Your own core? No. I don't want it.
+56b46cfa Hey, what is this...?|It's sad. It's too sad...
+06351956 Something's wrong at the laboratory,|but I'm past caring.
+5b3b4312 The Littles' thoughts are flying all|around. The sensitive ones catch their|pain. They're having a hard time.
+8982e57d What do I do? What should I do?|Will we just go on being distorted?
+18d61430 I'll live on as one of the distortions.|Maybe that isn't so bad...
+5826d6cc Did Sisyphus feel like this,|repeating his agony again and again?
+349f18b5 Throw an item into a Consciousness Orb|and it is sent to the surface. There is|a limit to how many. Use it well.
+13795768 Try throwing an item into a|Consciousness Orb. It comes out on the|surface. Make use of that.
+c1a980e4 Is it no use, however often you repeat|it? You should be no different from the|original. Right?
+dde0735f Just go.
+ebf32029 The Creator takes in the world's data|through Consciousness Orbs, processes it|and releases it again. That is how the|world was maintained. So how did it|become so distorted?
+7921b5d8 The lowest floor is the 7th now.|But who knows what will happen?
+ceab811b Even if it was the Archangel's doing|that the world slowly began to distort,|why a distortion as huge as the Blaze?
+1d90643e I heard the Littles' thoughts.|Is that suffering? I don't really|understand. Is that what we lack?

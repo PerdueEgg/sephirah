@@ -81,13 +81,12 @@ With a disc image of the Saturn version (Japan, T-33901G), every new game asks f
   - 166 HP at the start, and the Saturn's item chances
   - the Cursebringer on floor 4, and no Collector in the town
   - the Saturn's training dungeon instead of the three PS1 lessons: random floors with the Coffin Man's voice as a guide. It is 3, then 6, then 9 floors deep, with an item at the end each time
-  - the Coffin Man's Saturn dialogue in the town
+  - the Coffin Man's and the Archangel's Saturn dialogue in the town, and the lines that only the Saturn has for the Sentry Angel, Longneck and other characters. Lines that only the PS1 version has are left out
   - items you give to a Sense Sphere lie next to one in the town in your next life (up to ten)
 
 The Saturn disc also provides its movies (F1, Graphics, Movies): the opening is a different one, and the sound is 44.1 kHz stereo.
 
 The Saturn values are read from your disc image, the Japanese one or the one with the English patch 1.0.1. With the patch its movies have English subtitles, and the lines that only the Saturn has are the fan translation's. Sephirah finds it next to the PS1 disc image, or you can set it under F1, System.
-The other characters' dialogue is still that of the PS1 version.
 
 ## Warp
 

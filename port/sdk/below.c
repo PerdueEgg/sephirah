@@ -262,10 +262,10 @@ enum { SATURN_STATE = 0x060985a0, STATE_SIZE = 0x7c0 };
 #define TEXTS 0x801b6800u
 typedef struct { u16 flags, part; u8 now[32], before[32]; } Talks;      /* g_talks: one for each character, 50 = the first */
 #define talks_of(kind) (&((Talks *)((u8 *)&g_state + 0x38))[(kind) - 50])
-typedef struct { u32 at; void *function; } Swap;
+typedef struct { u32 at; void *function; } Swap;       /* a function, or something in the saved game that lies elsewhere here */
 static u8 *texts;                               /* the Saturn's ALLMSG.MSB */
-static u32 words[2400];
-static u32 words_used;
+static u32 words[5200];
+static u32 words_used;                          /* of this place: below_begin */
 
 static s32 texts_there(void) {
     unsigned sector, size;
@@ -290,22 +290,20 @@ static u32 *talk_convert(const char *file, u32 at, u32 text, const Swap *swaps, 
             *to++ = v;
             continue;
         }
-        if (v - SATURN_STATE < STATE_SIZE) {
+        for (n = 0; swaps[n].at && swaps[n].at != v; n++) {
+        }
+        if (swaps[n].at) {
+            v = (u32)swaps[n].function;
+        } else if (v - SATURN_STATE < STATE_SIZE) {
             v = v - SATURN_STATE + (u32)&g_state;
         } else if (v - 0x060b8000 < 0x40000) {
-            for (n = 0; swaps[n].at && swaps[n].at != v; n++) {
+            for (n = 0; pictures && pictures[n] && pictures[n] != v; n++) {
             }
-            if (swaps[n].at) {
-                v = (u32)swaps[n].function;
-            } else {
-                for (n = 0; pictures && pictures[n] && pictures[n] != v; n++) {
-                }
-                if (!pictures || !pictures[n]) {
-                    host_log("%s: a conversation asks for %x", file, v);
-                    return 0;
-                }
-                v = own_pictures[n];
+            if (!pictures || !pictures[n]) {
+                host_log("%s: a conversation asks for %x", file, v);
+                return 0;
             }
+            v = own_pictures[n];
         } else if (!told && v == 0xffffffff) {
             told = 1;
         } else if (told && !left && v >> 16 == 0xffff) {
@@ -378,7 +376,6 @@ static void below_start(void) {
     if (!texts_there()) {
         return;
     }
-    words_used = 0;
     *to++ = 0x100;
     for (n = 0; n < LINES; n++) {
         u32 *talk = talk_convert("TRAIN", saturn_word("TRAIN", TRAIN_TALKS + 8 * n + 4), lines[n].text, guide_swaps, 0, 0);
@@ -505,7 +502,6 @@ static u32 **coffin_convert(u32 **own) {
     if (had != 4 || !texts_there()) {
         return own;
     }
-    words_used = 0;
     for (from = own[0]; *from != 16 && to < script + 20; ) {
         *to++ = *from++;
     }
@@ -529,20 +525,256 @@ static u32 **coffin_convert(u32 **own) {
     return scripts;
 }
 
-static u32 **coffin_scripts;
+/* ---- the Archangel in the town ----
+ *
+ * About forty of his texts are new in this version, so here he has the Saturn's whole list: what he says goes by how often he has given his order, as on the Saturn. */
+
+
+extern __declspec(data) u8 g_archangel_order_number, g_archangel_order_given;
+extern __declspec(data) u16 g_archangel_talks;
+
+static void order(void) {
+    g_archangel_order_given = 1;
+    g_archangel_talks = 0x8004;
+}
+static void order_next(void) {
+    order();
+    g_archangel_order_number++;
+}
+static void order_goes_on(void) { g_archangel_talks++; }
+static s32 order_gun(Actor *self) {             /* he puts the angel gun down */
+    s32 (*give)(Actor *) = patch_at("archangel_give_gun");
+    return give ? give(self) : 0;
+}
+static const Swap angel_swaps[] = {
+    {0x0609866a, &g_archangel_order_number}, {0x060dd440, order}, {0x060dd460, order_goes_on}, {0x060dd488, order}, {0x060dd4a8, order_next}, {0x060dd4d4, order_goes_on}, {0x060dd4fc, order},
+    {0x060dd51c, order_gun}, {0, 0},
+};
+static const u32 angel_pictures[] = {0x060d90ac, 0x060d90c4, 0x060d90e8, 0};
+static const u16 angel_lines[] = {
+    0x92c6, 0x326, 0x354, 0x372, 0x390, 0x2ac8, 0x2ad0, 0x2afe, 0x2b36, 0x2b66, 0x2b8a, 0x2b9c, 0x2bca, 0x2bfc, 0x2c0a, 0x2c22, 0x2c3c, 0x2c62, 0x2c68, 0x2c96, 0x2cb6, 0x2cbc, 0x2cca, 0x2cf4,
+    0x2d04, 0x2d3c, 0x2d42, 0x2d72, 0x2d9c, 0x2da2, 0x2dd8, 0x2dec, 0x2e12, 0x2e26, 0x2e5c, 0x2e80, 0x2ea8, 0x2eca, 0x2edc, 0x2f0a, 0x2f1a, 0x2f56, 0x2f78, 0x2f8a, 0x2f94, 0x2fd0, 0x2fe2, 0x300c,
+    0x3020, 0x3038, 0x3046, 0x3068, 0x30a4, 0x30d0, 0x30d6, 0x311a, 0x3142, 0x315c, 0x3162, 0x317c, 0x319c, 0x31cc, 0x31f0, 0x3226, 0x3234, 0x323a, 0x324a, 0x3256, 0x3264, 0x328c, 0x32a4, 0x32fa,
+    0x3316, 0x3326, 0x334a, 0x336c, 0x33b4, 0x33de, 0x33ee, 0x3410, 0x344e, 0x3466, 0x349c, 0x34bc, 0x34ee, 0x350e, 0x3520, 0x3536, 0x3542, 0x3556, 0x356a, 0x3580, 0x35a6, 0x2ab8,
+};
+enum { ANGEL_LINES = sizeof angel_lines / sizeof *angel_lines, ANGEL_TALKS = 0x060da5e0 };
+
+/* ---- everybody else ----
+ *
+ * The other lists differ in a few texts. They stay this version's, because each character's notes on what has been said are asked for by others. */
+
+static s32 angel_ending(void) { return !(g_state.story_flags & 0x3c && talks_of(57)->now[0] & 0x80); }        /* one of the endings has been seen */
+static s32 sentry_longneck_told(void) { return talks_of(62)->now[7] & 8; }
+
+/* What only the Saturn's have, told once in each life at the most. next = this version's text that it comes before (or after, for the last one of a list). */
+typedef struct { u16 next, after, text, y; u8 who, note; u32 story; s32 (*fits)(); u8 given; } More;
+static const More more[] = {
+    {0x027e, 0, 0x0f1c, 0x17, 59, 1, 0x20},                                             /* the Sentry Angel: after the third ending, with a shot */
+    {0x027e, 0, 0x0ee2, 0x15, 59, 2, 0x10},                                             /* and without */
+    {0x0556, 0, 0x0c9c, 0x17, 59, 4, 0x4000, sentry_longneck_told},
+    {0x049a, 0, 0x0f88, 0x17, 59, 0, 0, coffin_not_2, 1},                               /* is given the player's crystal */
+    {0x04fe, 0, 0x0ffe, 0x17, 59, 0, 0, coffin_not_5, 1},
+    {0x11f0, 0, 0x1c70, 0x17, 62, 1, 0x8000},                                           /* Longneck, of the Coffin Man */
+    {0x8e4c, 1, 0x76f4, 0x12, 57, 0, 0, angel_ending},                                 /* a Worker Angel */
+};
+enum { MORE = sizeof more / sizeof *more };
+
+/* What only this version has: about the Collector, the Coffin Man's great dungeon, and others. */
+static const u16 left_out[] = {0x1640, 0x15d2, 0x15fa, 0x1212, 0x1234, 0x125e, 0x1294, 0x179a, 0x18ba, 0x1726, 0x1c22, 0x1c46, 0x1c6e, 0x1c84, 0x1dd0, 0x1dfe, 0x152, 0x182, 0xe0,
+                                 0x2796, 0x27e4, 0x27be, 0x283a, 0x2814, 0x286e};       /* the Archangel's voice on the first floors */
+
+/* The same moment with another text: this version's, the Saturn's. */
+static const u16 other_text[][2] = {{0x4d02, 0x442}, {0x7964, 0x8518}, {0x7166, 0x6470}, {0x71a4, 0x64b2}, {0x71e0, 0x64ca}};
+
+static s32 talk_text(u32 *at) {                 /* of the conversation that a script's 15 is followed by; -1 = it is something else */
+    u32 talk = *at;
+    return talk & 3 || talk - 0x8010e000u >= 0x90000 ? -1 : *(u32 *)talk < 0xc000 ? (s32)*(u32 *)talk : -1;
+}
+static u32 talk_picture(u32 *talk) {
+    while (*talk++ != 0xffffffff) {
+    }
+    for (; *talk >> 16 != 0xffff; talk++) {
+        if (*talk == 15) {
+            return talk[1];
+        }
+        talk += (*talk & 0xffff) == 14;
+    }
+    return 0;
+}
+
+/* One of more[], made the way this version makes them, with the picture of the one beside it. */
+static u32 *talk_make(const More *m, u32 *beside) {
+    u32 *to = &words[words_used], *start = to;
+    Talks *who = talks_of(m->who);
+    s32 n;
+#define PUT(word) (*to++ = (u32)(word))
+    PUT((u32)texts + m->text - TEXTS);
+    if (m->given) {
+        PUT(0);
+    }
+    PUT(0x05060000);                            /* not in the first life */
+    if (m->given) {
+        PUT(0x02030000), PUT(0x400);
+    }
+    if (m->fits) {
+        PUT(0x000a0000), PUT(m->fits);
+    }
+    if (m->who == 62) {
+        for (n = 1; beside[n] != 0x04070000 && beside[n] != 0xffffffff; n++) {          /* whether he is still there to talk to */
+        }
+        if (beside[n] == 0x04070000) {
+            PUT(beside[n]), PUT(beside[n + 1]);
+        }
+    }
+    if (m->story) {
+        PUT(0x02090000), PUT(m->story), PUT(&g_state.story_flags);
+    }
+    if (m->note) {
+        PUT(0x03070000 | m->note), PUT(&who->before[0x1c]);
+    }
+    if (m->given) {
+        PUT(0x00010100);
+    } else {
+        PUT(0x0704ffff), PUT(0x00010080);
+    }
+    PUT(0x00021800);
+    PUT(0xffffffff);
+    PUT(0x0002000e), PUT(0xffff0000 | m->y);
+    PUT(15), PUT(talk_picture(beside));
+    PUT(0x00010012), PUT(&who->now[0]);
+    if (m->given) {
+        PUT(0x00100012), PUT(&who->now[0]);
+    }
+    if (m->note) {
+        PUT(m->note << 16 | 0x12), PUT(&who->now[0x1c]);
+    }
+    PUT(0xffff0008);
+#undef PUT
+    words_used = to - words;
+    return start;
+}
+
+static u32 *put_talk(u32 *to, u32 *talk) {
+    if (talk) {
+        *to++ = 15;
+        *to++ = (u32)talk;
+    }
+    return to;
+}
+
+/* A script's list as the Saturn has it; the script itself if nothing is to be changed. */
+static u32 *script_convert(u32 *own) {
+    u32 *from, *to, *start, pictures[4] = {0};
+    s32 n, text, changes = 0, angel = 0;
+    for (from = own; *from != 0xff && from < own + 700; from++) {
+        if (*from != 15 || (text = talk_text(from + 1)) < 0) {
+            continue;
+        }
+        from++;
+        for (n = 0; n < (s32)(sizeof other_text / sizeof *other_text); n++) {
+            if (text == other_text[n][0]) {
+                *(u32 *)*from = (u32)texts + other_text[n][1] - TEXTS;
+            }
+        }
+        for (n = 0; n < MORE; n++) {
+            changes += text == more[n].next;
+        }
+        for (n = 0; n < (s32)(sizeof left_out / sizeof *left_out); n++) {
+            changes += text == left_out[n];
+        }
+        n = text == 0x2e32 ? 0 : text == 0x2f66 ? 1 : text == 0x2ef4 ? 2 : -1;
+        if (n >= 0) {
+            pictures[n] = talk_picture((u32 *)*from);
+            angel++;
+        }
+    }
+    if (*from != 0xff || !changes && angel != 3 || words_used + (from - own) + 1900 > sizeof words / sizeof *words) {
+        return own;
+    }
+    start = to = &words[words_used];
+    words_used += from - own + 2 * (angel == 3 ? ANGEL_LINES : MORE) + 1;
+    for (from = own; *from != 0xff; from++) {
+        if (*from != 15 || (text = talk_text(from + 1)) < 0) {
+            *to++ = *from;
+            continue;
+        }
+        from++;
+        if (angel) {
+            for (n = 0; angel == 3 && n < ANGEL_LINES; n++) {
+                to = put_talk(to, talk_convert("TOWN", saturn_word("TOWN", ANGEL_TALKS + 8 * n + 4), angel_lines[n], angel_swaps, angel_pictures, pictures));
+            }
+            angel = -1;
+            continue;
+        }
+        for (n = 0; n < MORE; n++) {
+            if (text == more[n].next && !more[n].after) {
+                to = put_talk(to, talk_make(&more[n], (u32 *)*from));
+            }
+        }
+        for (n = 0; n < (s32)(sizeof left_out / sizeof *left_out) && text != left_out[n]; n++) {
+        }
+        if (n == sizeof left_out / sizeof *left_out) {
+            to = put_talk(to, (u32 *)*from);
+        }
+        for (n = 0; n < MORE; n++) {
+            if (text == more[n].next && more[n].after) {
+                to = put_talk(to, talk_make(&more[n], (u32 *)*from));
+            }
+        }
+    }
+    *to = 0xff;
+    host_log("a script at %x has the Saturn's conversations", (u32)own);
+    return start;
+}
+
+/* ---- the scripts of this place that have been looked at ---- */
+
+typedef struct { u32 *own, *here; } Known;
+static Known known[512];
+static s32 known_count;
+
+static u32 *script_here(Actor *self, u32 *own) {
+    u32 *one[1], hash = (u32)own >> 2 & 511;
+    for (; known[hash].own; hash = (hash + 1) & 511) {
+        if (known[hash].own == own) {
+            return known[hash].here;
+        }
+    }
+    if (known_count > 400) {
+        return own;
+    }
+    known_count++;
+    known[hash].own = own;
+    one[0] = own;
+    known[hash].here = !texts_there() ? own : g_region == 0 && (void *)self->update == patch_at("coffin_man") ? coffin_convert(one)[0] : script_convert(own);
+    return known[hash].here;
+}
+
 void below_run_script(Actor *self, void *scripts) {
-    static u32 *own;
-    if (rules_saturn() && g_region == 0 && scripts == own && coffin_scripts) {
-        scripts = coffin_scripts;
-    } else if (rules_saturn() && g_region == 0 && !coffin_scripts && (void *)self->update == patch_at("coffin_man")) {
-        own = scripts;
-        scripts = coffin_scripts = coffin_convert(scripts);
+    static u32 *table[64];
+    u32 **own = scripts, *script, *here;
+    s32 n, state = actor_info(self)->state;
+    if (rules_saturn() && state < 64) {
+        script = own[state];
+        if (!((u32)script & ~0xff) && (u32)script < 64) {                               /* the same as another state's */
+            state = (s32)script;
+            script = own[state];
+        }
+        if ((u32)script - 0x8010e000u < 0x90000 && (here = script_here(self, script)) != script) {
+            for (n = 0; n < 64; n++) {
+                table[n] = own[n];
+            }
+            table[state] = here;
+            scripts = table;
+        }
     }
     n_actor_run_script(self, scripts);
 }
 
 /* Another place comes. */
 void below_begin(void) {
-    coffin_scripts = 0;
+    memset(known, 0, sizeof known);
+    known_count = 0;
+    words_used = 0;
     coffin_passed = 0;
 }
