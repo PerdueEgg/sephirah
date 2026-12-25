@@ -157,6 +157,8 @@ static int sound_read(const unsigned char *new, unsigned size, short *to, int ro
     if (!adx.begun && size > 32 && get(d, 2) == 0x8000) {
         double a = M_SQRT2 - cos(2 * M_PI * get(d + 16, 2) / get(d + 8, 4)), b = M_SQRT2 - 1, k = (a - sqrt(a * a - b * b)) / b;
         unsigned skip = get(d + 2, 2) + 4;
+        film.channels = d[7] == 1 ? 1 : 2;      /* the English patch's films say 1 in their own header, and have 2 */
+        film.rate = get(d + 8, 4);
         adx.first = (int)floor(k * 8192 + 0.5);
         adx.second = (int)floor(-k * k * 4096 + 0.5);
         adx.begun = 1;
@@ -274,7 +276,7 @@ int saturn_film_go(double seconds) {
         Sample *s = &film.samples[film.next_sound++];
         if (s->when == 0xffffffff) {
             unsigned char *d = sample_read(s);
-            int n = sound_read(d, s->size, sound, sizeof sound / 2 / film.channels), i;
+            int n = sound_read(d, s->size, sound, sizeof sound / 4), i;
             free(d);
             for (i = 0; i < n; i += 2048) {
                 audio_cd(sound + i * film.channels, n - i < 2048 ? n - i : 2048, film.rate, film.channels);

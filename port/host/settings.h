@@ -19,8 +19,8 @@ typedef struct {
     int fullscreen, window, smooth;             /* window: how high, in dots */
     int volume, music, effects;                 /* 0 to 100 */
     int english, skip_films, saturn_films;
-    int patch_font;                             /* the letters of the English patch, if its disc is there */
-    int dialogue, film_words;                   /* conversations: 0 = Japanese, 1 = the fans' translation, 2 = the remake's; films with the fans' subtitles */
+    int item_icons;                             /* the patch's small pictures behind the names of things */
+    int dialogue, film_words;                   /* 1 = the fans' translation, 2 = the names and conversations of the remake; films with the fans' subtitles */
     int modern, look;                           /* 1 = mouse, two sticks, walking in any direction; 1 = one can look up and down */
     int mouse_speed, mouse_invert, stick_speed, stick_invert, dead_zone;        /* percent */
     int binds[ACTIONS][SLOTS];                  /* SDL's numbers; -1 = none */

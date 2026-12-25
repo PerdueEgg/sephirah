@@ -72,9 +72,11 @@ unsigned text_number(const unsigned char *text) {
     return n;
 }
 
+int text_is_english(void) { return settings.english || disc_is_patched(); }
+
 const Translation *text_find(const unsigned char *text) {
     Translation want;
-    if (!settings.english && !disc_is_patched()) {
+    if (!text_is_english()) {
         return 0;
     }
     if (!list) {

@@ -95,13 +95,13 @@ F1, **Warp** takes you to any floor and to the restored features. Saving is disa
 The translation of the menus, items and messages is this project's own, with the official English names of items and creatures. It is one text file,
 [port/text/english.txt](port/text/english.txt), which explains itself in its first lines. Put a changed copy of it beside `sephirah.exe` to try something out.
 
-**The conversations** are not part of this project. Sephirah reads them from a disc image of yours, and you can change between them at any time (F1, Language, Dialogue):
+**The conversations** are not part of this project. Sephirah reads them from a disc image of yours, and you can change between them at any time (F1, Language, Translation):
 
 - *Fan translation*: the PlayStation disc with the English patch 1.0.2 applied to it. The translation is by [The Nerve Tower](https://nervetower.neocities.org/), whose site also has
   notes on the game's story and words; the patch is by Plissken. The names of things follow it too, and the films get its subtitles.
 - *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about four of five of the lines; where the remake says something else, the fan translation fills the gap.
 
-The disc with the English patch also works as the game's disc, so you do not need the Japanese one beside it. Its font, with small pictures for the kinds of items, is used for all English text, the official one too (F1, Language, Text Font). Sephirah looks for the other discs in its own folder, the folder above and the folders beside it, and beside the game's disc;
+The disc with the English patch also works as the game's disc, so you do not need the Japanese one beside it. The menus, items and messages follow its wording then; with *Official* they have this project's own. Its small pictures for the kinds of items can be shown behind their names (F1, Language, Item Icons). Sephirah looks for the other discs in its own folder, the folder above and the folders beside it, and beside the game's disc;
 if it does not find them, set them under F1, System. Without either, the conversations stay in Japanese.
 
 ## More
@@ -114,7 +114,7 @@ if it does not find them, set them under F1, System. Without either, the convers
 [Zeptar](https://github.com/verdite-project/zeptar), the PC port of Shadow Tower, is the model for this project, and its
 software versions of the console's graphics and geometry processors are used here.
 
-The settings menu uses [Source Sans 3](https://github.com/adobe-fonts/source-sans) (SIL Open Font License, [third_party/fonts](third_party/fonts)), drawn by [stb_truetype](https://github.com/nothings/stb) (public domain). Without the patch's disc, the narrow letters of the English texts are made from [Liberation Sans](https://github.com/liberationfonts) (SIL Open Font License, [third_party/liberation-LICENSE](third_party/liberation-LICENSE)).
+The settings menu uses [Source Sans 3](https://github.com/adobe-fonts/source-sans) (SIL Open Font License, [third_party/fonts](third_party/fonts)), drawn by [stb_truetype](https://github.com/nothings/stb) (public domain). The letters of the game's English text are drawn for this project ([port/text/letters.txt](port/text/letters.txt)).
 
 ## License
 

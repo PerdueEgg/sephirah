@@ -80,7 +80,7 @@ static void text_read(Fixed *f, char *p) {
     }
 }
 
-/* The Japanese font's place for each Latin letter and sign, with the patch's letter (8 dots wide) in the middle. */
+/* The Japanese font's place for each Latin letter and sign, with our letter in the middle; the buttons' signs are the patch's. */
 void patched_letters(const unsigned char *fan) {
     static const unsigned char pairs[][2] = {{0xac, 0xf1}, {0xad, 0xf1}, {0xf1, 0xf1}, {0xf4, 0xf4}, {0xb1, 0x98}};
     static const unsigned char wide[][2] = {{0xf2, 0x9a}, {0xf5, 0x9c}, {0xf3, 0x9e}, {0xb7, 0xa0}};
@@ -96,6 +96,22 @@ void patched_letters(const unsigned char *fan) {
         for (i = 0; i < sizeof wide / 2; i++) {
             if (wide[i][0] == c) {
                 from = wide[i][1], all = two = 1;
+            }
+        }
+        if (!two && all) {                      /* our own letters, as everywhere */
+            static const char signs[] = "?!-'\"\"()[]<>,.";
+            unsigned char dots[16 * 16];
+            char one[2] = {c <= 0xab ? '0' + c - 0xa2 : c == 0xac || c == 0xad || c == 0xf1 ? '-' : c == 0xf4 ? '/' : c == 0xf0 ? '+' : c >= 0xd6 && c < 0xf0 ? 'a' + c - 0xd6 : c >= 0xbc && c < 0xf0 ? 'A' + c - 0xbc : c >= 0xae && c < 0xbc ? signs[c - 0xae] : 0};
+            int w = one[0] ? text_wide(one) : 0;
+            if (w) {
+                text_line(one, dots, 16);
+                for (row = 0; row < 16; row++) {
+                    for (column = 0; column < (unsigned)w && column + (16 - w) / 2 < 16; column++) {
+                        unsigned x = column + (16 - w) / 2;
+                        letters[c * 64 + (row / 8 * 2 + x / 8) * 16 + row % 8 * 2 + x % 8 / 4] |= dots[row * 16 + column] << (6 - 2 * (x % 4));
+                    }
+                }
+                continue;
             }
         }
         for (row = 0; row < 16 && all; row++) {

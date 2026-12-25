@@ -18,7 +18,11 @@ void blank(void) {
     if (options.say && video_blanks() > 750) {
         test_say();
     }
-    if (options.items && video_blanks() > options.items_from) {
+    if (options.items && options.items[0] == 'a' && options.items[1] == 'l') {      /* tests: --items all = everything has been seen */
+        memset((void *)0x8010c7a8, 0xff, 0x20);
+        memset((void *)0x8010bee8, 0xff, 0x20);
+        *(u16 *)0x8010bf08 = 0xffff;
+    } else if (options.items && video_blanks() > options.items_from) {
         test_items();
     }
     audio_blank();

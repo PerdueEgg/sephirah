@@ -26,7 +26,7 @@ enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, 
 static const char *const on_off[] = {"Off", "On"}, *const filters[] = {"Nearest", "Bilinear", "Sharp Bilinear"}, *const depths[] = {"PS1", "Per-Pixel"}, *const crts[] = {"Off", "Subtle", "Strong"},
     *const renderers[] = {"Original", "Enhanced"}, *const lights[] = {"PS1", "Saturn"}, *const shapes[] = {"Match Window", "16:10", "16:9", "21:9", "32:9", "4:3"},
     *const sizes[] = {"Match Window", "1x (240p)", "2x (480p)", "3x (720p)", "4x (960p)", "5x (1200p)", "6x (1440p)", "7x (1680p)", "8x (1920p)", "9x (2160p)"},
-    *const languages[] = {"Japanese", "English"}, *const ways[] = {"Original", "Modern"}, *const talks[] = {"Japanese", "Fan Translation", "Official (PS2)"}, *const percent[] = {"%"}, *const fonts[] = {"Sephirah", "Fan Translation"};
+    *const languages[] = {"Japanese", "English"}, *const ways[] = {"Original", "Modern"}, *const talks[] = {"Japanese", "Fan Translation", "Official (PS2)"}, *const percent[] = {"%"};
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 
 static const Row gameplay[] = {
@@ -36,9 +36,9 @@ static const Row gameplay[] = {
     {"Seamless Music", "Keeps music playing between floors, as on Saturn. When off, music restarts on every floor.", &settings.lost_music, SWITCH, 0, 1, 1, on_off},
 };
 static const Row language[] = {
-    {"Text", "Language of menus, items and messages.", &settings.english, SWITCH, 0, 1, 1, languages},
-    {"Text Font", "Font for English text. Fan Translation adds item icons and requires the fan translation disc.", &settings.patch_font, SWITCH, 0, 1, 1, fonts},
-    {"Dialogue", "Language of conversations. Each English version requires its disc, set under System.", &settings.dialogue, NAMED, 0, 2, 1, talks},
+    {"Language", "Language of all text.", &settings.english, SWITCH, 0, 1, 1, languages},
+    {"Translation", "Fan Translation requires the fan translation disc. Official uses the names and dialogue of the PS2 version and requires its disc.", &settings.dialogue, NAMED, 1, 2, 1, talks},
+    {"Item Icons", "Shows the fan translation's item type icons after item names. Requires the fan translation disc.", &settings.item_icons, SWITCH, 0, 1, 1, on_off},
     {"Movie Subtitles", "Shows English subtitles in movies. Requires a disc with the fan patch, PS1 or Saturn.", &settings.film_words, SWITCH, 0, 1, 1, on_off},
 };
 static const Row display[] = {
@@ -158,7 +158,7 @@ void menu_toggle(void) {
 static const Row *now(void) { return &sections[section].rows[row]; }
 
 static void change(const Row *r, int by, int round) {
-    int i, n = sizeof windows / sizeof *windows, low = r->at == &settings.dialogue && disc_is_patched() ? 1 : r->low;
+    int i, n = sizeof windows / sizeof *windows;
     if (r->at == &settings.english && disc_is_patched()) {
         return;                                 /* there is no Japanese on it */
     }
@@ -175,7 +175,7 @@ static void change(const Row *r, int by, int round) {
         *r->at = i < r->low ? r->low : i > r->high ? (round ? r->low : r->high) : i;
     } else if (r->kind == NAMED) {
         i = *r->at + by;
-        *r->at = i < low ? low : i > r->high ? (round ? low : r->high) : i;
+        *r->at = i < r->low ? r->low : i > r->high ? (round ? r->low : r->high) : i;
     } else if (r->kind == CHOICE) {
         for (i = 0; i < n - 1 && windows[i] < *r->at; i++) {
         }
@@ -527,7 +527,7 @@ void menu_draw(SDL_Renderer *to) {
         }
         text(to, LEFT + 2, y, r->name, color);
         if (r->kind == SWITCH || r->kind == NAMED || r->kind == OTHER_KEYS) {
-            text(to, 330, y, r->names[*r->at || !disc_is_patched() || r->at != &settings.english && r->at != &settings.dialogue ? *r->at && (r->at != &settings.patch_font || dialogue_have(1)) ? *r->at : 0 : 1], color);
+            text(to, 330, y, r->names[r->at == &settings.english && disc_is_patched() ? 1 : *r->at], color);
         } else if (r->kind == CHOICE) {
             snprintf(say, sizeof say, "%d x %d", video_window_wide(), *r->at);
             text(to, 330, y, say, color);

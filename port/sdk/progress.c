@@ -92,7 +92,7 @@ void progress_draw_level(s32 tiles, u16 level) { n_gauge_draw_level(tiles, rules
 extern s32 language_list;
 void progress_draw(s32 number, u16 x, u16 y, s32 look) {
     if (language_list && (x == 39 || x == 40)) {
-        x += 2;                                 /* (port/sdk/language.c) */
+        x += 4;                                 /* (port/sdk/language.c) */
     }
     n_game_number_draw(rules_saturn() && x == 11 && y == 1 && !look ? progress_number() : number, x, y, look);
 }

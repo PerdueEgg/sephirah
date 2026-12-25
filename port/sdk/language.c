@@ -88,7 +88,7 @@ static char *put_number(char *to) {
 }
 
 /* Breaks it into lines, and puts the number in. */
-static s32 lay_out(const char *text, s32 room) {
+static s32 lay_out_in(const char *text, s32 room) {
     s32 n = 0;
     char *to = lines[0], *space = 0;
     *to = 0;
@@ -120,6 +120,18 @@ static s32 lay_out(const char *text, s32 room) {
         }
     }
     return n + 1;
+}
+
+/* No short word alone in the last line, if the lines before can spare one. */
+static s32 lay_out(const char *text, s32 room) {
+    s32 n = lay_out_in(text, room), less;
+    for (less = 8; room && n > 1 && less <= room / 4 && text_wide(lines[n - 1]) < room / 5; less += 8) {
+        s32 now = lay_out_in(text, room - less);
+        if (now != n) {
+            return lay_out_in(text, room);
+        }
+    }
+    return n;
 }
 
 /* ---- the game and its menus: tiles ---- */
@@ -185,6 +197,10 @@ static u16 language_text_draw(u8 *text, s16 x, s16 y, s32 color, u16 flags) {
     if (text != (u8 *)message) {
         t = text_find(text);
         if (!t) {
+            if (g_glyph & 2) {                  /* the game's letters are four tiles that must lie together; ours are two */
+                g_glyph += 2;
+                g_glyph_tile += 2;
+            }
             return n_text_draw(text, x, y, color, flags);
         }
         japanese = japanese_wide(text, &empty);
@@ -226,8 +242,6 @@ static u16 language_text_draw(u8 *text, s16 x, s16 y, s32 color, u16 flags) {
     return g_text_x;
 }
 
-extern int disc_is_patched(void);
-
 /* "Fire/Ice Parasite": 0 = one of them has no English name */
 static char *two_names(char *to, char *end, u8 *a, u8 *b) {
     const Translation *first = text_find(a), *second = text_find(b);
@@ -238,11 +252,7 @@ static char *two_names(char *to, char *end, u8 *a, u8 *b) {
     for (p = first->text; *p && *p != ' ' && to < end; p++) {
         *to++ = *p;
     }
-    p = second->text;
-    while ((unsigned char)*p == 0xee) {         /* one picture for both */
-        p += 3;
-    }
-    return put(put(to, end, "/"), end, p);
+    return put(put(to, end, "/"), end, second->text);
 }
 
 static u16 language_item_name_draw(Item *item, u16 x, u16 y, s32 look) {
@@ -261,14 +271,14 @@ extern void n_game_label_draw(u16 *label, u16 x, u16 y, u16 width, u16 look);
 extern void n_game_screen_clear(s32 x, s32 y, u16 x_end, u16 y_end);
 s32 language_list;                              /* 1 = the list of things is being drawn (also for port/sdk/progress.c) */
 static void language_item_list_draw(u16 place, s32 how, Item *bag, Item *with) {
-    language_list = text_fan();
+    language_list = text_is_english();
     n_game_item_list_draw(place, how, bag, with);
     language_list = 0;
 }
-static void language_label_draw(u16 *label, u16 x, u16 y, u16 width, u16 look) { n_game_label_draw(label, language_list && (x == 38 || x == 39) ? x + 2 : x, y, width, look); }
+static void language_label_draw(u16 *label, u16 x, u16 y, u16 width, u16 look) { n_game_label_draw(label, language_list && (x == 38 || x == 39) ? x + 4 : x, y, width, look); }
 static void language_screen_clear(s32 x, s32 y, u16 x_end, u16 y_end) {
-    if (text_fan()) {
-        x_end += language_list && x_end == 42 ? 2 : 0;
+    if (text_is_english()) {
+        x_end += language_list && x_end == 42 ? 4 : 0;
         y_end += x == 1 && y == 12 && x_end == 23 && y_end == 26 ? 2 : 0;
     }
     n_game_screen_clear(x, y, x_end, y_end);
@@ -360,7 +370,7 @@ extern u8 g_letter_high;
 static void language_name_screen(u8 *self) {
     s32 begins = !(*(u16 *)(self + 0x24) & 1);
     n_movie_name_screen(self);
-    if (begins && (settings.english || disc_is_patched())) {
+    if (begins && text_is_english()) {
         u8 *text = (u8 *)0x801b6800 + title_name_texts[2];
         self[0x42] = 2;
         *(u8 **)(self + 0x44) = text;
@@ -380,7 +390,7 @@ extern void n_movie_picture_put(s32 page, u8 *from, u32 place, s32 unused, u16 w
 extern u8 title_line_a[], title_line_b[];
 static s32 wider;
 static void language_frame_draw_box(u16 x, u16 y, u16 across, u32 down) {
-    wider = x == 0x74 && y == 0x40 && across == 0x10 && text_fan();
+    wider = x == 0x74 && y == 0x40 && across == 0x10 && text_is_english();
     n_movie_frame_draw_box(x, y, across + wider * 2, down);
 }
 
@@ -639,7 +649,7 @@ static void language_text_write(s32 flags) {
         } else {
             char part[200];
             put(part, part + until, talk.line[n].say);
-            talk_line(n, talk.grid ? until * 8 : text_wide(part) - !text_fan());
+            talk_line(n, talk.grid ? until * 8 : text_wide(part) - 1);
         }
         until -= talk.line[n].letters;
     }

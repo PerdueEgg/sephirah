@@ -12,12 +12,13 @@
 /* ---- the two translations ---- */
 
 enum { TALKS = 1590, TALK_SIZE = 2048 };
-static const struct { const char *name; char letter; } fan_files[] = {
-    {"ETC\\ALLMSG.MSB", 'a'}, {"MSG\\MSG0.MSB", '0'}, {"MSG\\MSG1.MSB", '1'}, {"MSG\\MSG2.MSB", '2'}, {"ETC\\ITEM.MSB", 'i'}, {"ETC\\FONT.BIN", 'f'},
+enum { FANS = 8, FONT = 5, MENUS = 6 };        /* from MENUS on: the menus */
+static const struct { const char *name; char letter; } fan_files[FANS] = {
+    {"ETC\\ALLMSG.MSB", 'a'}, {"MSG\\MSG0.MSB", '0'}, {"MSG\\MSG1.MSB", '1'}, {"MSG\\MSG2.MSB", '2'}, {"ETC\\ITEM.MSB", 'i'}, {"ETC\\FONT.BIN", 'f'}, {"ETC\\BP.MSB", 'b'}, {"ETC\\CUD.MSB", 'c'},
 };
 static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
-static unsigned char *fan[6], *remake;
-static unsigned fan_size[6];
+static unsigned char *fan[FANS], *remake;
+static unsigned fan_size[FANS];
 static Image fan_image;                         /* stays open: its films have subtitles */
 static char where[3][1024];                     /* the image files: the fans', the remake, the Saturn's */
 
@@ -61,13 +62,13 @@ static void places_read(void) {
 }
 
 static int fan_open(const char *path) {
-    static const unsigned known[6] = {0x16a2963b, 0x1cdeb9b1, 0x71a6b70e, 0x3b7fd76b, 0xcf254777, 0x60db5013};
+    static const unsigned known[FANS] = {0x16a2963b, 0x1cdeb9b1, 0x71a6b70e, 0x3b7fd76b, 0xcf254777, 0x60db5013, 0xbacd705d, 0xaced6db3};
     Image m;
     unsigned sector, size, i, k, sum;
     if (!image_open(&m, path)) {
         return 0;
     }
-    for (i = 0; i < 6; i++) {
+    for (i = 0; i < FANS; i++) {
         unsigned char *d;
         if (!image_find(&m, fan_files[i].name, &sector, &size) || size > 1 << 20) {
             image_close(&m);
@@ -91,7 +92,7 @@ static int fan_open(const char *path) {
     }
     image_close(&fan_image);
     fan_image = m;
-    text_fan_font(fan[5]);
+    text_fan_font(fan[FONT]);
     return 1;
 }
 
@@ -158,7 +159,7 @@ int dialogue_film_sector(unsigned sector, unsigned char to[2336]) {
 }
 
 /* The patch's letters. In the names of things a small picture of two signs says what kind it is; here a word behind the name does. */
-static char *from_fan(int file, unsigned at) {
+static char *from_fan(int file, unsigned at, const Translation *own) {
     static const char *const kinds[][2] = {{"\x79", "Flesh"}, {"\x7d", "Rifle"}, {"\x7f", "Sword"}, {"\x81", "Coat"}, {"\x83", "Wings"}, {"\x85", "Heart"}, {"\x87", "Box"}, {"\x89", "Fluid"},
         {"\x8b", "Brand"}, {"\x8d", "Pattern"}, {"\x8f", "Bone"}, {"\x91", "Worm"}, {"\x93", "Torturer"}, {"\x95", "Crystal"}};
     static const char *const signs[] = {"\xe2\x96\xb3", "", "\xe2\x97\x8b", "", "\xe2\x96\xa1", "", "\xc3\x97", ""};      /* 0x9a on: the buttons, two places each */
@@ -171,7 +172,7 @@ static char *from_fan(int file, unsigned at) {
     unsigned i;
     for (i = 0; i < at && s[-1 - (int)i] == 0; i++) {
     }
-    if (i > 2) {                                /* a picture made of letters: its first line stands as far in as its second one */
+    if (i > 2 && file < MENUS) {                /* a picture made of letters: its first line stands as far in as its second one */
         const unsigned char *next = memchr(s, 0xfe, end - s);
         for (; next && *++next == 0 && next[1] == 0 || next && *next == 0 && to > text; ) {
             *to++ = ' ';
@@ -185,7 +186,7 @@ static char *from_fan(int file, unsigned at) {
             one[0] = c < 0xd6 ? 'A' + c - 0xbc : 'a' + c - 0xd6;
             say = one;
         } else if (c == 0) {
-            say = to > text && to[-1] != '|' ? " " : at ? " " : "";
+            say = file >= MENUS && (to == text || to[-1] == '|') ? "" : to > text && to[-1] != '|' ? " " : at ? " " : "";     /* (menus: we put a line into the middle ourselves) */
         } else if (c == 0xfe) {
             say = "|";
         } else if (c == 0xfc) {
@@ -208,12 +209,8 @@ static char *from_fan(int file, unsigned at) {
                     kind = kinds[i][1];
                 }
             }
-            if (c >= 0x77 && c < 0x9a) {        /* with the patch's letters: the picture itself */
-                if (text_fan()) {
-                    to += sprintf(to, "\xee%c%c", 0x80 | c >> 6, 0x80 | c & 63);
-                } else if (c >= 0x97) {
-                    say = c == 0x99 ? "%" : c == 0x97 ? "x" : "";
-                }
+            if (c >= 0x97) {
+                say = c == 0x99 ? "%" : c == 0x97 ? "x" : "";
             }
         }
         while (*say) {
@@ -224,14 +221,18 @@ static char *from_fan(int file, unsigned at) {
         to--;
     }
     *to = 0;
-    if (text_fan()) {
-        return _strdup(text);
+    if (kind && own && strlen(own->text) > 4 && !strcmp(own->text + strlen(own->text) - 4, " Box")) {
+        kind = "Box";                           /* (the patch has a sword at the empty box) */
     }
     if (kind && (!strcmp(text, "Seed") || !strcmp(text, "Fruit"))) {
         memmove(text + 6, text, strlen(text) + 1);
         memcpy(text, "Heart ", 6);
     } else if (kind && strcmp(text, kind) && strcmp(text, "Injection")) {
-        snprintf(to, 40, " %s", kind);
+        char *name_ends = strstr(text, "  ");   /* in the list of all things more follows */
+        name_ends = name_ends ? name_ends : to;
+        memmove(name_ends + strlen(kind) + 1, name_ends, strlen(name_ends) + 1);
+        *name_ends = ' ';
+        memcpy(name_ends + 1, kind, strlen(kind));
     }
     return _strdup(text);
 }
@@ -290,7 +291,7 @@ static char *from_remake(const char *what) {
 static int fan_at(const Place *p, int *file, unsigned *at) {
     const char *colon = strchr(p->what, ':');
     int i;
-    for (i = 0; colon && fan[0] && i < 6; i++) {
+    for (i = 0; colon && fan[0] && i < FANS; i++) {
         *at = strtoul(colon + 1, 0, 16);
         if (fan_files[i].letter == colon[-1] && *at < fan_size[i]) {
             *file = i;
@@ -301,11 +302,8 @@ static int fan_at(const Place *p, int *file, unsigned *at) {
 }
 
 static const Translation *find(Place *p, const Translation *own) {
-    int which, turn, i, wish = settings.dialogue ? settings.dialogue : disc_is_patched();
+    int which, turn, i, wish = settings.dialogue;
     unsigned at, number = p->number;
-    if (!wish) {
-        return own;
-    }
     for (turn = 0; turn < 2; turn++) {
         which = turn ? 3 - wish : wish;
         if (turn && own) {
@@ -315,12 +313,15 @@ static const Translation *find(Place *p, const Translation *own) {
             return &p->made[which];
         }
         if (which == 1 && fan_at(p, &i, &at)) {
-            p->made[1].text = from_fan(i, at);
+            p->made[1].text = from_fan(i, at, own);
             p->made[1].number = number;
             p->made[1].room = own ? own->room : 0;
             p->made[1].from = 1;
             if (own && own->room) {             /* the description of a thing has the list's width, not the console's */
                 char *c = (char *)p->made[1].text;
+                if (i == FONT && strchr(c, '|')) {      /* the list of all things: its name and values have a line of their own */
+                    c = strchr(c, '|') + 1;
+                }
                 for (; *c; c++) {
                     *c = *c == '|' ? ' ' : *c;
                 }
@@ -343,18 +344,16 @@ static const Translation *find(Place *p, const Translation *own) {
 }
 
 const Translation *dialogue_find(unsigned number, const Translation *own) {
-    static int font;
+    static int made_for;
     const Translation *t;
     Place want, *p;
-    unsigned at;
-    int i, k;
-    if (font != text_fan()) {                   /* other letters: with or without the pictures */
-        font = text_fan();
+    unsigned at, picture;
+    int i;
+    if (made_for != settings.dialogue * 2 + text_icons()) {
+        made_for = settings.dialogue * 2 + text_icons();
         for (i = 0; i < place_count; i++) {
-            for (k = 0; k < 2; k++) {
-                free((char *)places[i].made[k].text);
-                places[i].made[k].text = 0;
-            }
+            free((char *)places[i].made[0].text);
+            places[i].made[0].text = 0;
         }
     }
     want.number = number;
@@ -363,24 +362,12 @@ const Translation *dialogue_find(unsigned number, const Translation *own) {
         return own;
     }
     t = find(p, own);
-    if (t && t == own && font && fan_at(p, &i, &at) && fan[i][at] >= 0x77 && fan[i][at] < 0x97) {      /* another name for a thing: with the patch's picture in front */
+    if (t && text_icons() && fan_at(p, &i, &at) && i != FONT && fan[i][at] >= 0x77 && fan[i][at] < 0x97) {    /* the name of a thing: the patch's picture behind it */
         if (!p->made[0].text) {
-            static const struct { unsigned char picture; char word[12]; } kinds[] = {{0x79, " Flesh"}, {0x7f, " Sword"}, {0x81, " Coat"}, {0x83, " Wings"}, {0x85, " Heart"}, {0x87, " Box"}, {0x89, " Fluid"},
-                {0x8b, " Brand"}, {0x8d, " Disk"}, {0x8f, " Bone"}, {0x93, " Torturer"}, {0x95, " Crystal"}};
-            unsigned a = fan[i][at], b = fan[i][at + 1], k, long_ = strlen(t->text), word;
+            int long_ = strlen(t->text);
             char *say = malloc(long_ + 8);
-            sprintf(say, "\xee%c%c\xee%c%c%s", 0x80 | a >> 6, 0x80 | a & 63, 0x80 | b >> 6, 0x80 | b & 63, t->text);
-            for (k = 0; k < sizeof kinds / sizeof *kinds; k++) {        /* the picture says it, and the lists have no room for both */
-                word = strlen(kinds[k].word);
-                if (long_ > word && !strcmp(t->text + long_ - word, kinds[k].word)) {
-                    say[6 + long_ - word] = 0;
-                    a = kinds[k].picture;       /* (the patch has a sword before the empty box) */
-                    say[1] = say[4] = 0x80 | a >> 6;
-                    say[2] = 0x80 | a & 63;
-                    say[5] = 0x80 | a + 1 & 63;
-                    say[4] = 0x80 | a + 1 >> 6;
-                }
-            }
+            picture = long_ > 4 && !strcmp(t->text + long_ - 4, " Box") ? 0x87 : fan[i][at];
+            sprintf(say, "%s \xee%c%c\xee%c%c", t->text, 0x80 | picture >> 6, 0x80 | picture & 63, 0x80 | picture + 1 >> 6, 0x80 | picture + 1 & 63);
             p->made[0] = *t;
             p->made[0].text = say;
         }

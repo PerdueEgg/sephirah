@@ -13,6 +13,8 @@
 # Names of items and creatures are those of the official English version of the remake.
 
 # ITEM.MSB
+730b7749 +
+720b75b6 -
 a3301977 Level
 fc9db33b HP
 00c04bc9 VT
@@ -279,7 +281,8 @@ dd0df005 [Back]|Return to the menu.
 # BP.MSB
 bc0e1325 New Game
 c5f84c9b Resume
-33c031f3 Last awakening
+33c031f3 Last Awakening
+108c1df0 Options
 21480bb3 Ranking
 2228949b Change name
 cba0ff8d Settings
@@ -296,14 +299,14 @@ b260e339 Not enough space
 b11532fe Choose where to make|the data.
 98784f0b Outside
 4b233eb8 May this data|be deleted?
-f2a6017a Menu memory
+f2a6017a Menu Memory
 822590de Sound
-c0983f21 Music volume
-ff98f92a Effect volume
+c0983f21 Music Volume
+ff98f92a Effects Volume
 9a1cc0be TV type
 7e599ee7 Controller
 06fa3ed4 Remember
-13475297 First
+13475297 Default
 22ed4e8c Stereo
 1b9400d1 Mono
 0da78ae4 Normal
@@ -316,7 +319,7 @@ a7bc1cf4 Type A
 9f6289bd Items / OK
 b6b86d7f Cancel
 bff6255b Map
-60a29f0a Sort items
+60a29f0a Sort Items
 e0eef98d Choose the type with left and right.|Press Start to go back.
 639dc1ff Vibration
 5c57fe9c On
@@ -362,9 +365,9 @@ baaabdd0 The save data is broken.|Please use another|memory card.
 8a4f357f New data takes 2 blocks.|There isn't enough space|on the memory card!
 3f53aec6 Saving failed
 c1caaf60 Saved
-75d279d6 Scene list
-1014f8eb Item list
-7b4cf100 Movie list
+75d279d6 Scene List
+1014f8eb Item List
+7b4cf100 Movie List
 9e63d21d "Baroque" does not end here.|You can go on playing|after the ending.||Save your awakening data now?
 534eaeed Save it and go to the title screen
 9f481a82 Go to the title screen without saving
@@ -374,9 +377,9 @@ b3769d44 Saving the awakening data.|Please don't remove the memory card.
 9a4011a7 Saving the system data.|Please don't remove the memory card.
 0f2445c9 System data: new|(uses 1 block)
 2140915d New data takes 1 block.|There isn't enough space|on the memory card!
-e015c562 There is no system data.|The game starts with the first settings.
-d5719711 There is no system data.|The game goes on with the first settings.
-3d543182 There is no system data.|All settings go back to the first ones.
+e015c562 There is no system data.|The game starts with the default settings.
+d5719711 There is no system data.|The game goes on with the default settings.
+3d543182 There is no system data.|All settings return to default.
 03103f48 The system data is broken!
 8a5a8f18 The suspended game is broken!
 cde33d85 The awakening data is broken!

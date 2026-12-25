@@ -116,10 +116,11 @@ all there, in the time the Japanese one would have taken; then it goes to the en
 **The disc with the English patch as the game's disc** (`port/text/patched.c`): the patch has its own texts and letters where the Japanese ones were, and other numbers in the tables that
 say where a text is. The port expects the original files, so they are put back while they are read: `port/text/patched.txt` has the old value of every word that the patch has changed
 (checked: the files come out bit for bit), and in place of the Japanese texts there are made-up letters of the same lengths, each with the number by which its English is found. The game's font is
-put together from the patch's letters. So everything above works as with the Japanese disc.
+put together from our letters. So everything above works as with the Japanese disc.
 
-**The patch's letters** (`port/text/letters.c`, `text_fan`) are 8 dots wide, so a letter is a tile; equal ones share it, because the game has set aside only so many tiles for each part of its
-menus. Signs from U+E000 on are the patch's own places in its font (the pictures of the kinds of things); an official name gets the picture of the fans' name and loses the word for the kind.
+**The letters** (`port/text/letters.txt`, made into `letters.h` by `tools/letters.py`) each have their own width. Equal pieces of 8 x 16 dots share a tile, because the game has set aside only so
+many for each part of its menus. The numbers beside swords and coats stand four tiles farther right than on the console, for the longer names. Signs from U+E077 on are the patch's pictures of the
+kinds of things, from its own font.
 
 **The Saturn's films** (`port/host/saturn_film.c`): Sega's FILM files with Cinepak pictures and ADX sound. `film_play_either` in `port/sdk/film.c` stands in for the game's `film_play`.
 

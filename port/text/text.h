@@ -8,8 +8,9 @@ int text_line(const char *text, unsigned char *to, int room);
 int text_line_at(const char *text, unsigned char *to, int room, int x);        /* begins at x */
 void text_game_font(const unsigned char *font, const short signs[6]);  /* the font on the disc, for ○ □ △ × ▲ ▼ */
 
-void text_fan_font(const unsigned char *font);  /* the letters of the English patch (FONT.BIN on its disc): all 8 dots wide, and small pictures for the kinds of things */
-int text_fan(void);                             /* 1 = these are the letters now */
+void text_fan_font(const unsigned char *font);  /* FONT.BIN of the English patch, for the small pictures of its kinds of things */
+int text_icons(void);                           /* 1 = the player wants them, and they are there */
+int text_is_english(void);                         /* the menus are in English */
 
 /* find.c */
 typedef struct { unsigned number; short room, from; const char *text; } Translation;    /* from: 0 = english.txt, 1 = the fans, 2 = the remake */

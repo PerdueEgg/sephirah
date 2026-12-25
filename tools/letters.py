@@ -1,20 +1,17 @@
-#!/usr/bin/env python3
-"""Makes port/text/letters.h, the narrow letters for texts in Latin letters, from Liberation Sans (SIL Open Font License) at 12 dots: python tools/letters.py LiberationSans-Regular.ttf"""
-import os, sys
-from PIL import Image, ImageDraw, ImageFont
-F = ImageFont.truetype(sys.argv[1], 12); BASE = 12          # the line that the letters stand on
-out = ['/* made by tools/letters.py from Liberation Sans, (c) Red Hat, SIL Open Font License 1.1: third_party/liberation-LICENSE. How wide, then 16 lines (the highest bit is at the left) */',
-       'static const unsigned short letters[95][17] = {']
-for c in range(32, 127):
-    m = Image.new('1', (16, 16)); d = ImageDraw.Draw(m); d.fontmode = '1'; d.text((1, BASE), chr(c), font=F, fill=1, anchor='ls')
-    rows = [sum(0x8000 >> x for x in range(16) if m.getpixel((x, y))) for y in range(16)]
-    if c == 48: rows[7] = rows[6]                # (0 comes out with a bump, and 4 too wide)
-    if c == 52: rows[9] &= ~0x100
-    # as close to the left as it goes: one dot is for the dark edge
-    left = min((x for r in rows for x in range(16) if r & 0x8000 >> x), default=1); right = max((x for r in rows for x in range(16) if r & 0x8000 >> x), default=2)
-    wide = right - left + 2 if c > 32 else 4
-    if chr(c).isdigit(): wide = 7                 # numbers stand under each other
-    rows = [(r << left - 1 if left else r >> 1) & 0xffff for r in rows]
-    out.append('    {%d, %s},%s' % (wide, ', '.join('0x%x' % r if r else '0' for r in rows), '    /* %s */' % chr(c) if c not in (32, 92) else ''))
-out.append('};')
-open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'port', 'text', 'letters.h'), 'w').write('\n'.join(out) + '\n')
+"""Makes port/text/letters.h, the letters of the English texts, from port/text/letters.txt (drawn for this project): a letter and how many rows are free above it, then its rows."""
+import os
+D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'port', 'text')
+TOP = 3                                         # rows above the capitals
+glyphs, now = {}, None
+for l in open(os.path.join(D, 'letters.txt')).read().split('\n'):
+    p = l.split(' ')
+    if len(p) == 2 and len(p[0]) == 1 and p[1].isdigit(): now = p[0]; glyphs[now] = (int(p[1]), [])
+    elif l: assert not set(l) - set('#.'), l; glyphs[now][1].append(l)
+glyphs[' '] = (0, ['...'])
+o = ['/* made by tools/letters.py from letters.txt. How wide, then 16 lines (the highest bit is at the left) */', 'static const unsigned short letters[95][17] = {']
+for c in map(chr, range(32, 127)):
+    top, rows = glyphs.get(c, glyphs["'"]); wide = max(map(len, rows)); assert len({len(r) for r in rows}) == 1, c
+    lines = [0] * 16
+    for i, r in enumerate(rows): lines[TOP + top + i] = sum(0x4000 >> x for x, d in enumerate(r) if d == '#')
+    o.append('    {%d, %s},%s' % (wide + 1, ', '.join('0x%x' % v if v else '0' for v in lines), '    /* %s */' % c if c not in '\\*/' else ''))
+open(os.path.join(D, 'letters.h'), 'w', newline='\n').write('\n'.join(o) + '\n};\n')
