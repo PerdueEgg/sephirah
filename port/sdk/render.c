@@ -226,6 +226,9 @@ static void archangel_waits(void) {
 }
 
 extern float walk_look(void);
+extern s32 g_eye_x, g_eye_y, g_eye_z;
+extern s16 g_eye_turn_x, g_eye_turn_y, g_eye_turn_z;
+extern void walk_fine(s32 yaw, float *up, float *around);
 extern void walk_mouse(float *turned, float *looked);
 extern s32 walk_in_hand;
 extern float upright(float up);
@@ -246,6 +249,37 @@ static void sky_find(void) {
     g_sky.scroll = sky->x;
     g_sky.figure = far->shown && far->quads && far->columns == 10 ? (const unsigned *)far->quads : 0;
     g_sky.figure_at = fixed_atan(-0x700000 - g_player.x, 0x04000000 - g_player.z) * 360 / 4096.0f;
+}
+
+/* The camera as exactly as it is known; the console keeps 12 bits, which makes the picture tremble as it turns. */
+static void eye_fine(Eye *eye, float across, float down) {
+    float up, around, a[3], s[3], c[3], *right = eye->fine[0], *below = eye->fine[1], *ahead = eye->fine[2];
+    s32 n;
+    walk_fine(g_eye_turn_y, &up, &around);
+    a[0] = (g_eye_turn_x & 0xfff) + up;
+    a[1] = (g_eye_turn_y & 0xfff) + around;
+    a[2] = g_eye_turn_z & 0xfff;
+    for (n = 0; n < 3; n++) {
+        s[n] = sinf(a[n] * 6.2831853f / 4096);
+        c[n] = cosf(a[n] * 6.2831853f / 4096);
+    }
+    /* as matrix_rotation, on its side */
+    right[0] = s[0] * s[1] * s[2] + c[1] * c[2];
+    right[1] = c[0] * s[2];
+    right[2] = s[0] * c[1] * s[2] - s[1] * c[2];
+    below[0] = s[0] * s[1] * c[2] - c[1] * s[2];
+    below[1] = c[0] * c[2];
+    below[2] = s[0] * c[1] * c[2] + s[1] * s[2];
+    ahead[0] = c[0] * s[1];
+    ahead[1] = -s[0];
+    ahead[2] = c[0] * c[1];
+    eye->at[0] = g_eye_x / 64.0f - ahead[0] * eye->behind;
+    eye->at[1] = g_eye_y / 64.0f - ahead[1] * eye->behind;
+    eye->at[2] = g_eye_z / 64.0f - ahead[2] * eye->behind;
+    for (n = 0; n < 3; n++) {
+        right[n] *= across;
+        below[n] *= down;
+    }
 }
 
 void render_scene_begin(void) {
@@ -287,6 +321,7 @@ void render_scene_begin(void) {
             eye.is = 1;
             eye.up = walk_look();
             eye.behind = -(g_eye_back + g_screen_z) / 64.0f;
+            eye_fine(&eye, by / 4096.0f * g_view_by, g_view_by);
             walk_mouse(&eye.turned, &eye.looked);
             sky_find();
             exact_scene(&eye);

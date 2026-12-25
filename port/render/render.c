@@ -655,12 +655,12 @@ static void draw_again(void) {
         lead.looked += looked;
         lead.is = lead.turned != r->moment.eye.turned || lead.looked != r->moment.eye.looked || part < 1;
     }
-    if ((part < 1 || lead.is) && !paired) {
+    if (r->moment.eye.is && !paired) {
         moment_pair(&was->moment, &r->moment);
         paired = 1;
     }
     memcpy(moved, r->corners, r->count * sizeof *moved);
-    if (part < 1 || lead.is) {
+    if (r->moment.eye.is) {
         moment_between(&was->moment, &r->moment, part, &lead, ways, sky, &seen);
         for (i = 0; i < r->count; i++) {
             Corner *c = &moved[i];

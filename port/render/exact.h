@@ -26,6 +26,7 @@ typedef struct {
     float m[3][3], t[3];                        /* from the world to the camera */
     int is;
     float up, turned, looked;                   /* how far it looks up; all that the mouse has turned it so far. In degrees. */
+    float fine[3][3], at[3];                    /* the same without the console's rounding, and where it is in the world */
     float behind;                               /* how far it stands behind what it goes around */
 } Eye;
 void exact_scene(const Eye *eye);               /* a new picture of the world */

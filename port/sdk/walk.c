@@ -38,7 +38,7 @@ extern void room_mark_seen(void);
 extern s32 rsin(s32 a), rcos(s32 a);
 
 #define DEGREE (4096 / 360.0f)
-#define STEEPEST 65.0f                          /* degrees */
+#define STEEPEST 45.0f                          /* degrees */
 static float g_look;                            /* up, in degrees */
 static float g_turn_left_over;
 static float g_mouse_turned, g_mouse_looked;    /* all that the mouse has turned so far */
@@ -46,6 +46,11 @@ static float g_mouse_turned, g_mouse_looked;    /* all that the mouse has turned
 static s32 may_look(void) { return settings.modern && settings.look && render_on(); }
 float walk_look(void) { return g_look; }
 float walk_steepest(void) { return STEEPEST; }
+/* What the camera's angles leave out, in the console's angles: they are whole numbers, and a slow look would go in small jerks. */
+void walk_fine(s32 yaw, float *up, float *around) {
+    *up = g_look * DEGREE - floorf(g_look * DEGREE + 0.5f);
+    *around = settings.modern && !((yaw ^ g_player.turn.y) & 0xfff) ? g_turn_left_over : 0;
+}
 void walk_mouse(float *turned, float *looked) {
     *turned = g_mouse_turned;
     *looked = g_mouse_looked;

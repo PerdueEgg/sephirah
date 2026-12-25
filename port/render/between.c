@@ -10,7 +10,7 @@
 typedef struct { float m[3][3], t[3]; } Place;  /* in the world */
 static Place *place_was, *place_now;
 static int *pair, room, camera_jumps;
-static float turn_back[3][3], eye_was[3], eye_now[3];
+static float eye_was[3], eye_now[3];
 
 void moment_take(Moment *m, double at) {
     const Way *w = exact_ways(&m->count, &m->eye);
@@ -83,10 +83,53 @@ static float alike(const float a[3][3], const float b[3][3]) {
     return aa > 0 && bb > 0 ? ab / sqrtf(aa * bb) : 1;
 }
 
+/* The console rounds the place of every part of the world anew for each picture, so that they tremble against each other when the camera moves. What is where it
+ * was in the picture before, as nearly as that rounding, is exactly there. */
+static void hold_still(const Moment *was, const Moment *now) {
+    static int heads[1024], *next, room_next;
+    int i, k, n;
+    if (room_next < room) {
+        room_next = room;
+        next = realloc(next, room * sizeof *next);
+    }
+    memset(heads, 0, sizeof heads);
+#define HEAD(w) heads[((unsigned)(size_t)(w)->model >> 2 ^ (unsigned)(size_t)(w)->model >> 12) & 1023]
+    for (i = 1; i < was->count; i++) {
+        next[i] = HEAD(&was->ways[i]);
+        HEAD(&was->ways[i]) = i;
+    }
+    for (i = 1; i < now->count; i++) {
+        const Way *w = &now->ways[i];
+        for (k = w->kind == WAY_HAND ? 0 : HEAD(w); k; k = next[k]) {
+            const Place *o = &place_was[k];
+            Place *p = &place_now[i];
+            float most = 0;
+            if (was->ways[k].model != w->model || was->ways[k].kind != w->kind || apart(o->t, p->t) > 12) {
+                continue;
+            }
+            for (n = 0; n < 9; n++) {
+                float d = fabsf(o->m[n / 3][n % 3] - p->m[n / 3][n % 3]);
+                most = d > most ? d : most;
+            }
+            if (most < 0.002f || w->kind == WAY_FACING) {
+                memcpy(p->t, o->t, sizeof p->t);
+                if (w->kind != WAY_FACING) {
+                    memcpy(p->m, o->m, sizeof p->m);
+                }
+                break;
+            }
+        }
+    }
+#undef HEAD
+}
+
 void moment_pair(const Moment *was, const Moment *now) {
     static char *taken;
-    float back[3][3], minus[3];
+    static const Moment *last;
+    static double last_at;
+    float back[3][3];
     int i, k, most = was->count > now->count ? was->count : now->count;
+    Place *other;
     if (room < most) {
         room = most + 1000;
         place_was = realloc(place_was, room * sizeof *place_was);
@@ -95,19 +138,21 @@ void moment_pair(const Moment *was, const Moment *now) {
         taken = realloc(taken, room);
     }
     memset(taken, 0, room);
-    invert(was->eye.m, back);
-    invert(now->eye.m, turn_back);
-    for (k = 0; k < 3; k++) {
-        minus[k] = -was->eye.t[k];
+    other = place_was;
+    place_was = place_now;
+    place_now = other;
+    if (last != was || last_at != was->at) {    /* otherwise they are known, and what stood still stays there */
+        invert(was->eye.m, back);
+        to_world(was, back, place_was);
     }
-    turn(back, minus, eye_was);
-    for (k = 0; k < 3; k++) {
-        minus[k] = -now->eye.t[k];
-    }
-    turn(turn_back, minus, eye_now);
-    camera_jumps = !was->eye.is || !now->eye.is || apart(eye_was, eye_now) > 9 * UNIT * UNIT || alike(was->eye.m, now->eye.m) < 0.8f;
-    to_world(was, back, place_was);
-    to_world(now, turn_back, place_now);
+    invert(now->eye.m, back);
+    to_world(now, back, place_now);
+    last = now;
+    last_at = now->at;
+    memcpy(eye_was, was->eye.at, sizeof eye_was);
+    memcpy(eye_now, now->eye.at, sizeof eye_now);
+    camera_jumps = !was->eye.is || !now->eye.is || apart(eye_was, eye_now) > 9 * UNIT * UNIT || alike(was->eye.fine, now->eye.fine) < 0.8f;
+    hold_still(was, now);
     for (i = 1; i < now->count; i++) {
         const Way *w = &now->ways[i];
         float best = 6 * UNIT * UNIT;           /* faster than 2.4 units a picture nothing goes */
@@ -154,7 +199,7 @@ static void turn_eye(float m[3][3], float by, float up) {
 }
 
 /* How far a creature's picture leans back when one looks up or down: it stands upright, but not when one looks at it from high above. */
-float upright(float up) { return up > 35 ? 35 : up < -35 ? -35 : up; }
+float upright(float up) { return up > 45 ? 45 : up < -45 ? -45 : up; }
 
 void moment_between(const Moment *was, const Moment *now, float part, const Lead *lead, Way *out, float sky[2], Eye *seen) {
     float eye[3][3], at[3], up, lean, c, s, squeeze;
@@ -162,9 +207,6 @@ void moment_between(const Moment *was, const Moment *now, float part, const Lead
     memcpy(out, now->ways, now->count * sizeof *out);
     *seen = now->eye;
     sky[0] = sky[1] = 0;
-    if (still && !lead->is) {
-        return;
-    }
     part = still ? 1 : part;
     for (n = 0; n < 2 && !still; n++) {
         if (was->sky[n] && now->sky[n]) {
@@ -175,7 +217,7 @@ void moment_between(const Moment *was, const Moment *now, float part, const Lead
         float a = 0, b = 0, d = 0;
         at[i] = still ? eye_now[i] : eye_was[i] + (eye_now[i] - eye_was[i]) * part;
         for (k = 0; k < 3; k++) {
-            float x = still ? now->eye.m[i][k] : was->eye.m[i][k], y = now->eye.m[i][k];
+            float x = still ? now->eye.fine[i][k] : was->eye.fine[i][k], y = now->eye.fine[i][k];
             eye[i][k] = x + (y - x) * part;
             a += x * x;
             b += y * y;
