@@ -56,12 +56,13 @@ void card_seal(int frame);
 int card_store(void);
 
 typedef struct {
-    const char *disc, *shots, *keys, *sound, *items, *say, *other[2];
+    const char *disc, *shots, *keys, *sound, *items, *say, *other[3];
     int tour;
     unsigned items_from;
     int frames, fast;                  /* fast: do not wait */
     unsigned watch;
     const char *warp;                           /* test: "900 2 0,1500 0 14": when, where to (warp.h), which floor */
+    int rules;                                  /* test: which rules a new game has, without asking; -1 = as it should */
     int region;                                 /* a new game begins there, without films; -1 = as it should */
 } Options;
 extern Options options;

@@ -13,7 +13,7 @@
 
 extern void n_program_start(void);     /* src/main/game.c */
 
-Options options = {.region = -1};
+Options options = {.region = -1, .rules = -1};
 static FILE *log_file;
 static char folder[MAX_PATH];
 
@@ -200,7 +200,7 @@ static LONG CALLBACK crashed(EXCEPTION_POINTERS *e) {
             n++;
         }
     }
-    snprintf(text, sizeof text, "Something went wrong (%08lx at %p).\nThe details are in sephirah.log.", r->ExceptionCode, r->ExceptionAddress);
+    snprintf(text, sizeof text, "The game crashed (%08lx at %p).\nSee sephirah.log for details.", r->ExceptionCode, r->ExceptionAddress);
     host_end(text);
     return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -230,7 +230,7 @@ static void disc_choose(void) {
         o.lpstrFilter = "Disc image (*.cue, *.bin)\0*.cue;*.bin\0";
         o.lpstrFile = path;
         o.nMaxFile = sizeof path;
-        o.lpstrTitle = "Choose your disc image of Baroque (SLPM-86341)";
+        o.lpstrTitle = "Select Baroque Disc Image (SLPM-86341)";
         o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY;
         if (!GetOpenFileNameA(&o)) {
             host_end(0);
@@ -241,7 +241,7 @@ static void disc_choose(void) {
 
 /* ---- the discs with English conversations (port/text/dialogue.c): looked for once near the program and the game's disc, or chosen in the menu ---- */
 
-static const char *const other_names[] = {"fan_disc", "remake_disc"};
+static const char *const other_names[] = {"fan_disc", "remake_disc", "saturn_disc"};
 
 static void other_keep(int which) {
     char ini[MAX_PATH + 16];
@@ -269,14 +269,14 @@ static void look_in(const char *place, int deeper) {
                 look_in(name, 0);
             }
         } else if (end && (!_stricmp(end, ".bin") || !_stricmp(end, ".iso") || !_stricmp(end, ".img")) && (f.nFileSizeHigh || f.nFileSizeLow > 100 << 20)) {
-            for (which = 1; which <= 2; which++) {
+            for (which = 1; which <= 3; which++) {
                 if (!dialogue_have(which) && dialogue_open(which, name) > 0) {
                     other_keep(which);
                     break;
                 }
             }
         }
-    } while ((!dialogue_have(1) || !dialogue_have(2)) && FindNextFileA(h, &f));
+    } while ((!dialogue_have(1) || !dialogue_have(2) || !dialogue_have(3)) && FindNextFileA(h, &f));
     FindClose(h);
 }
 
@@ -285,7 +285,7 @@ static void others_find(void) {
     int which;
     char *cut;
     snprintf(ini, sizeof ini, "%s\\sephirah.ini", folder);
-    for (which = 1; which <= 2; which++) {
+    for (which = 1; which <= 3; which++) {
         if (options.other[which - 1]) {
             dialogue_open(which, options.other[which - 1]);
             continue;
@@ -295,7 +295,7 @@ static void others_find(void) {
             dialogue_open(which, path);
         }
     }
-    if (options.frames || dialogue_have(1) && dialogue_have(2)) {
+    if (options.frames || dialogue_have(1) && dialogue_have(2) && dialogue_have(3)) {
         return;
     }
     snprintf(place, sizeof place, "%s", folder);
@@ -326,10 +326,10 @@ int host_choose_other(int which) {
     memset(&o, 0, sizeof o);
     path[0] = 0;
     o.lStructSize = sizeof o;
-    o.lpstrFilter = which == 1 ? "Disc image (*.bin)\0*.bin;*.img\0" : "Disc image (*.iso)\0*.iso;*.bin\0";
+    o.lpstrFilter = which != 2 ? "Disc image (*.bin)\0*.bin;*.img\0" : "Disc image (*.iso)\0*.iso;*.bin\0";
     o.lpstrFile = path;
     o.nMaxFile = sizeof path;
-    o.lpstrTitle = which == 1 ? "Choose the disc image with the fan translation patch 1.0.2 (Track 1)" : "Choose your disc image of Baroque for the PlayStation 2 (USA)";
+    o.lpstrTitle = which == 1 ? "Select Fan Translation Disc Image (Track 1, Patch 1.0.2)" : which == 3 ? "Select Baroque Saturn Disc Image (Track 1)" : "Select Baroque PS2 Disc Image (USA)";
     o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY;
     if (!GetOpenFileNameA(&o)) {
         return 0;
@@ -339,9 +339,10 @@ int host_choose_other(int which) {
         other_keep(which);
         return 1;
     }
-    MessageBoxA(0, which == 1 ? (ok ? "This disc has another version of the fan translation. Sephirah knows version 1.0.2 for the disc SLPM-86328."
-        : "This is not a disc image with the fan translation. Choose the .bin of Track 1 after the patch (1.0.2) was applied to it.")
-        : "This is not a disc image of the American PlayStation 2 game.", "Sephirah", MB_OK | MB_ICONWARNING);
+    MessageBoxA(0, which == 1 ? (ok ? "Unsupported fan translation version. Version 1.0.2 is required."
+        : "Fan translation not found. Select Track 1 (.bin) with patch 1.0.2 applied.")
+        : which == 3 ? (ok ? "Unsupported Saturn disc version. Baroque for Saturn (Japan, T-33901G) is required." : "Not a Baroque Saturn disc image. Select Track 1 (.bin).")
+        : "Not a disc image of the US PS2 version.", "Sephirah", MB_OK | MB_ICONWARNING);
     return 0;
 }
 
@@ -385,13 +386,17 @@ int main(int argc, char **argv) {
             options.other[0] = argv[++i];
         } else if (!strcmp(argv[i], "--remake") && i + 1 < (unsigned)argc) {
             options.other[1] = argv[++i];
+        } else if (!strcmp(argv[i], "--saturn") && i + 1 < (unsigned)argc) {
+            options.other[2] = argv[++i];
+        } else if (!strcmp(argv[i], "--rules") && i + 1 < (unsigned)argc) {
+            options.rules = atoi(argv[++i]);
         } else if (!strcmp(argv[i], "--fast")) {
             options.fast = 1;
         }
     }
     AddVectoredExceptionHandler(1, crashed);
     if (!k) {
-        host_end("Windows did not give the game its memory. Please start it again.");
+        host_end("Not enough memory available. Restart the program.");
     }
     settings_load();
     disc_choose();
@@ -409,7 +414,7 @@ int main(int argc, char **argv) {
         text_game_font(font, signs);
     }
     if (!video_start()) {
-        host_end("The window cannot be opened.");
+        host_end("Failed to create the window.");
     }
     if (options.watch) {
         watch_start();

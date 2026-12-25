@@ -6,89 +6,8 @@
 #include "../host/host.h"
 #include "../host/settings.h"
 #include "text.h"
-
-/* ---- a disc image that is not the game's ---- */
-
-typedef struct { FILE *file; int step, skip; } Image;
-
-static void image_read(const Image *m, unsigned sector, unsigned size, unsigned char *to) {
-    unsigned char s[2048];
-    for (; size; sector++) {
-        unsigned n = size < 2048 ? size : 2048;
-        if (_fseeki64(m->file, (long long)sector * m->step + m->skip, SEEK_SET) || fread(s, 1, 2048, m->file) != 2048) {
-            memset(s, 0, 2048);
-        }
-        memcpy(to, s, n);
-        to += n;
-        size -= n;
-    }
-}
-
-static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
-
-static int image_open(Image *m, const char *path) {
-    static const int steps[2][2] = {{2352, 24}, {2048, 0}};
-    unsigned char s[8];
-    int i;
-    m->file = path && *path ? fopen(path, "rb") : 0;
-    for (i = 0; m->file && i < 2; i++) {
-        m->step = steps[i][0];
-        m->skip = steps[i][1];
-        image_read(m, 16, 6, s);
-        if (!memcmp(s + 1, "CD001", 5)) {
-            return 1;
-        }
-    }
-    if (m->file) {
-        fclose(m->file);
-        m->file = 0;
-    }
-    return 0;
-}
-
-static void image_close(Image *m) {
-    if (m->file) {
-        fclose(m->file);
-        m->file = 0;
-    }
-}
-
-/* "MSG\\MSG0.MSB": 0 = there is none */
-static int image_find(const Image *m, const char *name, unsigned *sector, unsigned *size) {
-    unsigned char s[2048];
-    unsigned at, long_, i;
-    image_read(m, 16, 2048, s);
-    at = word(s + 158);
-    long_ = word(s + 166);
-    for (;;) {
-        unsigned n = strcspn(name, "\\"), found = 0, k;
-        for (k = 0; k < (long_ + 2047) / 2048 && k < 64 && !found; k++) {
-            image_read(m, at + k, 2048, s);
-            for (i = 0; i + 33 < 2048 && s[i]; i += s[i]) {
-                unsigned have = s[i + 32];
-                while (have && s[i + 33 + have - 1] != ';' && memchr(s + i + 33, ';', have)) {
-                    have--;
-                }
-                have -= have && s[i + 33 + have - 1] == ';';
-                if (have == n && !_strnicmp((char *)s + i + 33, name, n)) {
-                    *sector = word(s + i + 2);
-                    *size = word(s + i + 10);
-                    found = 1;
-                    break;
-                }
-            }
-        }
-        if (!found) {
-            return 0;
-        }
-        if (!name[n]) {
-            return 1;
-        }
-        name += n + 1;
-        at = *sector;
-        long_ = *size;
-    }
-}
+#include "image.h"
+#include "saturn.h"
 
 /* ---- the two translations ---- */
 
@@ -96,10 +15,11 @@ enum { TALKS = 1590, TALK_SIZE = 2048 };
 static const struct { const char *name; char letter; } fan_files[] = {
     {"ETC\\ALLMSG.MSB", 'a'}, {"MSG\\MSG0.MSB", '0'}, {"MSG\\MSG1.MSB", '1'}, {"MSG\\MSG2.MSB", '2'}, {"ETC\\ITEM.MSB", 'i'},
 };
+static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
 static unsigned char *fan[5], *remake;
 static unsigned fan_size[5];
 static Image fan_image;                         /* stays open: its films have subtitles */
-static char where[2][1024];                     /* the image files: the fans', the remake */
+static char where[3][1024];                     /* the image files: the fans', the remake, the Saturn's */
 
 typedef struct { unsigned number; const char *what; Translation made[3]; } Place;     /* made: put together when it is needed */
 static Place *places;
@@ -205,14 +125,18 @@ static int remake_open(const char *path) {
     return first ? 1 : -1;
 }
 
-int dialogue_have(int which) { return which == 1 ? !!fan[0] : which == 2 ? !!remake : 1; }
+int dialogue_have(int which) { return which == 1 ? !!fan[0] : which == 2 ? !!remake : which == 3 ? saturn_there() : 1; }
 const char *dialogue_where(int which) { return where[which - 1]; }
 
 /* which: 1 = the fans' translation, 2 = the remake. 1 = it is that; -1 = it is, but another version; 0 = something else */
 int dialogue_open(int which, const char *path) {
-    int i, k, ok = which == 1 ? fan_open(path) : remake_open(path);
+    int i, k, ok = which == 1 ? fan_open(path) : which == 2 ? remake_open(path) : saturn_open(path);
     if (ok > 0) {
         snprintf(where[which - 1], sizeof where[0], "%s", path);
+        if (which == 3) {
+            host_log("the Saturn version: %s", path);
+            return ok;
+        }
         host_log("%s: %s", which == 1 ? "the fans' translation" : "the remake's texts", path);
         places_read();
         for (i = 0; i < place_count; i++) {

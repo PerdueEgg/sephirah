@@ -11,7 +11,7 @@
 /* Everything is laid out on 480 x 270 dots, and drawn as large as the window allows. */
 #define WIDE 480
 #define HIGH 270
-enum { SECTIONS = 9, CONTROLS = 6, ROWS = 20, LEFT = 118, TOP = 44, STEP = 17, FIT = 10 };
+enum { SECTIONS = 10, CONTROLS = 7, ROWS = 20, LEFT = 118, TOP = 44, STEP = 17, FIT = 10, ASK_LEFT = 110, ASK_TOP = 106 };
 
 typedef struct {
     const char *name, *help;
@@ -21,88 +21,94 @@ typedef struct {
 } Row;
 enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER };
 
-static const char *const on_off[] = {"Off", "On"}, *const pictures[] = {"Sharp dots", "Smooth", "Soft-edged dots"}, *const depths[] = {"PlayStation", "Exact"}, *const televisions[] = {"Off", "Subtle", "Strong"}, *const looks[] = {"PlayStation's own", "New"}, *const lights[] = {"PlayStation", "Saturn"},
-    *const shapes[] = {"As the window", "16:10", "16:9", "21:9", "32:9", "4:3 TV"}, *const sizes[] = {"As the window", "1 x", "2 x", "3 x", "4 x", "5 x", "6 x", "7 x", "8 x", "9 x"}, *const languages[] = {"Japanese", "English"}, *const ways[] = {"PlayStation", "Modern"}, *const rounds[] = {"Normal", "Inverted"}, *const talks[] = {"Japanese", "Fan translation", "Official (remake)"}, *const films[] = {"Japanese", "English subtitles"};
+/* How to word these: 1 or 2 words that other games use, Title Case; a description of at most two short sentences that begins with what the option does. */
+static const char *const on_off[] = {"Off", "On"}, *const filters[] = {"Nearest", "Bilinear", "Sharp Bilinear"}, *const depths[] = {"PS1", "Per-Pixel"}, *const crts[] = {"Off", "Subtle", "Strong"},
+    *const renderers[] = {"Original", "Enhanced"}, *const lights[] = {"PS1", "Saturn"}, *const shapes[] = {"Match Window", "16:10", "16:9", "21:9", "32:9", "4:3"},
+    *const sizes[] = {"Match Window", "1x (240p)", "2x (480p)", "3x (720p)", "4x (960p)", "5x (1200p)", "6x (1440p)", "7x (1680p)", "8x (1920p)", "9x (2160p)"},
+    *const languages[] = {"Japanese", "English"}, *const ways[] = {"Original", "Modern"}, *const talks[] = {"Japanese", "Fan Translation", "Official (PS2)"}, *const percent[] = {"%"};
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 
-static const Row display[] = {
-    {"Picture", "New: drawn by the graphics card in a high resolution, with straight edges and without grain. PlayStation's own: dot by dot as the console did.", &settings.new_picture, SWITCH, 0, 1, 1, looks},
-    {"Shape", "16:10 is the PlayStation's picture with nothing bent. Wider ones show more of the world at the sides. 4:3 TV presses it together, as a television did.", &settings.aspect, NAMED, 0, 5, 1, shapes},
-    {"Resolution", "For the new picture: how many times the PlayStation's 384 x 240. More than the window needs makes edges softer.", &settings.resolution, NAMED, 0, 9, 1, sizes},
-    {"Textures", "For the new picture: walls and creatures with sharp dots as they were drawn, smooth, or dots whose edges do not flicker.", &settings.smooth_pictures, NAMED, 0, 2, 1, pictures},
-    {"Anti-aliasing", "For the new picture: the edges of walls and creatures without steps.", &settings.samples, DOUBLED, 1, 8},
-    {"Anisotropic filtering", "For the new picture: floors and walls seen from the side stay clear and do not shimmer.", &settings.finer, DOUBLED, 1, 16},
-    {"Light", "For the new picture. Saturn: the light of the Saturn version, with deeper black and stronger colors, and less dark in the distance.", &settings.saturn_light, SWITCH, 0, 1, 1, lights},
-    {"Full screen", "The whole screen, or a window. F11 and Alt+Enter change it too.", &settings.fullscreen, SWITCH, 0, 1, 1, on_off},
-    {"Window size", "How large the window is. You can also drag its edges.", &settings.window, CHOICE},
-    {"Old picture's dots", "For the PlayStation's own picture and the films: every dot as it is, or softened.", &settings.smooth, SWITCH, 0, 1, 1, pictures},
+static const Row gameplay[] = {
+    {"Skip Movies", "Press Start to skip any movie. When off, only movies you have already seen can be skipped.", &settings.skip_films, SWITCH, 0, 1, 1, on_off},
+    {"Saturn Animations", "Restores Saturn animations missing on PS1, such as the swaying Hungones and spinning fans on floor 16.", &settings.lost_moves, SWITCH, 0, 1, 1, on_off},
+    {"Saturn Ambience", "Restores Saturn room ambience on floors 10 to 16 and the Tower enemy's rumble.", &settings.lost_sounds, SWITCH, 0, 1, 1, on_off},
+    {"Seamless Music", "Keeps music playing between floors, as on Saturn. When off, music restarts on every floor.", &settings.lost_music, SWITCH, 0, 1, 1, on_off},
 };
-static const Row view[] = {
-    {"Smooth motion", "The game draws 20 to 30 pictures a second. On: pictures in between, as many as your screen shows.", &settings.motion, SWITCH, 0, 1, 1, on_off},
-    {"Depth", "Exact: what is nearer covers what is farther, dot by dot. PlayStation: whole faces one after the other, which sometimes come out in the wrong order.", &settings.depth, SWITCH, 0, 1, 1, depths},
-    {"Field of view", "How much of the world is in the picture, in degrees across. 53 is the game's own. Wider shapes of the picture add to it.", &settings.view, PERCENT, 40, 100, 1},
-    {"Draw everything", "Walls, creatures and things are drawn as far as anything can be seen, so nothing appears out of nowhere. The dark in the distance stays as it is.", &settings.reach, SWITCH, 0, 1, 1, on_off},
-    {"Darkness distance", "How far away the dark begins, in percent. 100 is the game's own; more lets you see farther.", &settings.fog, PERCENT, 50, 400, 10},
+static const Row language[] = {
+    {"Text", "Language of menus, items and messages.", &settings.english, SWITCH, 0, 1, 1, languages},
+    {"Dialogue", "Language of conversations. Each English version requires its disc, set under System.", &settings.dialogue, NAMED, 0, 2, 1, talks},
+    {"Movie Subtitles", "Shows English subtitles in movies. Requires the fan translation disc.", &settings.film_words, SWITCH, 0, 1, 1, on_off},
+};
+static const Row display[] = {
+    {"Fullscreen", "Borderless fullscreen at desktop resolution. Toggle with F11 or Alt+Enter.", &settings.fullscreen, SWITCH, 0, 1, 1, on_off},
+    {"Window Size", "Window size in windowed mode.", &settings.window, CHOICE},
+    {"Renderer", "Enhanced uses the GPU for high resolution, widescreen and effects. Original is the PS1 software renderer.", &settings.new_picture, SWITCH, 0, 1, 1, renderers},
+    {"Aspect Ratio", "Wider ratios show more at the sides. 16:10 has square pixels; 4:3 matches a CRT TV.", &settings.aspect, NAMED, 0, 5, 1, shapes},
+    {"Resolution", "Internal resolution of the 3D scene. Values above the window size add supersampling.", &settings.resolution, NAMED, 0, 9, 1, sizes},
+    {"Field of View", "Horizontal FOV in degrees. The PS1 default is 53.", &settings.view, PERCENT, 40, 100, 1},
+    {"Interpolation", "Renders extra frames between game updates to match the display's refresh rate. When off, the game runs at 20 to 30 FPS.", &settings.motion, SWITCH, 0, 1, 1, on_off},
+};
+static const Row graphics[] = {
+    {"Lighting", "Saturn lighting has deeper blacks, stronger colors and less distance darkening.", &settings.saturn_light, SWITCH, 0, 1, 1, lights},
+    {"Texture Filtering", "Filtering for 3D textures. Sharp Bilinear keeps texels square with soft edges.", &settings.smooth_pictures, NAMED, 0, 2, 1, filters},
+    {"2D Filtering", "Filtering for movies and the Original renderer.", &settings.smooth, SWITCH, 0, 1, 1, filters},
+    {"Anti-Aliasing", "MSAA. Smooths 3D edges.", &settings.samples, DOUBLED, 1, 8},
+    {"Anisotropic Filtering", "Keeps angled floors and walls sharp without shimmer.", &settings.finer, DOUBLED, 1, 16},
+    {"Depth Sorting", "Per-Pixel uses a depth buffer and fixes polygons drawn in the wrong order. PS1 sorts whole polygons.", &settings.depth, SWITCH, 0, 1, 1, depths},
+    {"Reduce Pop-In", "Draws walls, creatures and objects until the fog hides them.", &settings.reach, SWITCH, 0, 1, 1, on_off},
+    {"Fog Distance", "Distance at which fog starts. Higher values increase visibility.", &settings.fog, PERCENT, 50, 400, 10, percent},
 };
 static const Row effects[] = {
-    {"Ambient occlusion", "Soft shadows in corners and where things meet the floor.", &settings.corners, PERCENT, 0, 100, 5},
-    {"Vignette", "The picture gets darker toward its corners.", &settings.edges, PERCENT, 0, 100, 5},
-    {"Film grain", "A fine, moving grain, as on film.", &settings.grain, PERCENT, 0, 100, 5},
-    {"Chromatic aberration", "Red and blue drift apart toward the edges, as through a cheap lens.", &settings.colors_apart, PERCENT, 0, 100, 5},
-    {"Deeper shadows", "Makes dark places darker still, and leaves the bright ones as they are.", &settings.deeper, PERCENT, 0, 100, 5},
-    {"Brightness", "Of the world, not of texts and gauges. 100 is as it is; more brings out what is in the dark.", &settings.bright, PERCENT, 50, 200, 5},
-    {"Television", "The picture as on an old television: lines, a mask of colors, and with Strong a curved screen.", &settings.television, NAMED, 0, 2, 1, televisions},
+    {"Brightness", "Brightness of the 3D scene. Text and HUD are not affected.", &settings.bright, PERCENT, 50, 200, 5, percent},
+    {"Ambient Occlusion", "Soft shadows in corners and where objects meet the floor.", &settings.corners, PERCENT, 0, 100, 5, percent},
+    {"Deeper Shadows", "Darkens shadows while keeping highlights.", &settings.deeper, PERCENT, 0, 100, 5, percent},
+    {"Vignette", "Darkens the screen corners.", &settings.edges, PERCENT, 0, 100, 5, percent},
+    {"Film Grain", "Adds animated grain to the 3D scene.", &settings.grain, PERCENT, 0, 100, 5, percent},
+    {"Chromatic Aberration", "Separates red and blue toward the screen edges.", &settings.colors_apart, PERCENT, 0, 100, 5, percent},
+    {"CRT Filter", "Simulates a CRT TV with scanlines and a phosphor mask. Strong adds screen curvature.", &settings.television, NAMED, 0, 2, 1, crts},
 };
-static const Row sound[] = {
-    {"Volume", "Everything together.", &settings.volume, PERCENT, 0, 100, 5},
-    {"Music and films", "What comes from the disc: the music, and the sound of the films.", &settings.music, PERCENT, 0, 100, 5},
-    {"Sound effects", "Steps, swords, creatures, menus.", &settings.effects, PERCENT, 0, 100, 5},
-};
-static const Row play[] = {
-    {"Language", "Of the menus, the items and the messages. Texts change the next time the game writes them.",
-     &settings.english, SWITCH, 0, 1, 1, languages},
-    {"Conversations", "Fan translation: from The Nerve Tower (nervetower.neocities.org). Official: from the PlayStation 2 remake. Each needs its disc, below; one fills the other's gaps.",
-     &settings.dialogue, NAMED, 0, 2, 1, talks},
-    {"Films", "The films with the fan translation's subtitles, if its disc is there.", &settings.film_words, SWITCH, 0, 1, 1, films},
-    {"Fan translation's disc", "Track 1 (.bin) of the PlayStation disc after the fan patch 1.0.2 by Plissken was applied to it. Enter chooses another file.", 0, ENGLISH_DISC, 1},
-    {"Remake's disc", "The .iso of the American PlayStation 2 disc. Enter chooses another file.", 0, ENGLISH_DISC, 2},
-    {"Skip films", "Start ends any film. Without this the game allows it only for films that you have seen before.", &settings.skip_films, SWITCH, 0, 1, 1, on_off},
-    {"Choose another disc", "Forgets the disc image. The program starts again and asks for one. What you have not saved is lost.", 0, OTHER_DISC},
-    {"Quit the game", "Closes the program. What you have not saved is lost.", 0, QUIT},
+static const Row audio[] = {
+    {"Master Volume", "Overall volume.", &settings.volume, PERCENT, 0, 100, 5, percent},
+    {"Music", "Volume of music and movies.", &settings.music, PERCENT, 0, 100, 5, percent},
+    {"Sound Effects", "Volume of footsteps, attacks, creatures, ambience and menus.", &settings.effects, PERCENT, 0, 100, 5, percent},
 };
 static const Row handling[] = {
-    {"Controls", "Modern: mouse and keyboard, or two sticks: one walks, the other looks. PlayStation: as on the console, with the d-pad. Changing this resets the keys.", &settings.modern, OTHER_KEYS, 0, 1, 1, ways},
-    {"Look up and down", "With Modern and the new picture. Off: straight ahead only, and the sky of the PlayStation.", &settings.look, SWITCH, 0, 1, 1, on_off},
-    {"Mouse speed", "In percent. 0 leaves the mouse alone.", &settings.mouse_speed, PERCENT, 0, 300, 5},
-    {"Mouse up and down", "Inverted: the mouse pulled toward you looks up.", &settings.mouse_invert, SWITCH, 0, 1, 1, rounds},
-    {"Stick speed", "How fast the right stick looks around, in percent.", &settings.stick_speed, PERCENT, 20, 300, 5},
-    {"Stick up and down", "Inverted: the stick pulled toward you looks up.", &settings.stick_invert, SWITCH, 0, 1, 1, rounds},
-    {"Dead zone", "How far a stick moves before it counts, in percent. More, if you walk or turn without touching it.", &settings.dead_zone, PERCENT, 0, 60, 1},
+    {"Control Scheme", "Modern supports mouse look and dual analog sticks. Original uses the PS1 controls. Changing the scheme resets keybinds.", &settings.modern, OTHER_KEYS, 0, 1, 1, ways},
+    {"Vertical Look", "Allows looking up and down and adds a full skybox. Requires Modern controls and the Enhanced renderer.", &settings.look, SWITCH, 0, 1, 1, on_off},
+    {"Mouse Sensitivity", "Camera speed with the mouse. 0 disables mouse look.", &settings.mouse_speed, PERCENT, 0, 300, 5, percent},
+    {"Invert Mouse Y", "Inverts vertical mouse look.", &settings.mouse_invert, SWITCH, 0, 1, 1, on_off},
+    {"Stick Sensitivity", "Camera speed with the right stick.", &settings.stick_speed, PERCENT, 20, 300, 5, percent},
+    {"Invert Stick Y", "Inverts vertical look on the right stick.", &settings.stick_invert, SWITCH, 0, 1, 1, on_off},
+    {"Dead Zone", "Stick movement ignored around the center. Increase to stop stick drift.", &settings.dead_zone, PERCENT, 0, 60, 1, percent},
 };
-static const Row restored[] = {
-    {"Lost movements", "The Hungones sways on its rope, Death's blade, the Absolute God's feathers and the ventilators and machines of floor 16 move, as in the Saturn version.", &settings.lost_moves, SWITCH, 0, 1, 1, on_off},
-    {"Lost sounds", "The sounds of some rooms (water, machines) and the rumbling of the Tower, which are silent in the PlayStation version.", &settings.lost_sounds, SWITCH, 0, 1, 1, on_off},
-    {"Music between floors", "On: the music goes on while the next floor is loaded, and fades out if that floor has another one. Off: it stops, as on the PlayStation.", &settings.lost_music, SWITCH, 0, 1, 1, on_off},
+static const Row computer[] = {
+    {"Game Disc", "Selects another PS1 disc image. Restarts the program; unsaved progress is lost.", 0, OTHER_DISC},
+    {"Fan Translation Disc", "Track 1 (.bin) of the PS1 disc with fan patch 1.0.2 applied. Used for dialogue and subtitles.", 0, ENGLISH_DISC, 1},
+    {"Saturn Disc", "Track 1 (.bin) of the Japanese Saturn disc. Enables the Saturn ruleset for new games.", 0, ENGLISH_DISC, 3},
+    {"PS2 Disc", "Disc image (.iso) of the US PS2 version. Used for the official dialogue.", 0, ENGLISH_DISC, 2},
+    {"Quit Game", "Closes the program. Unsaved progress is lost.", 0, QUIT},
 };
 static int warp_to = 1;
-#define NO_SAVE " After a warp nothing is saved until you are back at the title."
+#define NO_SAVE " Disables saving until you return to the title screen."
 static const Row warps[] = {
-    {"Go to floor", "Left and right choose the floor of the tower, 0 is the town. Enter goes there." NO_SAVE, &warp_to, WARP_NUMBER, 0, WARP_FLOORS - 1, 1},
-    {"To the way down", "Next to the light that leads to the next floor: to hear the music go on." , 0, WARP, WARP_LIGHT},
-    {"Hungones", "The hanged man, before you. It wakes when you walk under it; then step back and look." NO_SAVE, 0, WARP, WARP_HUNGONES},
-    {"Ventilators", "Floor 16. They stand still in the PlayStation version. Look up a little." NO_SAVE, 0, WARP, WARP_SQUARES},
-    {"Death", "In the same room as you. The blade is thrown when its scythe has hit you." NO_SAVE, 0, WARP, WARP_DEATH},
-    {"Tower", "It looks like a wall before you and wakes when you come near. Step back then: it shakes and rumbles." NO_SAVE, 0, WARP, WARP_TOWER},
-    {"Absolute God", "The bottom, with an Angelic Rifle in the bag. Equip it, walk on until the god is bright, and shoot: the feathers." NO_SAVE, 0, WARP, WARP_GOD},
-    {"Room sounds, floor 10", "In a room that has got its sound back. Switch Lost sounds off and on to compare." NO_SAVE, 0, WARP, WARP_ROOM_1},
-    {"Room sounds, floor 11", "In a room that has got its sound back. Switch Lost sounds off and on to compare." NO_SAVE, 0, WARP, WARP_ROOM_2},
-    {"Room sounds, floor 13", "In a room that has got its sound back. Switch Lost sounds off and on to compare." NO_SAVE, 0, WARP, WARP_ROOM_3},
-    {"Room sounds, floor 15", "In a room that has got its sound back. Switch Lost sounds off and on to compare." NO_SAVE, 0, WARP, WARP_ROOM_4},
-    {"Nothing hurts me", "No creature can take your health away. Off again when the program is closed.", &settings.unhurt, SWITCH, 0, 1, 1, on_off},
+    {"Floor", "Select a tower floor with Left and Right, then press Enter." NO_SAVE, &warp_to, WARP_NUMBER, 0, WARP_FLOORS - 1, 1},
+    {"Floor Exit", "Moves you next to the exit of the current floor.", 0, WARP, WARP_LIGHT},
+    {"Hungones", "Walk under the Hungones to wake it, then step back." NO_SAVE, 0, WARP, WARP_HUNGONES},
+    {"Fans", "Spinning fans on floor 16." NO_SAVE, 0, WARP, WARP_SQUARES},
+    {"Death", "Warps to a room with Death." NO_SAVE, 0, WARP, WARP_DEATH},
+    {"Tower", "Walk up to the wall to wake the Tower, then step back." NO_SAVE, 0, WARP, WARP_TOWER},
+    {"Absolute God", "Warps to the final area and adds an Angelic Rifle to your items." NO_SAVE, 0, WARP, WARP_GOD},
+    {"Ambience, Floor 10", "Warps to a room with restored ambience." NO_SAVE, 0, WARP, WARP_ROOM_1},
+    {"Ambience, Floor 11", "Warps to a room with restored ambience." NO_SAVE, 0, WARP, WARP_ROOM_2},
+    {"Ambience, Floor 13", "Warps to a room with restored ambience." NO_SAVE, 0, WARP, WARP_ROOM_3},
+    {"Ambience, Floor 15", "Warps to a room with restored ambience." NO_SAVE, 0, WARP, WARP_ROOM_4},
+    {"Invincibility", "Prevents all damage. Resets when the program closes.", &settings.unhurt, SWITCH, 0, 1, 1, on_off},
 };
 static Row controls[ACTIONS + 1];
 static const struct { const char *name; const Row *rows; int count; } sections[SECTIONS] = {
-    {"Game", play, 8}, {"Display", display, 10}, {"View", view, 5}, {"Effects", effects, 7}, {"Sound", sound, 3}, {"Controls", handling, 7}, {"Keys", controls, ACTIONS + 1}, {"Saturn", restored, 3}, {"Warp", warps, 12},
+#define ROWS_OF(name, rows) {name, rows, sizeof rows / sizeof *rows}
+    ROWS_OF("Gameplay", gameplay), ROWS_OF("Language", language), ROWS_OF("Display", display), ROWS_OF("Graphics", graphics), ROWS_OF("Effects", effects), ROWS_OF("Audio", audio),
+    ROWS_OF("Controls", handling), ROWS_OF("Keybinds", controls), ROWS_OF("System", computer), ROWS_OF("Warp", warps),
 };
 
 static int open, section, row, first, in_rows, waiting, sure, mouse_x, mouse_y;     /* waiting: for a key or button for this row; sure: asks once more */
@@ -110,13 +116,33 @@ static unsigned held_before = ~0u, held_since;
 static SDL_Texture *letters;                    /* every letter that has been needed, 16 x 16 dots each */
 static float scale, off_x, off_y;
 
+/* A question before anything goes on: its answers one under the other. */
+static struct { const char *title; const char *const *names, *const *helps; int count, at; } ask;
 int menu_open(void) { return open; }
+
+extern void ask_wait(void);                     /* port/sdk/rules.c: pictures go on, and with them this menu */
+int menu_ask(const char *title, const char *const *names, const char *const *helps, int count) {
+    if (open) {
+        menu_toggle();
+    }
+    ask.title = title;
+    ask.names = names;
+    ask.helps = helps;
+    ask.count = count;
+    ask.at = 0;
+    menu_toggle();
+    while (open) {
+        ask_wait();
+    }
+    return ask.at;
+}
+
 
 void menu_toggle(void) {
     int i;
     for (i = 0; i <= ACTIONS; i++) {
-        Row r = {i < ACTIONS ? action_names[i] : "Back to the first ones", i < ACTIONS ? "Enter or a click, then the new key, mouse button or button of the controller. Each keeps the last "
-                 "two. Delete takes them all away. Escape is always back or pause." : "All keys and buttons as they were in the beginning.", 0, i < ACTIONS ? KEY : AGAIN_KEYS, i};
+        Row r = {i < ACTIONS ? action_names[i] : "Reset to Defaults", i < ACTIONS ? "Press Enter, then a key or button. Each action keeps the last two bindings. Delete clears them."
+            : "Resets all keybinds.", 0, i < ACTIONS ? KEY : AGAIN_KEYS, i};
         controls[i] = r;
     }
     open = !open;
@@ -184,6 +210,10 @@ static void choose(void) {
 }
 
 static void move(int x, int y) {
+    if (ask.count) {
+        ask.at = (ask.at + y + ask.count) % ask.count;
+        return;
+    }
     sure = 0;
     if (y && !in_rows) {
         section = (section + y + SECTIONS) % SECTIONS;
@@ -201,6 +231,11 @@ static void move(int x, int y) {
 }
 
 static void ok(void) {
+    if (ask.count) {
+        ask.count = 0;
+        menu_toggle();
+        return;
+    }
     if (!in_rows) {
         in_rows = 1;
     } else {
@@ -209,6 +244,9 @@ static void ok(void) {
 }
 
 static void back(void) {
+    if (ask.count) {
+        return;
+    }
     if (sure) {
         sure = 0;
     } else if (in_rows) {
@@ -247,6 +285,18 @@ static int inside(float x, float y, float w, float h) { return mouse_x >= x && m
 
 static void pointed(int click) {
     int i;
+    for (i = 0; i < ask.count; i++) {
+        if (inside(ASK_LEFT, ASK_TOP + i * STEP, WIDE - 2 * ASK_LEFT, STEP)) {
+            ask.at = i;
+            if (click) {
+                ok();
+            }
+            return;
+        }
+    }
+    if (ask.count) {
+        return;
+    }
     for (i = 0; i < SECTIONS; i++) {
         if (click && inside(14, TOP + i * STEP, LEFT - 24, STEP)) {
             section = i;
@@ -275,7 +325,9 @@ static void pointed(int click) {
 
 int menu_event(const SDL_Event *e) {
     if (e->type == SDL_EVENT_KEY_DOWN && e->key.scancode == SDL_SCANCODE_F1 && !e->key.repeat) {
-        menu_toggle();
+        if (!ask.count) {
+            menu_toggle();
+        }
         return 1;
     }
     if (!open) {
@@ -367,7 +419,11 @@ void menu_buttons(unsigned held) {
     } else if (new & (1 << SDL_GAMEPAD_BUTTON_EAST)) {
         back();
     } else if (new & 1 << SDL_GAMEPAD_BUTTON_START) {
-        menu_toggle();
+        if (ask.count) {
+            ok();
+        } else {
+            menu_toggle();
+        }
     }
 }
 
@@ -467,6 +523,20 @@ void menu_draw(SDL_Renderer *to) {
     SDL_SetRenderDrawBlendMode(to, SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(to, 0, 0, 0, 150);
     SDL_RenderFillRect(to, 0);
+    if (ask.count) {
+        box(to, ASK_LEFT - 20, 70, WIDE - 2 * ASK_LEFT + 40, 130, 0x100a08f0);
+        text(to, ASK_LEFT, 76, ask.title, LIT);
+        box(to, ASK_LEFT - 20, 95, WIDE - 2 * ASK_LEFT + 40, 1, RUST);
+        for (i = 0; i < ask.count; i++) {
+            if (i == ask.at) {
+                box(to, ASK_LEFT - 6, ASK_TOP + i * STEP, WIDE - 2 * ASK_LEFT + 12, STEP - 1, RUST);
+            }
+            text(to, ASK_LEFT, ASK_TOP + i * STEP, ask.names[i], i == ask.at ? 0xffffffff : PALE);
+        }
+        box(to, ASK_LEFT - 20, 150, WIDE - 2 * ASK_LEFT + 40, 1, RUST);
+        text_in_lines(to, ASK_LEFT, 155, WIDE - 2 * ASK_LEFT, ask.helps[ask.at], DIM);
+        return;
+    }
     box(to, 6, 6, WIDE - 12, HIGH - 12, 0x100a08e0);
     box(to, 6, 30, WIDE - 12, 1, RUST);
     box(to, LEFT - 8, 31, 1, HIGH - 76, RUST);
@@ -480,7 +550,7 @@ void menu_draw(SDL_Renderer *to) {
         text(to, 18, TOP + i * STEP, sections[i].name, i == section ? PALE : DIM);
     }
     if (section == CONTROLS) {
-        text(to, 215, 28, "Keys and mouse", DIM);
+        text(to, 215, 28, "Keyboard / Mouse", DIM);
         text(to, 356, 28, "Controller", DIM);
     }
     for (i = 0; i < FIT && first + i < sections[section].count; i++) {
@@ -497,19 +567,19 @@ void menu_draw(SDL_Renderer *to) {
             snprintf(say, sizeof say, "%d x %d", video_window_wide(), *r->at);
             text(to, 330, y, say, color);
         } else if (r->kind == DOUBLED) {
-            snprintf(say, sizeof say, *r->at > 1 ? "%d x" : "Off", *r->at);
+            snprintf(say, sizeof say, *r->at > 1 ? "%dx" : "Off", *r->at);
             text(to, 330, y, say, color);
         } else if (r->kind == PERCENT) {
             box(to, 330, y + 7, 100, 3, 0x000000ff);
             box(to, 330, y + 7, (*r->at - r->low) * 100 / (r->high - r->low), 3, LIT);
-            snprintf(say, sizeof say, "%d", *r->at);
-            text(to, 440, y, say, color);
+            snprintf(say, sizeof say, "%d%s", *r->at, r->names ? r->names[0] : "");
+            text(to, 435, y, say, color);
         } else if (r->kind == WARP || r->kind == WARP_NUMBER) {
             snprintf(say, sizeof say, r->kind == WARP ? "Go" : *r->at ? "< %d >" : "< Town >", *r->at);
-            text(to, 330, y, controls_stage() ? say : "Only during the game", controls_stage() ? color : DIM);
+            text(to, 330, y, controls_stage() ? say : "In-Game Only", controls_stage() ? color : DIM);
         } else if (r->kind == KEY) {
             if (is && waiting) {
-                text(to, 230, y, "Press a key or a button ...", LIT);
+                text(to, 230, y, "Press a key or button...", LIT);
             } else {
                 static const int places[SLOTS] = {215, 285, 356, 420};
                 int k;
@@ -519,9 +589,9 @@ void menu_draw(SDL_Renderer *to) {
                 }
             }
         } else if (r->kind == ENGLISH_DISC) {
-            text(to, 330, y, dialogue_have(r->low) ? "Found" : "Not there yet", dialogue_have(r->low) ? color : LIT);
+            text(to, 330, y, dialogue_have(r->low) ? "Found" : "Not Set", dialogue_have(r->low) ? color : LIT);
         } else if (is && sure) {
-            text(to, 330, y, "Sure? Once more.", LIT);
+            text(to, 330, y, "Press again to confirm", LIT);
         }
     }
     if (first > 0) {
@@ -530,8 +600,8 @@ void menu_draw(SDL_Renderer *to) {
     if (first + FIT < sections[section].count) {
         text(to, WIDE - 40, TOP + FIT * STEP - 4, "more", DIM);
     }
-    text_in_lines(to, 16, HIGH - 42, WIDE - 34, in_rows ? now()->help : "Up and down: section.  Right or Enter: its settings.  Escape or F1: back to the game.", DIM);
+    text_in_lines(to, 16, HIGH - 42, WIDE - 34, in_rows ? now()->help : "Up / Down: Category     Right / Enter: Select     Esc / F1: Close", DIM);
     if (section == CONTROLS && !in_rows) {
-        text(to, 16, HIGH - 28, "This menu itself always uses the arrow keys, Enter and Escape, or the controller's cross and A / B.", DIM);
+        text(to, 16, HIGH - 28, "Menu keys cannot be changed.", DIM);
     }
 }

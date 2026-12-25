@@ -12,8 +12,8 @@ Settings settings = {.new_picture = 1, .window = 720, .samples = 4, .finer = 4, 
     .lost_moves = 1, .lost_sounds = 1, .lost_music = 1, .modern = 1, .look = 1, .mouse_speed = 100, .stick_speed = 100, .dead_zone = 15};
 const char *const action_marks[ACTIONS] = {"ahead", "back", "step_left", "step_right", "look_up", "look_down", "look_level",
     "up", "down", "left", "right", "circle", "cross", "square", "triangle", "L1", "R1", "L2", "R2", "start", "select"};
-const char *const action_names[ACTIONS] = {"Walk ahead", "Walk back", "Step left", "Step right", "Look up", "Look down", "Look straight",
-    "Up", "Down", "Turn left", "Turn right", "Strike, yes", "Map, back", "Sort items", "Items", "L1 (step left)", "R1 (step right)", "L2", "R2", "Start, pause", "Select"};
+const char *const action_names[ACTIONS] = {"Move Forward", "Move Back", "Strafe Left", "Strafe Right", "Look Up", "Look Down", "Center View",
+    "D-Pad Up", "D-Pad Down", "Turn Left", "Turn Right", "Attack", "Map / Cancel", "Sort Items", "Items", "L1 (Strafe)", "R1 (Strafe)", "L2", "R2", "Pause", "Select"};
 const unsigned button_bits[BUTTONS] = {0x1000, 0x4000, 0x8000, 0x2000, 0x20, 0x40, 0x80, 0x10, 4, 8, 1, 2, 0x0800, 0x0100};
 
 static const struct { const char *name; int *at, low, high; } numbers[] = {
@@ -66,7 +66,7 @@ const char *settings_bind_name(int slot, int value, int file) {
     }
     name = value > 0 ? SDL_GetScancodeName(value) : "-";
     if (!file && value > 0) {                   /* shorter ones for the menu */
-        static const char *const shorter[][2] = {{"PageUp", "Page up"}, {"PageDown", "Page down"}, {"Return", "Enter"}, {"Backspace", "Backsp."}, {"Left Shift", "L Shift"}, {"Right Shift", "R Shift"},
+        static const char *const shorter[][2] = {{"PageUp", "PgUp"}, {"PageDown", "PgDn"}, {"Return", "Enter"}, {"Backspace", "Backsp."}, {"Left Shift", "L Shift"}, {"Right Shift", "R Shift"},
             {"Left Ctrl", "L Ctrl"}, {"Right Ctrl", "R Ctrl"}};
         int i;
         for (i = 0; i < COUNT(shorter); i++) {

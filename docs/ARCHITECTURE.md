@@ -166,3 +166,13 @@ it is handed back where it is; if not, it fades out in three quarters of a secon
 again until it has it. After a warp `save_store` writes the state from before it, until a save is read again.
 
 `--warp "900 2 0,1500 0 14"` does the same for tests: when, where to (`port/host/warp.h`), which floor.
+
+## Rulesets
+
+`port/text/saturn.c` reads the tables of the Saturn version from the player's disc (`BRQ.BIN` as it is, the floor files unpacked), and `port/sdk/rules.c` writes them over the PlayStation's
+tables when a game begins, and over a floor's own list (`FloorData`) before the floor is made. The ruleset is `g_progress.unused_36` in the saved game: 0 = PS1, 1 = Saturn. Only addresses are in this
+repository, no numbers. Item numbers differ by the five items that were cut. Test options: `--saturn FILE`, `--rules 1` (2 = ask).
+
+## Wording
+
+Menus use the terms of other games: labels of one or two words in Title Case, descriptions of at most two short sentences that begin with what the option does.

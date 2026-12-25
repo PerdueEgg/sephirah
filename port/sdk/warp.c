@@ -27,6 +27,7 @@ extern u16 n_status_screen(void);
 extern void n_stage_start(void);
 extern s32 n_save_store(GameState *game, s32 how), n_save_load(GameState *game);
 extern void n_scores_update(GameState *game);
+extern void rules_begin(s32 how), rules_floor(void), rules_log(void);
 extern void n_hp_take(u16 amount);
 extern void n_game_floor_make(u16 count);
 extern void music_keep(s32 on), music_let_go(void);
@@ -153,7 +154,11 @@ s32 warp_save_store(GameState *game, s32 how) {
 s32 warp_save_load(GameState *game) {
     asked = -1;
     going = warped = 0;
-    return n_save_load(game);
+    {
+        s32 how = n_save_load(game);
+        rules_begin(how);
+        return how;
+    }
 }
 
 void warp_scores_update(GameState *game) {
@@ -220,7 +225,11 @@ void warp_floor_make(u16 count) {
 
 void warp_stage_start(void) {
     s32 n, room;
+    rules_floor();
     n_stage_start();
+    if (options.warp) {
+        rules_log();
+    }
     music_let_go();                             /* if this floor has none */
     if (!going) {
         return;

@@ -68,14 +68,14 @@ int disc_open(const char *path, char *why, int size) {
         FILE *cue = fopen(path, "r");
         char *a, *b;
         if (!cue || !fgets(line, sizeof line, cue)) {
-            snprintf(why, size, "The .cue file cannot be read.");
+            snprintf(why, size, "Failed to read the .cue file.");
             return 0;
         }
         while (!(a = strstr(line, "FILE \"")) && fgets(line, sizeof line, cue)) {
         }
         fclose(cue);
         if (!a || !(b = strchr(a + 6, '"'))) {
-            snprintf(why, size, "The .cue file names no .bin.");
+            snprintf(why, size, "The .cue file does not reference a .bin file.");
             return 0;
         }
         *b = 0;
@@ -88,17 +88,17 @@ int disc_open(const char *path, char *why, int size) {
     file_count = 0;
     disc = fopen(bin, "rb");
     if (!disc) {
-        snprintf(why, size, "The file cannot be opened:\n%s", bin);
+        snprintf(why, size, "Failed to open file:\n%s", bin);
         return 0;
     }
     sector_read(16, head);
     if (memcmp(head + 1, "CD001", 5)) {
-        snprintf(why, size, "This is not a raw PlayStation disc image. Choose the .cue, or the .bin of Track 1.");
+        snprintf(why, size, "Not a raw PS1 disc image. Select the .cue, or the .bin of Track 1.");
         return 0;
     }
     folder(word(head + 158), word(head + 166), "");
     if (!disc_find("\\SLPM_863.41;1", &at, &length)) {
-        snprintf(why, size, "This is not the Japanese PlayStation disc of Baroque with the number SLPM-86341.");
+        snprintf(why, size, "Wrong disc. Baroque for PS1 (Japan, SLPM-86341) is required.");
         return 0;
     }
     return 1;
@@ -131,6 +131,8 @@ void disc_read_raw(unsigned sector, unsigned char to[2336]) {
     }
 }
 
+static const char *last_program = "";
+const char *disc_program(void) { return last_program; }
 void disc_loaded(unsigned sector, void *to) {
     int i, k;
     for (i = 0; i < file_count; i++) {
@@ -140,6 +142,7 @@ void disc_loaded(unsigned sector, void *to) {
                 if (!strcmp(last, port_programs[k].file)) {
                     host_log("%s at %p", files[i].name, to);
                     controls_left();
+                    last_program = last + 1;
                     patch_program(port_programs[k].functions);
                     if (to != (void *)0x800cc200) {
                         options.region = -1;    /* a floor */

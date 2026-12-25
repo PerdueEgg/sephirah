@@ -50,7 +50,7 @@ Start `sephirah.exe` and choose the disc's `.cue` file; it is remembered after t
 | Select | Backspace | Back |
 
 In the game's menus W A S D, the arrow keys and the mouse wheel choose, the left button is OK, and the right button or Escape goes back.
-Every key and button can be changed (F1, Keys). F1, Controls has the speeds, and brings back the PlayStation's controls if you prefer them; walking and the picture are then as they were on the console.
+Every key and button can be changed (F1, Keybinds). F1, Controls has the speeds, and brings back the PlayStation's controls if you prefer them; walking and the picture are then as they were on the console.
 
 Walking has the game's own speeds. A strike goes straight ahead, as always, wherever you look.
 
@@ -58,32 +58,44 @@ The new picture needs a graphics card with OpenGL 3.3 (any of the last fifteen y
 
 F11 or Alt+Enter changes between window and full screen.
 
-**F1** (or both sticks pressed in) opens the settings, and the game waits meanwhile: language, films, picture, light, window, sound, keys and buttons.
+**F1** (or both sticks pressed in) opens the settings and pauses the game.
 They are kept in `sephirah.ini` beside the program. **Start** (Enter) ends any film; that can be turned off.
 
-## What the PlayStation version had lost
+## Saturn Features
 
-The game appeared for the Saturn first, and some things got lost on the way. F1, **Saturn** has a switch for each, all on at first:
+Some features of the Saturn original are missing from the PS1 version. F1, **Gameplay** restores them:
 
-- *Lost movements*: the Hungones sways on its rope and swings at you, the ventilators of floor 16 spin, the Absolute God's feathers turn as they fall
-- *Lost sounds*: the ambience of some rooms on floors 10 to 16, and the rumbling of the Tower
-- *Music between floors*: it goes on while the next floor is loaded, or fades into the next piece
+- *Saturn Animations*: the swaying Hungones, the spinning fans on floor 16, the Absolute God's feathers
+- *Saturn Ambience*: room ambience on floors 10 to 16 and the Tower enemy's rumble
+- *Seamless Music*: music keeps playing between floors
 
-F1, **Warp** takes you to each of them, or to any floor. It is for looking around: after a warp nothing is saved until you are back at the title, so your game stays as it was before.
+## Rulesets
+
+With a disc image of the Saturn version (Japan, T-33901G), every new game asks for a ruleset. The save keeps it.
+
+- *PS1*: the original PS1 balance
+- *Saturn*: the Saturn's enemy stats, starting HP, item chances, floor size, and numbers of enemies and items
+
+The Saturn values are read from your disc image. Sephirah finds it next to the PS1 disc image, or you can set it under F1, System.
+The PS1's 31 floors, their story and the enemy types of each floor are still used; the Saturn's 21 floors are planned.
+
+## Warp
+
+F1, **Warp** takes you to any floor and to the restored features. Saving is disabled after a warp until you return to the title screen.
 
 ## English
 
 The translation of the menus, items and messages is this project's own, with the official English names of items and creatures. It is one text file,
 [port/text/english.txt](port/text/english.txt), which explains itself in its first lines. Put a changed copy of it beside `sephirah.exe` to try something out.
 
-**The conversations** are not part of this project. Sephirah reads them from a disc image of yours, and you can change between them at any time (F1, Game, Conversations):
+**The conversations** are not part of this project. Sephirah reads them from a disc image of yours, and you can change between them at any time (F1, Language, Dialogue):
 
 - *Fan translation*: the PlayStation disc with the English patch 1.0.2 applied to it. The translation is by [The Nerve Tower](https://nervetower.neocities.org/), whose site also has
   notes on the game's story and words; the patch is by Plissken. The names of things follow it too, and the films get its subtitles.
 - *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about four of five of the lines; where the remake says something else, the fan translation fills the gap.
 
 You still need the unchanged Japanese disc for the game itself. Sephirah looks for the other two in its own folder, the folder above and the folders beside it, and beside the game's disc;
-if it does not find them, choose them in the same menu. Without either, the conversations stay in Japanese.
+if it does not find them, set them under F1, System. Without either, the conversations stay in Japanese.
 
 ## More
 
