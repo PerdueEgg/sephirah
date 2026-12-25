@@ -79,8 +79,9 @@ static unsigned short way(void) {
 }
 #define KNEE 30000
 
-static short beside(float at, float middle, float z) {
-    float s = z > 1 ? at / z : at < middle * z ? -1000 : 1000;
+/* most: a corner behind the camera counts as at the edge itself. Farther out, the game would take the face for one that is too big, and set room aside to cut it up. */
+static short beside(float at, float middle, float z, int most) {
+    float s = z > 1 ? at / z : at < middle * z ? 0 : most;
     return s < -1000 ? -1000 : s > 1000 ? 1000 : s;
 }
 
@@ -118,7 +119,14 @@ static void project(int n) {
     points[2].job = way();
 }
 
+/* The depth of a corner behind the camera, or almost there. The game puts a see-through face one depth before the nearest solid one that it lies over, and never draws the
+ * depth 0: so nothing solid may be nearer than the depth 2. A face that is behind the camera as a whole counts as far away, else it would pull all that is see-through
+ * to the front. */
+#define NEAREST 128
+#define BEHIND 65472
+
 void exact_project(int three) {
+    static int others;                          /* the three corners before this one are behind the camera */
     int i;
     for (i = 0; i < (three ? 3 : 1); i++) {
         project(i);
@@ -126,12 +134,16 @@ void exact_project(int three) {
     stgte_command(three ? STGTE_RTPT : STGTE_RTPS);
     if (exact_open) {
         int all = (stgte.flag & 0x80000000u) != 0;
+        others = three ? points[0].z < 1 && points[1].z < 1 && points[2].z < 1 : others;
         for (i = three ? 0 : 2; i < 3; i++) {
             float z = points[i].z;
             if (all) {                          /* a corner behind the camera counts as far out on its side: then the game keeps the face if any of it may be seen */
-                stgte.sxy[i][0] = beside(points[i].x, stgte.ofx / 65536.0f, z);
-                stgte.sxy[i][1] = beside(points[i].y, stgte.ofy / 65536.0f, z);
+                stgte.sxy[i][0] = beside(points[i].x, stgte.ofx / 65536.0f, z, 383);
+                stgte.sxy[i][1] = beside(points[i].y, stgte.ofy / 65536.0f, z, 239);
                 stgte.sz[i + 1] = z < 0 ? 0 : z < KNEE ? z : KNEE;
+            }
+            if (z < NEAREST) {
+                stgte.sz[i + 1] = others && z < 1 ? BEHIND : NEAREST;
             }
             if (z > KNEE) {                     /* the game's order of drawing knows 1,023 depths: the far ones get closer together */
                 stgte.sz[i + 1] = KNEE + 35500 * (z - KNEE) / (z - KNEE + 80000);

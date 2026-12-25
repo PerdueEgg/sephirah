@@ -20,5 +20,16 @@ void controls_moves(Moves *m);
 /* Where the mouse has been moved to since the game looked at it last: the picture turns at once. */
 void controls_mouse(float *turn, float *look);
 
+/* The mouse in the game's own menus (port/sdk/pointer.c). x, y: where it is, in dots of the menus. 0 = there is no pointer to be seen; 1 = there is; 3 = it has been moved since the last
+ * time. Whoever asks says with controls_over whether something to choose lies under it: a click is "yes" then (which button that is: yes), and nothing otherwise. */
+int controls_pointer(int *x, int *y, unsigned yes);
+void controls_over(int is);
+int controls_mouse_held(void);                  /* the left button is down: for something that is drawn along */
+void controls_click_starts(int is);              /* the title picture: a click is Start */
+int controls_clicked(void);                     /* a click that means something else than "yes": 1 = there was one, and it is used up */
+
+/* from the picture's side: where it is in the window, and how many of the console's dots it has; across: how much wider the world is than those (port/render/render.c) */
+void controls_picture(float x, float y, float wide, float high, float dots_wide, float dots_high, float across);
+
 unsigned controls_pad(int *plain, unsigned char sticks[4]);     /* the controller as the console hears it: a bit is 0 when held */
 #endif

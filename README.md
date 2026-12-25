@@ -49,7 +49,7 @@ Start `sephirah.exe` and choose the disc's `.cue` file; it is remembered after t
 | Pause | Escape, Enter | Start |
 | Select | Backspace | Back |
 
-In the game's menus W A S D, the arrow keys and the mouse wheel choose, the left button is OK, and the right button or Escape goes back.
+In the game's menus, point at a choice and click it; the arrows of the lists and galleries can be clicked, and the brightness bar can be dragged. W A S D, the arrow keys and the mouse wheel choose too, and the right button or Escape goes back.
 Every key and button can be changed (F1, Keybinds). F1, Controls has the speeds, and brings back the PlayStation's controls if you prefer them; walking and the picture are then as they were on the console.
 
 Walking has the game's own speeds. A strike goes straight ahead, as always, wherever you look.

@@ -105,6 +105,7 @@ static unsigned keys_from_file(void) {
     return r;
 }
 
+unsigned controls_ticks(void) { return ticks; }
 unsigned controls_test(void) { return options.keys ? keys_from_file() : 0; }
 
 static void events(void) {
@@ -234,6 +235,7 @@ static void show(void) {
     to.h = to.w / form;
     to.x = (ww - to.w) / 2;
     to.y = (wh - to.h) / 2;
+    controls_picture(to.x, to.y, to.w, to.h, w, h, 1);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     SDL_RenderTexture(renderer, picture, 0, &to);

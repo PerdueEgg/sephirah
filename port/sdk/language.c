@@ -389,8 +389,10 @@ extern u8 *text_write_line(u16 *font, u8 *text, u8 *layer, u16 line_size, u8 sha
 extern u16 title_name_texts[];
 extern u8 g_letter_high;
 
+extern void pointer_name(u8 *self);
 static void language_name_screen(u8 *self) {
     s32 begins = !(*(u16 *)(self + 0x24) & 1);
+    pointer_name(self);
     n_movie_name_screen(self);
     if (begins && text_is_english()) {
         u8 *text = (u8 *)0x801b6800 + title_name_texts[2];

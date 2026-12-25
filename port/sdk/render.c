@@ -328,13 +328,21 @@ void render_scene_begin(void) {
     }
 }
 
-/* Is a ball in the picture? Its place as the camera has it, with what is across pressed together. */
+/* With pictures in between, the mouse turns the camera at once, and a quick hand turns it right around before the game draws again. So everything around the player is drawn then. */
+static s32 all_around(void) { return settings.motion && settings.modern && settings.mouse_speed; }
+
+/* Is a ball in the picture, or could it be before the next one? Its place as the camera has it, with what is across pressed together. */
 static s32 in_picture(float x, float y, float z, float size) {
     float by = render_squeeze() / 4096.0f * g_view_by, wide = 0.5f / by, high = 0.3125f / g_view_by;      /* 192 dots to the side, 120 down, 384 to the plane */
+    if (all_around()) {                         /* the dark goes by the depth, which is less at the sides: so farther than g_reach */
+        float most = g_reach * sqrtf(1 + wide * wide) + size;
+        x /= by;
+        return x * x + z * z < most * most;
+    }
     x = fabsf(x) / by;
     y = fabsf(y) / g_view_by;
     if (settings.motion && z > 0) {             /* the camera may turn to it before the next picture */
-        size += z * (settings.modern && settings.mouse_speed ? 0.35f : 0.2f);
+        size += z * 0.2f;
     }
     return z > -size && x - z * wide < size * sqrtf(1 + wide * wide) && y - z * high < size * sqrtf(1 + high * high);
 }
@@ -342,7 +350,7 @@ static s32 in_picture(float x, float y, float z, float size) {
 /* The floor: every square that may be in the picture. The game looks at five squares around the player, and asks only how far the middle of a square is from
  * straight ahead, which leaves holes at the sides. */
 void render_floor_draw(Vec3 *pos, SVec3 *angle) {
-    s32 x, y, around = g_reach / 0x80000 + 2;
+    s32 x, y, around = g_reach / 0x80000 * (all_around() ? 1.5f : 1) + 2;
     if (!render_on()) {
         n_game_floor_draw(pos, angle);
         return;
@@ -358,7 +366,7 @@ void render_floor_draw(Vec3 *pos, SVec3 *angle) {
                 continue;
             }
             point_transform((VECTOR *)&at, &g_view.m, &is);
-            if (is.vz > g_reach + 0x80000 || !in_picture(is.vx, walk_look() ? is.vy : 0, is.vz, (walk_look() ? 14 : 9) * 65536.0f)) {        /* 5.7 to its corner; things stand out of it */
+            if (is.vz > g_reach + 0x80000 && !all_around() || !in_picture(is.vx, walk_look() ? is.vy : 0, is.vz, (walk_look() ? 14 : 9) * 65536.0f)) {        /* 5.7 to its corner; things stand out of it */
                 continue;
             }
             if (model < 0xec) {
@@ -379,7 +387,7 @@ static s32 may_be_seen(s32 x, s32 z) {
     Vec3 at = {x, 0, z};
     VECTOR is;
     point_transform((VECTOR *)&at, &g_view.m, &is);
-    return is.vz < g_reach + 0x40000 && in_picture(is.vx, walk_look() ? is.vy : 0, is.vz, (walk_look() ? 9 : 5) * 65536.0f);
+    return (is.vz < g_reach + 0x40000 || all_around()) && in_picture(is.vx, walk_look() ? is.vy : 0, is.vz, (walk_look() ? 9 : 5) * 65536.0f);
 }
 
 s32 render_actor_near(Actor *actor) { return render_on() && exact_open ? may_be_seen(actor->x, actor->z) : n_actor_is_near_camera(actor); }
@@ -395,12 +403,12 @@ static s32 enough_seen(TexturedModel *model, VECTOR *at, Vec3 *scale, s32 *dista
         larger = (scale->x > scale->y ? scale->x > scale->z ? scale->x : scale->z : scale->y > scale->z ? scale->y : scale->z) / 4096.0f;
         larger = larger < 1 ? 1 : larger;
     }
-    if (z - radius > g_fog_far || !in_picture(at->vx, at->vy, z, radius * larger)) {        /* the dark goes by the depth: so does this */
+    if (z - radius > g_fog_far && !all_around() || !in_picture(at->vx, at->vy, z, radius * larger)) {        /* the dark goes by the depth: so does this */
         return 0;
     }
     at->vz += radius;
     *distance = vector_normalize(at, &way) - radius;
-    return *distance >= -g_screen_z - model->radius;
+    return all_around() || *distance >= -g_screen_z - model->radius;
 }
 
 static void job_fill(DrawJob *job, TexturedModel *model, Vec3 *scale, s16 picture, s32 page, s32 colors, u16 mode) {

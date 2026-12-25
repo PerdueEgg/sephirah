@@ -59,9 +59,11 @@ typedef struct {
     float front[2];
     short at[3];                                /* its place in the model, and which way is its (0 = none: it is flat) */
     unsigned short job;
+    unsigned all[4];                            /* the own colors of the face's four corners, and where on it this one is */
+    float side[2];
 } Corner;
 
-enum { TEXTURED = 1, RAW = 2, THROUGH = 4, SATURN = 32, COPY = 128, WORLD = 1024 };
+enum { TEXTURED = 1, RAW = 2, THROUGH = 4, SATURN = 32, COPY = 128, WORLD = 1024, FOUR = 2048, LIT = 4096 };    /* FOUR: the color goes by all four corners; LIT: the PlayStation's light, dot by dot */
 enum { SKY = 65535, SKY_FIGURE = 65534 };        /* for Corner.job */
 #define MOST 24000
 static Corner waiting[MOST];
@@ -69,6 +71,7 @@ static int count, darkens, solid, area[4];            /* what waits to be drawn,
 static PFNGLACTIVETEXTUREPROC found_active;
 static SDL_Window *window;
 static GLuint program, show_program, memory, target, target_frame, corners, corners_array, empty_array, shown_dots, shown_menu;
+static GLuint darkness;                         /* the light table (darkness_bring) */
 static GLint at_part, at_from, at_finer, at_far, home_from;
 static float across = 1;                       /* the new picture's dots across, for one of its dots down: more for a wide one */
 static int wide_now, wide_shown, world_here, world_finished;      /* the world is in this picture; the effects are too */
@@ -399,6 +402,7 @@ static void draw(int first, int count, int darkens, int solid, const int area[4]
     }
     gl_Enable(GL_BLEND);
     glUseProgram(program);
+    with(1, darkness);
     gl_BindTexture(GL_TEXTURE_2D, memory);
     glBindVertexArray(corners_array);
     glBlendEquation(GL_FUNC_ADD);
@@ -536,6 +540,25 @@ static void sky_draw(const Record *r, const Eye *eye, float figure_at) {
 
 static void records_forget(void) { records[0].there = records[1].there = 0; }
 
+/* How dark it is at a distance, for the shader: the game's own table, moved by the settings. */
+static void darkness_bring(void) {
+    static float now[256];
+    float table[256];
+    int i;
+    for (i = 0; i < 256; i++) {
+        table[i] = render_darkness(i * settings.fog / 25.0f);
+    }
+    if (!darkness) {
+        darkness = texture(0);
+    } else if (!memcmp(now, table, sizeof now)) {
+        return;
+    }
+    memcpy(now, table, sizeof now);
+    gl_BindTexture(GL_TEXTURE_2D, darkness);
+    gl_PixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    gl_TexImage2D(GL_TEXTURE_2D, 0, GL_R32F, 256, 1, 0, GL_RED, GL_FLOAT, table);
+}
+
 static void record_begin(void) {
     record_now = !record_now;
     records[record_now].count = records[record_now].step_count = records[record_now].there = 0;
@@ -562,6 +585,7 @@ static void record_end(void) {
     gl_TexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, 512, GL_RED_INTEGER, GL_UNSIGNED_SHORT, gpu_vram);
     moment_take(&r->moment, video_blanks() + 1);
     sky_take(r);
+    darkness_bring();
     r->there = 1;
 }
 
@@ -779,7 +803,7 @@ static int signed11(int v) { return (int)((unsigned)v << 21) >> 21; }
 int render_polygon(const unsigned *w) {
     static const int order[6] = {0, 1, 2, 1, 3, 2};
     unsigned op = *w >> 24, page = gpu_ds.mode, table = 0;
-    int n = op & 8 ? 4 : 3, each = 1 + (op >> 2 & 1) + (op >> 4 & 1), i, k, first = op & 16 ? 0 : 1, all = 1, lit = settings.saturn_light != 0, dots = 1;
+    int plain = 0, n = op & 8 ? 4 : 3, each = 1 + (op >> 2 & 1) + (op >> 4 & 1), i, k, first = op & 16 ? 0 : 1, all = 1, lit = settings.saturn_light != 0, dots = 1;
     Corner c[4];
     const Exact *exact[4], *color[4], *dot[4];
     Eye eye;
@@ -815,6 +839,11 @@ int render_polygon(const unsigned *w) {
             dots &= dot[i] != 0;
         }
     }
+    if (all && wide_now && !lit && !first && !(op & 4 && op & 1)) {
+        for (plain = 1, i = 0; i < n; i++) {
+            plain &= color[i] != 0;
+        }
+    }
     if (!all) {
         lit = 0;
     }
@@ -824,7 +853,7 @@ int render_polygon(const unsigned *w) {
     begin(op & 2, page >> 5 & 3, 18, all);
     world_here |= all && wide_now;
     world_faces += all;
-    c[0].how[0] = (op & 2 ? THROUGH : 0) | (page >> 5 & 3) << 3 | (op & 4 && op & 1 ? RAW : 0) | (lit ? SATURN : 0) | (all ? WORLD : 0);
+    c[0].how[0] = (op & 2 ? THROUGH : 0) | (page >> 5 & 3) << 3 | (op & 4 && op & 1 ? RAW : 0) | (lit ? SATURN : 0) | (all ? WORLD : 0) | (plain ? LIT : 0) | (n == 4 && (lit || plain) ? FOUR : 0);
     if (op & 4) {
         picture_of(c, page, table);
     }
@@ -841,20 +870,18 @@ int render_polygon(const unsigned *w) {
             c[i].job = exact[i]->is.corner.job;
             c[i].front[0] = exact_ways(&k, &eye)[c[i].job].kind == WAY_FACING ? 24 : 0;     /* a flat picture of something round: its feet are not to sink into the floor */
             c[i].front[1] = world_faces * 1e-6f;       /* what lies in one plane: the later one is seen, as on the console */
-            if (!lit && color[i] && (settings.fog != 100 || settings.reach) && wide_now) {        /* the PlayStation's light, worked out for the real distance */
-                float left = 1 - render_darkness(c[i].z);
-                for (k = 0; k < 3; k++) {
-                    float v = (color[i]->is.color.raw >> k * 8 & 255) * color[i]->is.color.light[k] / 4096.0f * left;
-                    c[i].color[k] = v < 0 ? 0 : v > 255 ? 255 : (int)(v + 0.5f);
-                }
-            }
         }
-        if (lit) {
+        if (lit || plain) {
             memcpy(c[i].raw, &color[i]->is.color.raw, 3);
             c[i].raw[3] = settings.dark_now ? 255 : 0;
             for (k = 0; k < 3; k++) {
                 c[i].light[k] = color[i]->is.color.light[k] / 4096.0f;
             }
+            for (k = 0; k < n; k++) {
+                c[i].all[k] = color[k]->is.color.raw;
+            }
+            c[i].side[0] = i & 1;
+            c[i].side[1] = i >> 1;
             c[i].light[3] = c[i].z;
         }
         if (op & 4) {
@@ -1150,7 +1177,7 @@ int render_start(SDL_Window *in) {
     static const struct { int count, kind, whole; size_t at; } parts[] = {
         {3, GL_FLOAT, 0, offsetof(Corner, x)}, {4, GL_UNSIGNED_BYTE, 0, offsetof(Corner, color)}, {2, GL_FLOAT, 0, offsetof(Corner, u)},
         {4, GL_UNSIGNED_SHORT, 1, offsetof(Corner, place)}, {4, GL_UNSIGNED_INT, 1, offsetof(Corner, how)}, {4, GL_UNSIGNED_BYTE, 0, offsetof(Corner, raw)},
-        {4, GL_FLOAT, 0, offsetof(Corner, light)}, {2, GL_FLOAT, 0, offsetof(Corner, front)},
+        {4, GL_FLOAT, 0, offsetof(Corner, light)}, {2, GL_FLOAT, 0, offsetof(Corner, front)}, {4, GL_UNSIGNED_INT, 1, offsetof(Corner, all)}, {2, GL_FLOAT, 0, offsetof(Corner, side)},
     };
     GLint most;
     int i;
@@ -1192,6 +1219,8 @@ int render_start(SDL_Window *in) {
     at_part = glGetUniformLocation(program, "part");
     at_finer = glGetUniformLocation(program, "finer");
     at_far = glGetUniformLocation(program, "far");
+    glUseProgram(program);
+    glUniform1i(glGetUniformLocation(program, "darkness"), 1);
     at_from = glGetUniformLocation(show_program, "from");
     gl_GetIntegerv(GL_MAX_TEXTURE_SIZE, &most);
     most_scale = most / 1024 > 9 ? 9 : most / 1024;
@@ -1206,7 +1235,7 @@ int render_start(SDL_Window *in) {
     glGenVertexArrays(1, &empty_array);
     glBindVertexArray(corners_array);
     glBindBuffer(GL_ARRAY_BUFFER, corners);
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < (int)(sizeof parts / sizeof *parts); i++) {
         glEnableVertexAttribArray(i);
         if (parts[i].whole) {
             glVertexAttribIPointer(i, parts[i].count, parts[i].kind, sizeof(Corner), (void *)parts[i].at);
@@ -1276,6 +1305,7 @@ void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, dou
     wide = fit_wide > fit_high * form ? (int)(fit_high * form + 0.5f) : fit_wide;
     high = (int)(wide / form + 0.5f);
     gl_Viewport((ww - wide) / 2, (wh - high) / 2, wide, high);
+    controls_picture((ww - wide) / 2, (wh - high) / 2, wide, high, film || !d.w ? 384 : d.w, d.h ? d.h : 240, on && wide_shown && !film ? across : 1);
     if (on && !d.rgb24 && !film) {
         if (d.enabled && d.w && d.h) {
             float edge = 0.5f / scale, side = edge / across;             /* (not into what lies beside it) */

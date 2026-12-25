@@ -2,6 +2,7 @@
  * port/sdk/walk.c directly. The speeds, the dead zone and the curve of the sticks are zeptar's (port/platform/sticks.c, MIT License). */
 #include <SDL3/SDL.h>
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "controls.h"
@@ -36,6 +37,51 @@ void controls_doing(int what, unsigned yes, unsigned back) {
 void controls_left(void) {
     stage_there = 0;
     memset(doing_at, 0, sizeof doing_at);
+}
+
+/* ---- the pointer in the game's menus ---- */
+
+static struct { float x, y, wide, high, dots_wide, dots_high, across; } picture;
+static float point_x, point_y;                  /* in the window */
+static int point_moved, point_over, point_click, point_asked, hidden = 1;      /* point_click: 1 + how often had been asked when it came */
+static unsigned asked_at, yes_from, point_yes = 0x20;
+
+void controls_picture(float x, float y, float wide, float high, float dots_wide, float dots_high, float across) {
+    picture.x = x, picture.y = y, picture.wide = wide, picture.high = high;
+    picture.dots_wide = dots_wide, picture.dots_high = dots_high, picture.across = across;
+}
+
+static int pointing(void) { return asked_at && video_blanks() + 1 - asked_at < 8 && !hidden && !captured; }
+
+int controls_pointer(int *x, int *y, unsigned yes) {
+    float at = picture.wide > 0 ? (point_x - picture.x) / picture.wide * picture.dots_wide : 0;
+    int moved = point_moved || point_click;     /* a click also chooses what lies under it */
+    asked_at = video_blanks() + 1;
+    point_yes = yes;
+    if (hidden || captured || picture.wide <= 0 || !settings.modern) {
+        return 0;
+    }
+    *x = (int)floorf(picture.dots_wide / 2 + (at - picture.dots_wide / 2) * picture.across);
+    *y = (int)floorf((point_y - picture.y) / picture.high * picture.dots_high);
+    point_moved = 0;
+    point_asked++;
+    point_over = 0;
+    return moved ? 3 : 1;
+}
+
+void controls_over(int is) { point_over = is; }
+
+static int left_down;
+int controls_mouse_held(void) { return left_down; }
+
+static int click_starts;
+static unsigned start_from;
+void controls_click_starts(int is) { click_starts = is; }
+
+int controls_clicked(void) {
+    int is = point_click != 0;
+    point_click = 0;
+    return is;
 }
 
 static int lately(int what) { return doing_at[what] && video_blanks() + 1 - doing_at[what] < 8; }
@@ -88,6 +134,14 @@ unsigned controls_pad(int *plain, unsigned char sticks[4]) {
     for (i = 0; i < BUTTONS; i++) {
         held |= does(FIRST_BUTTON + i) ? button_bits[i] : 0;
     }
+    if (point_click && !pointing()) {
+        point_click = 0;
+    } else if (point_click && point_asked > point_click) {      /* the menu has seen where it came */
+        yes_from = point_over ? now : yes_from;
+        point_click = 0;
+    }
+    held |= click_starts && start_from && now - start_from < 5 ? 0x800 : 0;
+    held |= yes_from && now - yes_from < 5 ? point_yes : 0;
     *plain = !pad;
     sticks[0] = sticks[1] = sticks[2] = sticks[3] = 0x80;
     if (pad && !(settings.modern && what == DOING_PLAY)) {
@@ -168,7 +222,20 @@ void controls_mouse(float *turn, float *look) {
 /* ---- the mouse ---- */
 
 void controls_event(const SDL_Event *e) {
-    if (e->type == SDL_EVENT_MOUSE_MOTION && captured && settings.modern) {
+    if ((e->type == SDL_EVENT_MOUSE_BUTTON_DOWN || e->type == SDL_EVENT_MOUSE_BUTTON_UP) && e->button.button == SDL_BUTTON_LEFT) {
+        left_down = e->type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+        start_from = left_down && click_starts ? video_blanks() : start_from;
+    } else if (e->type == SDL_EVENT_WINDOW_FOCUS_LOST) {
+        left_down = 0;
+    }
+    if (e->type == SDL_EVENT_MOUSE_MOTION && !captured) {
+        float by = SDL_GetWindowPixelDensity(window);
+        point_x = e->motion.x * by;
+        point_y = e->motion.y * by;
+        point_moved = 1;
+    } else if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN && e->button.button == SDL_BUTTON_LEFT && pointing()) {
+        point_click = 1 + point_asked;
+    } else if (e->type == SDL_EVENT_MOUSE_MOTION && captured && settings.modern) {
         float by = 0.15f * settings.mouse_speed / 100;
         if (doing() == DOING_PLAY) {
             mouse_turn += e->motion.xrel * by;
@@ -191,11 +258,32 @@ void controls_event(const SDL_Event *e) {
     }
 }
 
+/* --mouse "350 120 80 0, 360 120 80 1": from this picture on it is there, in the window; 1 = and clicks. For tests. */
+static void test_pointer(void) {
+    static const char *p;
+    static int on;
+    int at, x, y, click, used;
+    if (!options.mouse) {
+        return;
+    }
+    p = p ? p : options.mouse;
+    if (sscanf(p, "%d%*[ :]%d%*[ :]%d%*[ :]%d%n", &at, &x, &y, &click, &used) == 4 && (int)controls_ticks() >= at) {
+        point_moved |= point_x != x || point_y != y;
+        point_x = x;
+        point_y = y;
+        point_click = click && !click_starts ? 1 + point_asked : point_click;
+        start_from = click && click_starts ? video_blanks() : start_from;
+        on = 1;
+        p += used + (p[used] == ',');
+    }
+    hidden = !on;
+}
+
 /* Every picture: is the mouse the game's? While the player walks or looks into the bag; not in the pause, in the settings, or in another window. */
 void controls_tick(SDL_Window *in, int menu) {
     static float x_was, y_was;
     static unsigned moved_at;
-    static int hidden;
+    static int shown_as_hidden;
     float x, y;
     int want, hide;
     window = in;
@@ -203,23 +291,26 @@ void controls_tick(SDL_Window *in, int menu) {
         mouse_turn += controls_test() & 0x800000 ? 1.5f : 0;
         mouse_look += controls_test() & 0x1000000 ? 1 : 0;
     }
-    want = settings.modern && settings.mouse_speed && !menu && stage_there && (doing() != DOING_OTHER || (captured && video_blanks() + 1 - doing_at[DOING_PLAY] < 40))
+    want = settings.modern && settings.mouse_speed && !menu && stage_there && (doing() == DOING_PLAY || (captured && doing() == DOING_OTHER && video_blanks() + 1 - doing_at[DOING_PLAY] < 40))
            && (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) && !options.keys;
     if (want != captured) {
         captured = want;
         SDL_SetWindowRelativeMouseMode(window, want);
         mouse_turn = mouse_look = 0;
-        moved_at = video_blanks();
+        moved_at = video_blanks() - 100;        /* the pointer is not to be seen before it is moved */
+        SDL_GetMouseState(&x_was, &y_was);
     }
     SDL_GetMouseState(&x, &y);
-    if (x != x_was || y != y_was || menu) {
+    if (fabsf(x - x_was) + fabsf(y - y_was) > 1 || menu) {
         moved_at = video_blanks();
         x_was = x;
         y_was = y;
     }
     hide = !menu && video_blanks() - moved_at > 90;
-    if (hide != hidden) {
-        hidden = hide;
+    hidden = hide;
+    test_pointer();
+    if (hide != shown_as_hidden) {
+        shown_as_hidden = hide;
         (hide ? SDL_HideCursor : SDL_ShowCursor)();
     }
 }

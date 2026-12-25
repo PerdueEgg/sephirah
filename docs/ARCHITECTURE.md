@@ -79,11 +79,17 @@ than 64 units away): corners are handed on undivided, and the graphics card cuts
 together, as there are only 1,023. The field of view makes the view's rows smaller or larger, like the wide picture. The dark can be moved: for the PlayStation's
 light the color is worked out again from the exact distance (`render_darkness`). None of this happens with the PlayStation's own picture.
 
+**Light at any distance.** The game lights a face at its four corners, and cuts it up only when it is near, so a pool of light had streaks from afar. Now each face carries the
+colors of all four corners, and the graphics card blends between them and looks up the light table (`darkness`) at every dot of the screen (`own` and `dark_at` in
+`port/render/shaders.h`). For a flat rectangle that is what the game gets by cutting it up very finely.
+
 **Pictures in between.** The game draws 20 to 30 pictures a second. While it draws one, render.c writes the steps down instead (`Record`), with a copy of the video
 memory. `exact.c` gives every corner its place in its model and the way from the model to the camera (`Way`). `draw_again` draws the last record as often as the
 screen shows a picture (`show_often` in port/host/video.c), and `port/render/between.c` moves the camera and the things a part of the way from the picture before:
 the floor goes with the camera only, things are found again in the picture before by their model and place, pictures that face the camera only change their place.
-When the camera jumps, nothing is put in between. Faces beside the picture are kept (`exact_project`, `in_picture`), as they may come in before the next one.
+When the camera jumps, nothing is put in between. Faces beside the picture are kept (`exact_project`, `in_picture`), as they may come in before the next one. With mouse look that is everything around the player (`all_around`), as
+a quick hand turns right around in that time. The game puts a see-through face just before the nearest solid one that it overlaps, so what is behind the camera counts as far away
+(`BEHIND` in exact.c); else it would push such faces out of the drawing order.
 If the computer is too slow, pictures are left out and the game keeps its speed.
 
 **Depth.** With "Exact" the graphics card compares distances. Of two faces in one plane the later one is seen (`Corner.front`), as on the console; flat pictures of
@@ -157,6 +163,9 @@ keys and the sticks want. The game's side tells it whether one walks or is in a 
   that; it is moved so that it only turns. Whatever else moves the player (a scene, the lift, death) brings the eyes back to straight ahead.
 - **The mouse at once.** The game takes 20 to 30 pictures a second. What the mouse has moved since the last of them is added to the camera of each picture shown
   (`Lead` in `port/render/between.c`), so turning is as quick as the screen.
+- **The mouse in the menus** (`port/sdk/pointer.c`). The mouse belongs to the camera only while the player walks. A function of ours stands before each of the game's menus, looks what lies
+  under the pointer, and puts the choice there, or presses a direction where the game draws only the step from one line to the next. A click is then the game's button for "yes"
+  (`controls_pad`), and only counts over something that can be chosen. The places are those the game gives its texts. For tests, `--mouse` moves and clicks at given pictures.
 - **No trembling.** The console keeps angles in steps of 0.09 degrees and rounds the place of every part of the world anew in each picture. The renderer gets the camera
   without that (`Eye.fine`), and what is where it was in the picture before, as nearly as the rounding, stays exactly there (`hold_still`).
 - **Creatures** are flat pictures that face the camera. They stay upright when one looks up or down, however far one may look.
