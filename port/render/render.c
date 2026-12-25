@@ -468,9 +468,9 @@ static void sky_take(Record *r) {
     if (!r->sky) {
         return;
     }
-    for (i = 0; i < 512; i++) {
+    for (i = 0; i < 512; i++) {                 /* by their order: where they are on the picture and how far the game says it has scrolled do not belong to the same moment */
         const unsigned *quad = sky->tiles + i * 10;
-        int x = (signed11(quad[2] & 0xffff) + sky->scroll) & 511, y = i / 64 * 8, k;
+        int x = i % 64 * 8, y = i / 64 * 8, k;
         unsigned char eight[8][8][4];
         tile_dots(quad, eight[0][0], 32);
         for (k = 0; k < 64; k++) {
@@ -494,9 +494,9 @@ static void sky_take(Record *r) {
     }
 }
 
-static void sky_draw(const Record *r, const Eye *eye) {
+static void sky_draw(const Record *r, const Eye *eye, float figure_at) {
     int smooth = settings.smooth_pictures ? GL_LINEAR : GL_NEAREST;
-    float d, back[9], a = r->figure_at / 57.29578f;
+    float d, back[9], a = figure_at / 57.29578f;
     const float (*m)[3] = eye->m;
     int i, k;
     GLuint p;
@@ -687,7 +687,7 @@ static void draw_again(void) {
         const Step *s = &r->steps[i];
         if (s->kind == DRAW && s->solid && !sky_drawn) {
             sky_drawn = 1;
-            sky_draw(r, &seen);
+            sky_draw(r, &seen, was->there && was->figure && !(fabsf(was->figure_at - r->figure_at) > 5) ? was->figure_at + (r->figure_at - was->figure_at) * part : r->figure_at);
         }
         if (s->kind == DRAW && s->solid && settings.depth) {
             /* The world: all that is solid first, whatever the game's order, then what one can see through. */

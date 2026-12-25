@@ -11,7 +11,7 @@ float render_darkness(float z);                 /* 1 = nothing is left of the li
 int render_sky(int which);
 /* the town's sky and the tower in it, as they stand around the world. tiles, figure: the game's primitives, 64 x 8 and 10 x 16 pictures of 8 x 8 dots;
  * figure 0 = it is not to be seen; figure_at: in which direction it is, in degrees */
-typedef struct { int there, scroll; const unsigned *tiles, *figure; float figure_at; } Sky;
+typedef struct { int there; const unsigned *tiles, *figure; float figure_at; } Sky;
 const Sky *render_sky_there(void);
 void walk_mouse(float *turned, float *looked);  /* port/sdk/walk.c */
 float walk_steepest(void);

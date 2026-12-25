@@ -246,9 +246,8 @@ static void sky_find(void) {
     /* the game took the sky away behind one wall, through which one would have seen it where it is not (ground_sun_visible) */
     g_sky.there = sky->shown || behind;
     g_sky.tiles = (const unsigned *)sky->quads;
-    g_sky.scroll = sky->x;
     g_sky.figure = far->shown && far->quads && far->columns == 10 ? (const unsigned *)far->quads : 0;
-    g_sky.figure_at = fixed_atan(-0x700000 - g_player.x, 0x04000000 - g_player.z) * 360 / 4096.0f;
+    g_sky.figure_at = atan2f(-0x700000 - (float)g_player.x, 0x04000000 - (float)g_player.z) * 57.29578f;
 }
 
 /* The camera as exactly as it is known; the console keeps 12 bits, which makes the picture tremble as it turns. */
