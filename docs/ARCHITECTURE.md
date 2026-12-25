@@ -87,7 +87,8 @@ When the camera jumps, nothing is put in between. Faces beside the picture are k
 If the computer is too slow, pictures are left out and the game keeps its speed.
 
 **Depth.** With "Exact" the graphics card compares distances. Of two faces in one plane the later one is seen (`Corner.front`), as on the console; flat pictures of
-round things count as a little nearer, so their feet do not sink into the floor; what can be seen through does not hide what comes after it.
+round things count as a little nearer, so their feet do not sink into the floor; what can be seen through is
+drawn after everything solid, the farthest first (`draw_see_through`).
 
 **The effects.** The game's 384 x 240 are drawn into a scene of their own (`scene_open` in render.c) with several samples, 10 bits a color and the distance.
 When the first flat thing after the world comes, `world_effects` works the effects in, so gauges and texts stay clean; `scene_close` puts the picture where the

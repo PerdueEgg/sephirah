@@ -4,6 +4,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_opengl.h>
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 #include "../gpu/gpu_internal.h"
 #include "../host/host.h"
@@ -103,7 +104,7 @@ void render_wide(int is) {
     record_end();
     wide_now = is;
     world_here = world_finished = world_faces = 0;
-    if (is && on && settings.motion) {
+    if (is && on) {
         record_begin();
     }
 }
@@ -373,8 +374,8 @@ static void flush(void) {
     draw_waiting();
 }
 
-/* Draws what is in the buffer of corners, all in one way. */
-static void draw(int first, int count, int darkens, int solid, const int area[4], GLuint memory) {
+/* Draws what is in the buffer of corners, all in one way. parts: 1 = what is solid, 2 = what one can see through, 3 = both */
+static void draw(int first, int count, int darkens, int solid, const int area[4], GLuint memory, int parts) {
     int left = scene_is >= 0 && area[0] >= scene_is && area[2] < scene_is + 384 && area[3] < 240 ? scene_is : -1;
     float fog = settings.fog / 100.0f, reach = settings.reach && !settings.dark_now ? render_reach() : 1e6f;
     glBindFramebuffer(GL_FRAMEBUFFER, left < 0 ? target_frame : scene_frame);
@@ -401,9 +402,11 @@ static void draw(int first, int count, int darkens, int solid, const int area[4]
     gl_BlendFunc(GL_ONE, GL_SRC1_COLOR);
     glUniform3i(at_finer, settings.finer, left >= 0 && samples > 1, settings.smooth_pictures);
     glUniform4f(at_far, fog, 1 / reach, 5, 0);  /* the Saturn's light never ends: over the last fifth it does */
-    glUniform1i(at_part, darkens || solid == 1 ? 1 : 0);
-    gl_DrawArrays(GL_TRIANGLES, first, count);
-    if (darkens || solid == 1) {                /* what one can see through does not cover what comes after it */
+    if (parts & 1) {
+        glUniform1i(at_part, darkens || solid == 1 ? 1 : 0);
+        gl_DrawArrays(GL_TRIANGLES, first, count);
+    }
+    if (parts & 2 && (darkens || solid == 1)) {                /* what one can see through does not cover what comes after it */
         gl_DepthMask(0);
         if (darkens) {
             glBlendEquation(GL_FUNC_REVERSE_SUBTRACT);
@@ -423,7 +426,7 @@ static void bring_corners(const Corner *c, int n) {
 static void draw_waiting(void) {
     if (count) {
         bring_corners(waiting, count);
-        draw(0, count, darkens, solid, area, memory);
+        draw(0, count, darkens, solid, area, memory, 3);
         count = 0;
     }
 }
@@ -458,6 +461,68 @@ static void record_end(void) {
     r->there = 1;
 }
 
+/* What one can see through, the farthest first. The game goes by the nearest or the farthest corner of a face and by whole models, which is too rough where
+ * one lies behind another. */
+typedef struct { float away; int first, count, step, order; } Pane;
+
+static int compare_panes(const void *a, const void *b) {
+    const Pane *p = a, *q = b;
+    return p->away != q->away ? (p->away < q->away ? 1 : -1) : p->order - q->order;
+}
+
+static void draw_see_through(const Record *r, int from, int end, const Corner *moved) {
+    static Pane *panes;
+    static Corner *sorted;
+    static int pane_room, room;
+    int i, k, n = 0, all = 0, at;
+    for (i = from; i < end; i++) {
+        const Step *s = &r->steps[i];
+        for (k = s->first; (s->darkens || s->solid == 1) && k < s->first + s->count; n++) {
+            const Corner *c = &moved[k];
+            Pane *p;
+            int m = 0;
+            if (n == pane_room) {
+                pane_room = pane_room * 2 + 500;
+                panes = SDL_realloc(panes, pane_room * sizeof *panes);
+            }
+            p = &panes[n];
+            p->away = 0;
+            p->first = k;
+            p->step = i;
+            p->order = n;
+            while (k < s->first + s->count && m < 6 && moved[k].front[1] == c->front[1]) {     /* the corners of one face */
+                p->away += moved[k].z;
+                k++;
+                m++;
+            }
+            p->away = p->away / m - c->front[0];
+            p->count = m;
+            all += m;
+        }
+    }
+    if (!n) {
+        return;
+    }
+    if (room < all) {
+        room = all * 2;
+        sorted = SDL_realloc(sorted, room * sizeof *sorted);
+    }
+    qsort(panes, n, sizeof *panes, compare_panes);
+    for (i = at = 0; i < n; i++) {
+        memcpy(sorted + at, moved + panes[i].first, panes[i].count * sizeof *sorted);
+        panes[i].first = at;
+        at += panes[i].count;
+    }
+    bring_corners(sorted, all);
+    for (i = 0; i < n; i = k) {
+        const Step *s = &r->steps[panes[i].step];
+        for (k = i + 1; k < n && r->steps[panes[k].step].darkens == s->darkens && !memcmp(r->steps[panes[k].step].area, s->area, sizeof s->area); k++) {
+        }
+        draw(panes[i].first, (k < n ? panes[k].first : all) - panes[i].first, s->darkens, 1, s->area, r->memory, 2);
+    }
+    bring_corners(moved, r->count);
+}
+
 /* The last picture of the game again, as it is now between it and the one before. */
 static void draw_again(void) {
     static Corner *moved;
@@ -465,7 +530,7 @@ static void draw_again(void) {
     static int room, way_room;
     Record *r = &records[record_now], *was = &records[!record_now];
     double long_one = r->moment.at - was->moment.at;
-    float part = !was->there || long_one <= 0 || long_one > 8 ? 1 : (float)((clock_now - r->moment.at) / long_one), sky[2], by = squeeze();
+    float part = !settings.motion || !was->there || long_one <= 0 || long_one > 8 ? 1 : (float)((clock_now - r->moment.at) / long_one), sky[2], by = squeeze();
     int i, ofs = r->half;
     part = part < 0 ? 0 : part > 1 ? 1 : part;
     if (room < r->count) {
@@ -506,8 +571,19 @@ static void draw_again(void) {
     }
     for (i = 0; i < r->step_count; i++) {
         const Step *s = &r->steps[i];
-        if (s->kind == DRAW) {
-            draw(s->first, s->count, s->darkens, s->solid, s->area, r->memory);
+        if (s->kind == DRAW && s->solid && settings.depth) {
+            /* The world: all that is solid first, whatever the game's order, then what one can see through. */
+            int k, end = i;
+            while (end < r->step_count && r->steps[end].kind == DRAW && r->steps[end].solid) {
+                end++;
+            }
+            for (k = i; k < end; k++) {
+                draw(r->steps[k].first, r->steps[k].count, r->steps[k].darkens, r->steps[k].solid, r->steps[k].area, r->memory, 1);
+            }
+            draw_see_through(r, i, end, moved);
+            i = end - 1;
+        } else if (s->kind == DRAW) {
+            draw(s->first, s->count, s->darkens, s->solid, s->area, r->memory, 3);
         } else if (s->kind == EFFECTS) {
             world_here = 1;
             world_finished = 0;
@@ -1056,7 +1132,7 @@ void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, dou
     if (on) {
         flush();
         scene_close();
-        if (settings.motion && wide_shown && records[record_now].there) {
+        if (wide_shown && records[record_now].there) {
             draw_again();
             d.x = records[record_now].half;     /* it is seen at once: the console shows it only when the next one is drawn */
         }

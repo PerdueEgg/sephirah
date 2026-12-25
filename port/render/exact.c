@@ -1,4 +1,5 @@
 /* A second, exact account of what the geometry processor works out (exact.h). */
+#include <math.h>
 #include <string.h>
 #include "../gte/gte.h"
 #include "exact.h"
@@ -83,6 +84,23 @@ static short beside(float at, float middle, float z) {
     return s < -1000 ? -1000 : s > 1000 ? 1000 : s;
 }
 
+/* The game leaves out a face that is beside the picture; but it may come in before the next one. One corner is moved to the edge then, and no other: the game
+ * puts see-through faces in order by where they lie over each other. It works out the fourth corner first. (Which models are looked at at all is decided
+ * before, in port/sdk/render.c.) */
+static short fourth[2];
+static void into_picture(int way, int most) {
+    int i, low = fourth[way], high = low;
+    for (i = 0; i < 3; i++) {
+        low = stgte.sxy[i][way] < low ? stgte.sxy[i][way] : low;
+        high = stgte.sxy[i][way] > high ? stgte.sxy[i][way] : high;
+    }
+    if (high < 0) {
+        stgte.sxy[0][way] = 0;
+    } else if (low > most) {
+        stgte.sxy[0][way] = most;
+    }
+}
+
 static void project(int n) {
     const short *v = stgte.v[n];
     float at[3], z;
@@ -118,10 +136,13 @@ void exact_project(int three) {
             if (z > KNEE) {                     /* the game's order of drawing knows 1,023 depths: the far ones get closer together */
                 stgte.sz[i + 1] = KNEE + 35500 * (z - KNEE) / (z - KNEE + 80000);
             }
-            /* The game leaves out what is beside the picture; but it may come in before the next one. Which models are looked at at all is decided before
-             * (port/sdk/render.c). */
-            stgte.sxy[i][0] = stgte.sxy[i][0] < 1 ? 1 : stgte.sxy[i][0] > 382 ? 382 : stgte.sxy[i][0];
-            stgte.sxy[i][1] = stgte.sxy[i][1] < 1 ? 1 : stgte.sxy[i][1] > 238 ? 238 : stgte.sxy[i][1];
+        }
+        if (three) {
+            into_picture(0, 384);
+            into_picture(1, 240);
+        } else {
+            fourth[0] = stgte.sxy[2][0];
+            fourth[1] = stgte.sxy[2][1];
         }
         stgte.flag = 0;
     }
@@ -131,7 +152,7 @@ void exact_project(int three) {
 void exact_nclip(void) {
     stgte_command(STGTE_NCLIP);
     if (exact_open) {
-        float a[3][3], d;
+        double a[3][3], d, least;
         int i;
         for (i = 0; i < 3; i++) {
             a[i][0] = points[i].x;
@@ -139,6 +160,11 @@ void exact_nclip(void) {
             a[i][2] = points[i].z;
         }
         d = a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0]) + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]);
+        /* Many faces are triangles with one corner twice: 0, which the game keeps. That must not become a little less than 0: smaller than a dot counts as 0. */
+        least = a[0][2] > 200 && a[1][2] > 200 && a[2][2] > 200 ? a[0][2] * a[1][2] * a[2][2]
+              : 1e-6 * ((fabs(a[0][0]) + fabs(a[0][1])) * (fabs(a[1][0]) + fabs(a[1][1])) * fabs(a[2][2]) + (fabs(a[1][0]) + fabs(a[1][1])) * (fabs(a[2][0]) + fabs(a[2][1])) * fabs(a[0][2])
+                        + (fabs(a[2][0]) + fabs(a[2][1])) * (fabs(a[0][0]) + fabs(a[0][1])) * fabs(a[1][2]));
+        d = fabs(d) < least ? 0 : d;
         stgte.mac[0] = d > 0 ? 1 : d < 0 ? -1 : 0;
     }
 }
