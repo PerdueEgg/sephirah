@@ -208,6 +208,9 @@ static u16 language_text_draw(u8 *text, s16 x, s16 y, s32 color, u16 flags) {
         }
         japanese = japanese_wide(text, &empty);
     }
+    if (t && x > 0 && (text == TEXT(0x404) || text == TEXT(0x502)) && x * 8 + text_wide(says(t)) > 22 * 8) {
+        return x;                               /* "as the host" behind a long name: there is an arrow already, and what is past the box would stay */
+    }
     g_text_color = color & 0xf000;
     g_text_color >>= 10;
     g_text_number = 0;
@@ -248,31 +251,44 @@ static u16 language_text_draw(u8 *text, s16 x, s16 y, s32 color, u16 flags) {
 /* "Fire/Ice Parasite": 0 = one of them has no English name */
 static char *two_names(char *to, char *end, u8 *a, u8 *b) {
     const Translation *first = text_find(a), *second = text_find(b);
-    const char *p;
+    const char *p, *last;
+    s32 n;
     if (!first || !second) {
         return 0;
     }
-    for (p = first->text; *p && *p != ' ' && to < end; p++) {
+    p = first->text;
+    last = second->text;
+    if (*p == '\xee') {                         /* the picture of their kind: once, in front */
+        for (n = 0; n < 7 && to < end; n++) {
+            *to++ = *p++;
+        }
+    }
+    last += *last == '\xee' ? 7 : 0;
+    for (; *p && *p != ' ' && to < end; p++) {
         *to++ = *p;
     }
-    return put(put(to, end, "/"), end, second->text);
+    return put(put(to, end, "/"), end, last);
 }
 
+s32 language_list;                              /* 1 = the list of things is being drawn (also for port/sdk/progress.c) */
 static u16 language_item_name_draw(Item *item, u16 x, u16 y, s32 look) {
+    s32 in_list = language_list;
     if ((item->flags & 0x8000) && (item->id & 0xff00) == 0xd00 && item->id != 0xd17 && parasite_is_mixed(item)) {
         s32 both = item_two_ids(item);
         if (two_names(message, message + sizeof message - 1, item_text(both & 0xffff), item_text((u32)both >> 16))) {
             return language_text_draw((u8 *)message, x, y, look, 0);
         }
     }
-    return n_game_item_name_draw(item, x, y, look);
+    language_list = 0;                          /* how many bones there are stands right behind the name, wherever that ends */
+    x = n_game_item_name_draw(item, x, y, look);
+    language_list = in_list;
+    return x;
 }
 
 /* The patch has moved the numbers of swords and coats, for its longer names, and clears a line more below. */
 extern void n_game_item_list_draw(u16 place, s32 how, Item *bag, Item *with);
 extern void n_game_label_draw(u16 *label, u16 x, u16 y, u16 width, u16 look);
 extern void n_game_screen_clear(s32 x, s32 y, u16 x_end, u16 y_end);
-s32 language_list;                              /* 1 = the list of things is being drawn (also for port/sdk/progress.c) */
 static void language_item_list_draw(u16 place, s32 how, Item *bag, Item *with) {
     language_list = text_is_english();
     n_game_item_list_draw(place, how, bag, with);

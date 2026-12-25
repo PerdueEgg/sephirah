@@ -34,11 +34,12 @@ static const Row gameplay[] = {
     {"Saturn Animations", "Restores Saturn animations missing on PS1, such as the swaying Hungones and spinning fans on floor 16.", &settings.lost_moves, SWITCH, 0, 1, 1, on_off},
     {"Saturn Ambience", "Restores Saturn room ambience on floors 10 to 16 and the Tower enemy's rumble.", &settings.lost_sounds, SWITCH, 0, 1, 1, on_off},
     {"Seamless Music", "Keeps music playing between floors, as on Saturn. When off, music restarts on every floor.", &settings.lost_music, SWITCH, 0, 1, 1, on_off},
+    {"Cut Items", "Adds five unused items from the Saturn version to the items you can find: wings, a torturer, two bones and a parasite.", &settings.cut_items, SWITCH, 0, 1, 1, on_off},
 };
 static const Row language[] = {
     {"Language", "Language of all text.", &settings.english, SWITCH, 0, 1, 1, languages},
     {"Translation", "Fan Translation requires the fan translation disc. Official uses the names and dialogue of the PS2 version and requires its disc.", &settings.dialogue, NAMED, 1, 2, 1, talks},
-    {"Item Icons", "Shows the fan translation's item type icons after item names. Requires the fan translation disc.", &settings.item_icons, SWITCH, 0, 1, 1, on_off},
+    {"Item Icons", "Shows the fan translation's item type icons before item names. Requires the fan translation disc.", &settings.item_icons, SWITCH, 0, 1, 1, on_off},
     {"Movie Subtitles", "Shows English subtitles in movies. Requires a disc with the fan patch, PS1 or Saturn.", &settings.film_words, SWITCH, 0, 1, 1, on_off},
 };
 static const Row display[] = {

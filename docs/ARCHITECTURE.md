@@ -192,6 +192,11 @@ time, into memory of our own from `0x80c00000` on (`port/host/guests.c`): every 
 guest's entry then takes the place of one of the floor's own in its list of creatures. Rooms ask for people by their place in that list, so people keep theirs. Pictures of creatures and people go to
 `0x80e80000`, 128 KB for each kind, and the sound banks of the floor are exchanged too.
 
+**Cut items** (`port/sdk/cut.c`). Five items are complete in the Saturn's program, but every chance to find them is 0, and this version has no numbers for them. They stand behind the last item of their
+kinds (0x40e, 0xa19, 0xc18, 0xc19, 0xd18), so nothing else moves, also not in saved games. `item_info` answers for them with tables of our own; the functions that would look them up in a table by number
+(`bone_strike`, `torturer_strike` and so on) are asked first. Which items are known is one bit each: theirs are the unused rest of the last byte, and `items_known_count` leaves them out, because the
+gallery and some conversations count to 242.
+
 **The dungeon in the town** (`port/sdk/below.c`). This version made three lessons out of it, and after the fourth ending a hundred floors. On the Saturn it is one small dungeon in `TRAIN.BIN`, whose twelve
 rooms are those of the lessons, so the second lesson's file (`TRN01`) is loaded and gets the Saturn's numbers: how many rooms and creatures, what lies in the rooms. `stage_start` is told that the fourth ending
 has been seen, because its hundred floors are made the way the Saturn makes these; with that mark `game_program` would also show the screen between floors every time, so `progress_choose` puts it away while the

@@ -1181,3 +1181,14 @@ ebf32029 The Creator takes in the world's data|through Consciousness Orbs, proce
 7921b5d8 The lowest floor is the 7th now.|But who knows what will happen?
 ceab811b Even if it was the Archangel's doing|that the world slowly began to distort,|why a distortion as huge as the Blaze?
 1d90643e I heard the Littles' thoughts.|Is that suffering? I don't really|understand. Is that what we lack?
+# Five items that were cut (port/sdk/cut.c). Their Japanese texts are still in ITEM.MSB
+09127784 Spirit Wings
+49cce4a9=160 Wings that raise all MAX values by 2: HP, VT, ATK and DEF.
+6ca28ee7 Chaos Torturer
+17b2704a=160 Shuffles everyone else on the floor into other rooms.
+95bbbe75 Stairs Bone
+c18de7b9=160 Bite it and it takes you close to the stairs of this floor.
+5d922f4b Treasure Bone
+e2361611=160 Bite it and it takes you to another room in an instant, often one with an item.
+b0faad06 Probe Parasite
+0d9dacf7=160 Attach it to a box to learn what is inside and whether it is trapped.

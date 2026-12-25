@@ -371,12 +371,13 @@ const Translation *dialogue_find(unsigned number, const Translation *own) {
         return own;
     }
     t = find(p, own);
-    if (t && text_icons() && fan_at(p, &i, &at) && i != FONT && fan[i][at] >= 0x77 && fan[i][at] < 0x97) {    /* the name of a thing: the patch's picture behind it */
+    picture = !strncmp(p->what, " k:", 3) ? strtoul(p->what + 3, 0, 16) : fan_at(p, &i, &at) && i != FONT ? fan[i][at] : 0;
+    if (t && text_icons() && picture >= 0x77 && picture < 0x97) {      /* the name of a thing: the patch's picture in front of it */
         if (!p->made[0].text) {
             int long_ = strlen(t->text);
             char *say = malloc(long_ + 8);
-            picture = long_ > 4 && !strcmp(t->text + long_ - 4, " Box") ? 0x87 : fan[i][at];
-            sprintf(say, "%s \xee%c%c\xee%c%c", t->text, 0x80 | picture >> 6, 0x80 | picture & 63, 0x80 | picture + 1 >> 6, 0x80 | picture + 1 & 63);
+            picture = long_ > 4 && !strcmp(t->text + long_ - 4, " Box") ? 0x87 : picture;
+            sprintf(say, "\xee%c%c\xee%c%c %s", 0x80 | picture >> 6, 0x80 | picture & 63, 0x80 | picture + 1 >> 6, 0x80 | picture + 1 & 63, t->text);
             p->made[0] = *t;
             p->made[0].text = say;
         }

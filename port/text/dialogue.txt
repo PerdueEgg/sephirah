@@ -2,6 +2,7 @@
 #
 # Each line: a number made from the Japanese text (port/text/find.c); then, for the fans' translation (patch 1.0.2), the file - a = ETC/ALLMSG.MSB, 0 to 2 = MSG/MSG0.MSB to
 # MSG2.MSB, i = ETC/ITEM.MSB, f = ETC/FONT.BIN, b = ETC/BP.MSB, c = ETC/CUD.MSB; s to v = ZMSG0.MSB to ZMSG3.MSB of the patched Saturn disc (1.0.1) - and the place in it; then, for the PlayStation 2 remake, which files of DATA/TALK_EN it is, counted from 0. 12.30.40 = 40 letters from the 30th on.
+# k = no text, only the patch's picture for the kind of thing.
 #
 0016f935 0:7c1e 1135
 00365593 2:50e
@@ -69,6 +70,7 @@
 0865395b 0:1032 562
 08d8bbc2 a:230 1127
 08e801b3 2:2ca
+09127784 k:83
 093d9337 2:1b92 443
 0944a36f 2:478
 09df725e f:7f5a
@@ -742,6 +744,7 @@
 5d2b5d02 0:4172 507
 5d46b391 f:640e
 5d6a8977 0:65cc 172.140.64
+5d922f4b k:8f
 5d96aea7 i:1894
 5db90978 1:41ec 1092.1.19
 5dd1e2f4 i:2a54
@@ -864,6 +867,7 @@
 6bfbd631 1:287a
 6c12e7d7 b:230
 6c1a6188 i:178e
+6ca28ee7 k:93
 6cb5b32b 0:3c26 932
 6cd9cf56 f:9536
 6d27af51 i:362e
@@ -1246,6 +1250,7 @@
 94f4d8dc 2:2f4
 956743fd 1:24f2
 95909112 2:568
+95bbbe75 k:8f
 9629c325 f:94a6
 962c754e 0:3f96 490
 9651b3ea 2:5fd2 116.103.72
@@ -1488,6 +1493,7 @@ b0a1d5ec 2:1ed4 441
 b0a5fb5f 2:333c 410.26.8
 b0ae5ee3 0:6810 197.102.62
 b0be3575 0:8fc 536
+b0faad06 k:91
 b134f715 0:18a0 789
 b14656b7 1:43f4
 b1480e9e f:737c

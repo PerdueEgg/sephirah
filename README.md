@@ -69,6 +69,16 @@ Some features of the Saturn original are missing from the PS1 version. F1, **Gam
 - *Saturn Ambience*: room ambience on floors 10 to 16 and the Tower enemy's rumble
 - *Seamless Music*: music keeps playing between floors
 
+*Cut Items* (off by default) adds five items that were cut. They are finished in the Saturn version, but no version ever lets you find one:
+
+- *Spirit Wings*: HP, VT, ATK, DEF and critical rate +2, or +4 together with the sword and the coat of three elements
+- *Chaos Torturer*: moves everyone else on the floor to other rooms
+- *Stairs Bone*: takes you to the way down, even if you have not found it yet
+- *Treasure Bone*: takes you to a room with an item
+- *Probe Parasite*: attach it to a box to learn what is inside and whether it is trapped
+
+They are about as common as other items of their kind, and stay usable if you turn the option off. They do not count toward the item collection.
+
 ## Rulesets
 
 With a disc image of the Saturn version (Japan, T-33901G), every new game asks for a ruleset. The save keeps it.
@@ -103,7 +113,7 @@ The translation of the menus, items and messages is this project's own, with the
   notes on the game's story and words; the patch is by Plissken. The names of things follow it too, and the films get its subtitles.
 - *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about four of five of the lines; where the remake says something else, the fan translation fills the gap.
 
-The disc with the English patch also works as the game's disc, so you do not need the Japanese one beside it. The menus, items and messages follow its wording then; with *Official* they have this project's own. Its small pictures for the kinds of items can be shown behind their names (F1, Language, Item Icons). Sephirah looks for the other discs in its own folder, the folder above and the folders beside it, and beside the game's disc;
+The disc with the English patch also works as the game's disc, so you do not need the Japanese one beside it. The menus, items and messages follow its wording then; with *Official* they have this project's own. Its small pictures for the kinds of items can be shown in front of their names (F1, Language, Item Icons). Sephirah looks for the other discs in its own folder, the folder above and the folders beside it, and beside the game's disc;
 if it does not find them, set them under F1, System. Without either, the conversations stay in Japanese.
 
 ## More
