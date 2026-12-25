@@ -205,22 +205,6 @@ static LONG CALLBACK crashed(EXCEPTION_POINTERS *e) {
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
-/* --region 105: the game's own number of the region and floor is set just before it chooses the first floor. */
-extern void *n_floor_choose(void);              /* src/main/floors.c */
-static void *choose_region(void) {
-    if (options.region >= 0) {
-        *(unsigned short *)0x800bf698 = options.region;
-    }
-    return n_floor_choose();
-}
-
-static void test_region(void) {
-    static PortFunction list[2];
-    list[0].at = 0x80029f68;
-    list[0].function = choose_region;
-    patch_program(list);
-}
-
 const char *host_folder(void) { return folder; }
 
 /* The disc is asked for once and remembered in sephirah.ini beside the program. */
@@ -388,6 +372,8 @@ int main(int argc, char **argv) {
             options.sound = argv[++i];
         } else if (!strcmp(argv[i], "--watch") && i + 1 < (unsigned)argc) {
             options.watch = strtoul(argv[++i], 0, 16);
+        } else if (!strcmp(argv[i], "--warp") && i + 1 < (unsigned)argc) {
+            options.warp = argv[++i];
         } else if (!strcmp(argv[i], "--items") && i + 1 < (unsigned)argc) {
             options.items = argv[++i];
             options.items_from = 750;
@@ -421,9 +407,6 @@ int main(int argc, char **argv) {
         static unsigned char font[72 * 1024];
         disc_read(sector, size / 2048 < 36 ? (size + 2047) / 2048 : 36, font);
         text_game_font(font, signs);
-    }
-    if (options.region >= 0) {
-        test_region();
     }
     if (!video_start()) {
         host_end("The window cannot be opened.");

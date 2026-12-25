@@ -128,6 +128,9 @@ game does not notice. `port/host/settings.c` keeps them in `sephirah.ini`.
 - **Reading at address 0.** The console has its memory there as well, and the game does read through empty pointers. The one
   instruction is carried out at `0x80000000` instead.
 
+And two that cost a crash until the warps found them: the four words that the console leaves at address 0 (`port/host/memory.c`; the first must not be 0, the shafts of the story read it), and a
+small array in the last floor that the game writes past the end of (`tools/build.py`, `source`).
+
 ## Checking names
 
 Running the code tests something that comparing bytes cannot: whether a function of Sony's has the right name. Three did not,
@@ -149,3 +152,17 @@ keys and the sticks want. The game's side tells it whether one walks or is in a 
 - **The sky** of the town is a flat picture behind everything, moved sideways as one turns, and the tower is another. The renderer takes both from the video memory
   as the game has them and draws the sky as a band around the world, with clouds overhead made from the same picture, and the tower as a figure far away in it.
 - With the PlayStation's controls, or looking up and down turned off, the game's own walking and its flat sky are used.
+
+## Restored from the Saturn, and warps
+
+`docs/saturn.md` in the decompilation says what got lost. `port/sdk/restored.c` brings it back without a change to the game's code: a list in `port/host/patch.c` puts a function of
+ours before the game's, by name, whenever a floor's file is loaded, and `before_NAME` is the game's own one of that floor. The lost movements are angles converted by the wrong amount,
+so that every step is a whole turn; the game's function still adds that, and ours adds the right one. The sounds are entries of a table that are 0 on the PlayStation.
+
+The music between floors is in `port/sdk/cd.c`: when the screen between two floors stops the disc, the piece moves into a player of its own. If the next floor asks for the same piece,
+it is handed back where it is; if not, it fades out in three quarters of a second and the new one begins.
+
+`port/sdk/warp.c` leaves the floor by the game's own way and answers for `floor_choose` with another one. Floors are made by chance, so where a certain room is wanted the floor is made
+again until it has it. After a warp `save_store` writes the state from before it, until a save is read again.
+
+`--warp "900 2 0,1500 0 14"` does the same for tests: when, where to (`port/host/warp.h`), which floor.

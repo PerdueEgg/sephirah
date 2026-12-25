@@ -27,6 +27,7 @@ This is an early stage. The program starts, reads the disc, and runs the game's 
 | Controls | mouse and keyboard, or two sticks, with looking up and down; or the PlayStation's own |
 | Sky of the town | stands around the world, with the tower in its place in it, so that one can look up at them |
 | Effects | anti-aliasing, anisotropic filtering, ambient occlusion, vignette, film grain, chromatic aberration, deeper shadows, brightness, television |
+| Lost details | movements, sounds and music that only the Saturn version had (below) |
 | Smooth motion | as many pictures a second as the screen shows; the game itself keeps its speed |
 | Depth | dot by dot, so nothing far shows in front of something near; the console's order of drawing stays selectable |
 
@@ -59,6 +60,16 @@ F11 or Alt+Enter changes between window and full screen.
 
 **F1** (or both sticks pressed in) opens the settings, and the game waits meanwhile: language, films, picture, light, window, sound, keys and buttons.
 They are kept in `sephirah.ini` beside the program. **Start** (Enter) ends any film; that can be turned off.
+
+## What the PlayStation version had lost
+
+The game appeared for the Saturn first, and some things got lost on the way. F1, **Saturn** has a switch for each, all on at first:
+
+- *Lost movements*: the Hungones sways on its rope and swings at you, the ventilators of floor 16 spin, the Absolute God's feathers turn as they fall
+- *Lost sounds*: the ambience of some rooms on floors 10 to 16, and the rumbling of the Tower
+- *Music between floors*: it goes on while the next floor is loaded, or fades into the next piece
+
+F1, **Warp** takes you to each of them, or to any floor. It is for looking around: after a warp nothing is saved until you are back at the title, so your game stays as it was before.
 
 ## English
 

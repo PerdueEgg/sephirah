@@ -5,11 +5,13 @@
 #include "../text/text.h"
 #include "host.h"
 #include "settings.h"
+#include "controls.h"
+#include "warp.h"
 
 /* Everything is laid out on 480 x 270 dots, and drawn as large as the window allows. */
 #define WIDE 480
 #define HIGH 270
-enum { SECTIONS = 7, CONTROLS = 6, ROWS = 20, LEFT = 118, TOP = 44, STEP = 17, FIT = 10 };
+enum { SECTIONS = 9, CONTROLS = 6, ROWS = 20, LEFT = 118, TOP = 44, STEP = 17, FIT = 10 };
 
 typedef struct {
     const char *name, *help;
@@ -17,7 +19,7 @@ typedef struct {
     int low, high, step;
     const char *const *names;
 } Row;
-enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS };
+enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER };
 
 static const char *const on_off[] = {"Off", "On"}, *const pictures[] = {"Sharp dots", "Smooth", "Soft-edged dots"}, *const depths[] = {"PlayStation", "Exact"}, *const televisions[] = {"Off", "Subtle", "Strong"}, *const looks[] = {"PlayStation's own", "New"}, *const lights[] = {"PlayStation", "Saturn"},
     *const shapes[] = {"As the window", "16:10", "16:9", "21:9", "32:9", "4:3 TV"}, *const sizes[] = {"As the window", "1 x", "2 x", "3 x", "4 x", "5 x", "6 x", "7 x", "8 x", "9 x"}, *const languages[] = {"Japanese", "English"}, *const ways[] = {"PlayStation", "Modern"}, *const rounds[] = {"Normal", "Inverted"}, *const talks[] = {"Japanese", "Fan translation", "Official (remake)"}, *const films[] = {"Japanese", "English subtitles"};
@@ -77,9 +79,30 @@ static const Row handling[] = {
     {"Stick up and down", "Inverted: the stick pulled toward you looks up.", &settings.stick_invert, SWITCH, 0, 1, 1, rounds},
     {"Dead zone", "How far a stick moves before it counts, in percent. More, if you walk or turn without touching it.", &settings.dead_zone, PERCENT, 0, 60, 1},
 };
+static const Row restored[] = {
+    {"Lost movements", "The Hungones sways on its rope, Death's blade, the Absolute God's feathers and the ventilators and machines of floor 16 move, as in the Saturn version.", &settings.lost_moves, SWITCH, 0, 1, 1, on_off},
+    {"Lost sounds", "The sounds of some rooms (water, machines) and the rumbling of the Tower, which are silent in the PlayStation version.", &settings.lost_sounds, SWITCH, 0, 1, 1, on_off},
+    {"Music between floors", "On: the music goes on while the next floor is loaded, and fades out if that floor has another one. Off: it stops, as on the PlayStation.", &settings.lost_music, SWITCH, 0, 1, 1, on_off},
+};
+static int warp_to = 1;
+#define NO_SAVE " After a warp nothing is saved until you are back at the title."
+static const Row warps[] = {
+    {"Go to floor", "Left and right choose the floor of the tower, 0 is the town. Enter goes there." NO_SAVE, &warp_to, WARP_NUMBER, 0, WARP_FLOORS - 1, 1},
+    {"To the way down", "Next to the light that leads to the next floor: to hear the music go on." , 0, WARP, WARP_LIGHT},
+    {"Hungones", "The hanged man, before you. It wakes when you walk under it; then step back and look." NO_SAVE, 0, WARP, WARP_HUNGONES},
+    {"Ventilators", "Floor 16. They stand still in the PlayStation version. Look up a little." NO_SAVE, 0, WARP, WARP_SQUARES},
+    {"Death", "In the same room as you. The blade is thrown when its scythe has hit you." NO_SAVE, 0, WARP, WARP_DEATH},
+    {"Tower", "It looks like a wall before you and wakes when you come near. Step back then: it shakes and rumbles." NO_SAVE, 0, WARP, WARP_TOWER},
+    {"Absolute God", "The bottom, with an Angelic Rifle in the bag. Equip it, walk on until the god is bright, and shoot: the feathers." NO_SAVE, 0, WARP, WARP_GOD},
+    {"Room sounds, floor 10", "In a room that has got its sound back. Switch Lost sounds off and on to compare." NO_SAVE, 0, WARP, WARP_ROOM_1},
+    {"Room sounds, floor 11", "In a room that has got its sound back. Switch Lost sounds off and on to compare." NO_SAVE, 0, WARP, WARP_ROOM_2},
+    {"Room sounds, floor 13", "In a room that has got its sound back. Switch Lost sounds off and on to compare." NO_SAVE, 0, WARP, WARP_ROOM_3},
+    {"Room sounds, floor 15", "In a room that has got its sound back. Switch Lost sounds off and on to compare." NO_SAVE, 0, WARP, WARP_ROOM_4},
+    {"Nothing hurts me", "No creature can take your health away. Off again when the program is closed.", &settings.unhurt, SWITCH, 0, 1, 1, on_off},
+};
 static Row controls[ACTIONS + 1];
 static const struct { const char *name; const Row *rows; int count; } sections[SECTIONS] = {
-    {"Game", play, 8}, {"Display", display, 10}, {"View", view, 5}, {"Effects", effects, 7}, {"Sound", sound, 3}, {"Controls", handling, 7}, {"Keys", controls, ACTIONS + 1},
+    {"Game", play, 8}, {"Display", display, 10}, {"View", view, 5}, {"Effects", effects, 7}, {"Sound", sound, 3}, {"Controls", handling, 7}, {"Keys", controls, ACTIONS + 1}, {"Saturn", restored, 3}, {"Warp", warps, 12},
 };
 
 static int open, section, row, first, in_rows, waiting, sure, mouse_x, mouse_y;     /* waiting: for a key or button for this row; sure: asks once more */
@@ -113,7 +136,7 @@ static void change(const Row *r, int by, int round) {
         if (r->kind == OTHER_KEYS) {
             settings_default_controls();
         }
-    } else if (r->kind == PERCENT) {
+    } else if (r->kind == PERCENT || r->kind == WARP_NUMBER) {
         *r->at += by * r->step;
         *r->at = *r->at < r->low ? r->low : *r->at > r->high ? r->high : *r->at;
     } else if (r->kind == DOUBLED) {
@@ -138,6 +161,11 @@ static void choose(void) {
         waiting = 1;
     } else if (r->kind == AGAIN_KEYS) {
         settings_default_controls();
+    } else if (r->kind == WARP || r->kind == WARP_NUMBER) {
+        if (controls_stage()) {
+            warp_ask(r->kind == WARP ? r->low : WARP_FLOOR, warp_to);
+            menu_toggle();
+        }
     } else if (r->kind == ENGLISH_DISC) {
         host_choose_other(r->low);
     } else if (r->kind == QUIT || r->kind == OTHER_DISC) {
@@ -476,6 +504,9 @@ void menu_draw(SDL_Renderer *to) {
             box(to, 330, y + 7, (*r->at - r->low) * 100 / (r->high - r->low), 3, LIT);
             snprintf(say, sizeof say, "%d", *r->at);
             text(to, 440, y, say, color);
+        } else if (r->kind == WARP || r->kind == WARP_NUMBER) {
+            snprintf(say, sizeof say, r->kind == WARP ? "Go" : *r->at ? "< %d >" : "< Town >", *r->at);
+            text(to, 330, y, controls_stage() ? say : "Only during the game", controls_stage() ? color : DIM);
         } else if (r->kind == KEY) {
             if (is && waiting) {
                 text(to, 230, y, "Press a key or a button ...", LIT);

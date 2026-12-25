@@ -19,6 +19,9 @@ static unsigned not_yet, was;                                   /* held when som
 static unsigned escape_is, start_is;
 static int what_before;
 
+static unsigned auto_button;
+void controls_auto(unsigned button) { auto_button = button; }
+int controls_stage(void) { return stage_there; }
 int controls_captured(void) { return captured; }
 
 /* ---- what the game is doing ---- */
@@ -126,6 +129,7 @@ unsigned controls_pad(int *plain, unsigned char sticks[4]) {
     was = held;
     not_yet &= held;
     held &= ~not_yet;
+    held |= auto_button && now / 6 & 1 ? auto_button : 0;
     return ~(held | test) & 0xffff;
 }
 

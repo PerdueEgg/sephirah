@@ -9,7 +9,7 @@
 #include "settings.h"
 
 Settings settings = {.new_picture = 1, .window = 720, .samples = 4, .finer = 4, .view = 53, .reach = 1, .fog = 100, .bright = 100, .motion = 1, .depth = 1, .volume = 100, .music = 100, .effects = 100, .english = 1, .skip_films = 1, .dialogue = 1, .film_words = 1,
-    .modern = 1, .look = 1, .mouse_speed = 100, .stick_speed = 100, .dead_zone = 15};
+    .lost_moves = 1, .lost_sounds = 1, .lost_music = 1, .modern = 1, .look = 1, .mouse_speed = 100, .stick_speed = 100, .dead_zone = 15};
 const char *const action_marks[ACTIONS] = {"ahead", "back", "step_left", "step_right", "look_up", "look_down", "look_level",
     "up", "down", "left", "right", "circle", "cross", "square", "triangle", "L1", "R1", "L2", "R2", "start", "select"};
 const char *const action_names[ACTIONS] = {"Walk ahead", "Walk back", "Step left", "Step right", "Look up", "Look down", "Look straight",
@@ -25,7 +25,7 @@ static const struct { const char *name; int *at, low, high; } numbers[] = {
     {"volume", &settings.volume, 0, 100}, {"music", &settings.music, 0, 100}, {"effects", &settings.effects, 0, 100},
     {"english", &settings.english, 0, 1}, {"skip_films", &settings.skip_films, 0, 1},
     {"dialogue", &settings.dialogue, 0, 2}, {"film_words", &settings.film_words, 0, 1},
-    {"modern", &settings.modern, 0, 1}, {"look", &settings.look, 0, 1}, {"mouse_speed", &settings.mouse_speed, 0, 500}, {"mouse_invert", &settings.mouse_invert, 0, 1},
+    {"lost_moves", &settings.lost_moves, 0, 1}, {"lost_sounds", &settings.lost_sounds, 0, 1}, {"lost_music", &settings.lost_music, 0, 1}, {"modern", &settings.modern, 0, 1}, {"look", &settings.look, 0, 1}, {"mouse_speed", &settings.mouse_speed, 0, 500}, {"mouse_invert", &settings.mouse_invert, 0, 1},
     {"stick_speed", &settings.stick_speed, 20, 300}, {"stick_invert", &settings.stick_invert, 0, 1}, {"dead_zone", &settings.dead_zone, 0, 60},
 };
 

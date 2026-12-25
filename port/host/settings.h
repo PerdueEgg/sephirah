@@ -23,6 +23,8 @@ typedef struct {
     int modern, look;                           /* 1 = mouse, two sticks, walking in any direction; 1 = one can look up and down */
     int mouse_speed, mouse_invert, stick_speed, stick_invert, dead_zone;        /* percent */
     int binds[ACTIONS][SLOTS];                  /* SDL's numbers; -1 = none */
+    int lost_moves, lost_sounds, lost_music;    /* what the PlayStation version had lost (port/sdk/restored.c, warp.c) */
+    int unhurt;                                 /* not kept: nothing hurts the player */
     int dark_now;                               /* not chosen: the player is in darkness (for the Saturn's light) */
 } Settings;
 extern Settings settings;

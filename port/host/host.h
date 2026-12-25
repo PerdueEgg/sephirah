@@ -15,6 +15,7 @@ int memory_start(void);                         /* the console's memory at the c
 
 /* patch.c */
 void patch_program(const PortFunction *list);   /* our functions over the originals of a program that was just loaded */
+void *patch_at(const char *name);
 int patch_missing(void);                        /* how many functions were called that do not exist yet */
 
 /* disc.c */
@@ -60,6 +61,7 @@ typedef struct {
     unsigned items_from;
     int frames, fast;                  /* fast: do not wait */
     unsigned watch;
+    const char *warp;                           /* test: "900 2 0,1500 0 14": when, where to (warp.h), which floor */
     int region;                                 /* a new game begins there, without films; -1 = as it should */
 } Options;
 extern Options options;

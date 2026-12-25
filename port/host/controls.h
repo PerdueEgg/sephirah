@@ -4,6 +4,8 @@
 
 /* What the game is doing, by which some keys mean something else. */
 enum { DOING_OTHER, DOING_PLAY, DOING_MENU };                   /* menu = the bag, the map, a question: the world is there, but the player does not walk */
+void controls_auto(unsigned button);              /* presses this one again and again; 0 = no more */
+int controls_stage(void);                       /* the player is on a floor */
 void controls_doing(int what, unsigned yes, unsigned back);     /* from the game's side, every frame of it; the game's own buttons for "yes" and "back" */
 void controls_left(void);                       /* another program is loaded: no floor is there any more */
 

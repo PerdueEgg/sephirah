@@ -6,6 +6,13 @@
  * second, or 150, along with the TV's pictures. Their sound lies between other sectors: a piece of music shares its file with others, each has every fourth. */
 
 #define BLANKS 59.826
+extern s32 g_cd_start, g_cd_end;
+/* The music that goes on while the next floor is loaded, as on the Saturn (port/sdk/warp.c): it has a drive of its own until the game asks for music again. If that is
+ * the same piece, the game takes it over where it is; if not, it fades out first. */
+static struct { s32 on, fades; u32 sector, start, end; u8 file, channel, mode; double behind; XaDecoder voice; } kept;
+static s32 g_keep;
+#define FADE 45
+void music_keep(s32 on) { g_keep = on; }
 extern void film_sector(u8 *sector);
 
 static u32 g_sector;            /* where the drive stands */
@@ -33,7 +40,16 @@ s32 CdInit(void) { return 1; }
 s32 CdLastCom(void) { return g_last_command; }
 s32 disc_turning(void) { return g_turning; }
 
+void music_let_go(void) {
+    if (kept.on && !kept.fades && !g_turning) {
+        kept.fades = FADE;
+    }
+}
+
 static void turn(s32 how) {
+    if (how == 2) {
+        kept.on = 0;
+    }
     if (g_turning && !how) {
         audio_cd_stop();
     }
@@ -76,9 +92,48 @@ s32 CdControl(u8 command, u8 *param, u8 *result) {
         if (param) {
             g_sector = CdPosToInt((CdlLOC *)param);
         }
+        if (kept.on && !kept.fades && g_mode & 0x40 && kept.start == g_sector && kept.file == g_file && kept.channel == g_channel) {
+            g_sector = kept.sector;
+            g_voice = kept.voice;
+            g_behind = kept.behind;
+            g_turning = 1;
+            kept.on = 0;
+            if (options.warp) {
+                host_log("%d: music taken over at %d", video_blanks(), g_sector);
+            }
+            break;
+        }
+        if (kept.on) {                          /* another one: when this one is over (disc_turns) */
+            kept.fades = kept.fades ? kept.fades : FADE;
+            g_behind = 0;
+            xa_reset(&g_voice);
+            g_turning = 1;
+            if (options.warp) {
+                host_log("%d: other music, from %d", video_blanks(), g_sector);
+            }
+            break;
+        }
         turn(1);
         break;
     case 8:                                     /* stop */
+        if (g_keep && g_turning == 1 && g_mode & 0x40) {
+            kept.on = 1;
+            kept.fades = 0;
+            kept.sector = g_sector;
+            kept.start = g_cd_start;
+            kept.end = g_cd_end;
+            kept.file = g_file;
+            kept.channel = g_channel;
+            kept.mode = g_mode;
+            kept.behind = g_behind;
+            kept.voice = g_voice;
+            g_turning = 0;
+            if (options.warp) {
+                host_log("%d: music kept at %d of %d to %d", video_blanks(), g_sector, kept.start, kept.end);
+            }
+            break;
+        }
+        /* fall through */
     case CdlPause:
         turn(0);
         break;
@@ -127,7 +182,24 @@ s32 CdRead2(s32 mode) {
 void disc_turns(void) {
     static u8 sector[2336];
     static s16 sound[18 * 224 * 2];
-    s32 rate, channels, count;
+    s32 rate, channels, count, i;
+    if (kept.on) {
+        for (kept.behind += (kept.mode & 0x80 ? 150 : 75) / BLANKS; kept.behind >= 1; kept.behind--) {
+            disc_read_raw(kept.sector++, sector);
+            kept.sector = kept.sector > kept.end ? kept.start : kept.sector;
+            if (sector[2] & 4 && (!(kept.mode & 8) || (sector[0] == kept.file && sector[1] == kept.channel))) {
+                count = xa_decode_sector(&kept.voice, sector + 8, sector[3], sound, &rate, &channels);
+                for (i = 0; kept.fades && i < count * channels; i++) {
+                    sound[i] = sound[i] * kept.fades / FADE;
+                }
+                audio_cd(sound, count, rate, channels);
+            }
+        }
+        if (kept.fades && --kept.fades == 0) {
+            kept.on = 0;
+        }
+        return;
+    }
     if (!g_turning) {
         return;
     }

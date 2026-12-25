@@ -46,6 +46,8 @@ def source(path):
     s = open(path, encoding='utf-8').read()
     s = re.sub(r'^asm (\w[^\n{]*\)) \{\n.*?^\}\n', r'\1;\n', s, flags=re.S | re.M)
     s = re.sub(r'\*\(\(u8 \*\)to\)\+\+ = \*\(\(u8 \*\)from\)\+\+;', '*(*(u8 **)&to)++ = *(*(u8 **)&from)++;', s)
+    if path.endswith('bf22.c'):                                 # rev_snow_master writes made[5]: on the console that is a free place of the stack, here the way back
+        s = s.replace('BigEffect *made[2];', 'BigEffect *made[8];')
     return '#line 1 "%s"\n' % path.replace('\\', '/') + s
 
 def console(image, n, at):
