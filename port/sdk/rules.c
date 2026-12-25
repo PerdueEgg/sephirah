@@ -96,7 +96,10 @@ static void items(void) {
                 info->chances[k] = saturn_16(chances + 2 * k);
             }
             if (kind == 3 && info->values && values) {
-                info->values[4] = saturn_16(values + 8);        /* the only other difference: one coat's defence */
+                info->values[4] = saturn_16(values + 8);        /* how often a coat sticks: one other number */
+            }
+            if (kind == 1 && info->values && values) {
+                info->values[6] = saturn_16(values + 12);       /* the same for swords: nine other numbers */
             }
         }
     }
