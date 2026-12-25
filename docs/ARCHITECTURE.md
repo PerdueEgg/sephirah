@@ -79,6 +79,16 @@ than 64 units away): corners are handed on undivided, and the graphics card cuts
 together, as there are only 1,023. The field of view makes the view's rows smaller or larger, like the wide picture. The dark can be moved: for the PlayStation's
 light the color is worked out again from the exact distance (`render_darkness`). None of this happens with the PlayStation's own picture.
 
+**Pictures in between.** The game draws 20 to 30 pictures a second. While it draws one, render.c writes the steps down instead (`Record`), with a copy of the video
+memory. `exact.c` gives every corner its place in its model and the way from the model to the camera (`Way`). `draw_again` draws the last record as often as the
+screen shows a picture (`show_often` in port/host/video.c), and `port/render/between.c` moves the camera and the things a part of the way from the picture before:
+the floor goes with the camera only, things are found again in the picture before by their model and place, pictures that face the camera only change their place.
+When the camera jumps, nothing is put in between. Faces beside the picture are kept (`exact_project`, `in_picture`), as they may come in before the next one.
+If the computer is too slow, pictures are left out and the game keeps its speed.
+
+**Depth.** With "Exact" the graphics card compares distances. Of two faces in one plane the later one is seen (`Corner.front`), as on the console; flat pictures of
+round things count as a little nearer, so their feet do not sink into the floor; what can be seen through does not hide what comes after it.
+
 **The effects.** The game's 384 x 240 are drawn into a scene of their own (`scene_open` in render.c) with several samples, 10 bits a color and the distance.
 When the first flat thing after the world comes, `world_effects` works the effects in, so gauges and texts stay clean; `scene_close` puts the picture where the
 console has it. The television is put on when the picture goes into the window. Several of the shaders are written after Zeptar's (shaders.h says which).

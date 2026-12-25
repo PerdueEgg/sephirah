@@ -8,6 +8,7 @@
 #include "../gpu/gpu_internal.h"
 #include "../host/host.h"
 #include "../host/settings.h"
+#include "between.h"
 #include "exact.h"
 #include "render.h"
 #include "shaders.h"
@@ -52,12 +53,16 @@ typedef struct {
     unsigned how[4];
     unsigned char raw[4];
     float light[4];
+    float front[2];
+    short at[3];                                /* its place in the model, and which way is its (0 = none: it is flat) */
+    unsigned short job;
 } Corner;
 
 enum { TEXTURED = 1, RAW = 2, THROUGH = 4, SATURN = 32, COPY = 128, WORLD = 1024 };
+enum { SKY = 65535, SKY_FIGURE = 65534 };        /* for Corner.job */
 #define MOST 24000
 static Corner waiting[MOST];
-static int count, darkens, area[4];            /* what waits to be drawn, all in one way: does it take away light? where may it draw? */
+static int count, darkens, solid, area[4];            /* what waits to be drawn, all in one way: does it take away light? where may it draw? */
 static PFNGLACTIVETEXTUREPROC found_active;
 static SDL_Window *window;
 static GLuint program, show_program, memory, target, target_frame, corners, corners_array, empty_array, shown_dots, shown_menu;
@@ -72,7 +77,8 @@ int render_on(void) { return on; }
 
 #define OWN 1.6f                                /* 384 x 240 */
 
-static void flush(void), scene_close(void);
+static void flush(void), scene_close(void), record_begin(void), record_end(void), records_forget(void);
+static int recording, world_faces;
 static float shape(void) {                      /* across / down */
     static const float shapes[] = {0, OWN, 16 / 9.0f, 21 / 9.0f, 32 / 9.0f, 4 / 3.0f};
     int w, h;
@@ -90,19 +96,32 @@ int render_squeeze(void) { return (int)(squeeze() * 4096 + 0.5f); }
 void render_wide(int is) {
     if (on) {
         flush();
-        scene_close();
+        if (!recording) {
+            scene_close();
+        }
     }
+    record_end();
     wide_now = is;
-    world_here = world_finished = 0;
+    world_here = world_finished = world_faces = 0;
+    if (is && on && settings.motion) {
+        record_begin();
+    }
 }
-void render_shown(void) { wide_shown = wide_now; }
+void render_shown(void) {
+    wide_shown = wide_now;
+    if (!wide_now) {
+        records_forget();
+    }
+}
 
+static int flat_group;
 /* Something flat in a wide picture: x0 and x1 are where it is across. Returns how often it has to be drawn, 512 dots apart (the sky goes round). */
 static int put_flat(const void *words, float *x, int count, int textured, float *apart) {
     float by = squeeze(), left = area[0] < 384 ? 0 : 384, least = 9999, most = -9999, middle;
     int i, group, at;
     *apart = 0;
-    if (!wide_now || by > 0.9999f) {
+    flat_group = 0;
+    if (!wide_now) {
         return 1;
     }
     for (i = 0; i < count; i++) {
@@ -114,6 +133,7 @@ static int put_flat(const void *words, float *x, int count, int textured, float 
     }
     at = (int)(least - left);
     group = render_group(words, &at);
+    flat_group = group == GROUP_SKY ? SKY : group == GROUP_FAR ? SKY_FIGURE : 0;
     if (group == GROUP_NOT || group <= GROUP_SHADE && (at + most - least <= 0 || at >= 384)) {
         return 0;                               /* what was not in the console's picture is not to be seen beside it */
     }
@@ -189,7 +209,7 @@ static void scissor(int x, int y, int w, int h, int left) {
  * picture is needed, it goes to where the console has it. */
 
 static GLuint scene_frame, scene_buffers[2], copy_frame, copy_color, copy_depth, shade_frame, shade, corners_program, world_program, home_program, television_program;
-static int scene_is = -1, scene_wide, samples, most_samples, pictures;       /* scene_is: 0 or 384 = the place that is being drawn; -1 = none */
+static int scene_is = -1, scene_wide, samples, most_samples;       /* scene_is: 0 or 384 = the place that is being drawn; -1 = none */
 static void put(GLuint t, float x0, float y0, float x1, float y1);
 static void flush(void);
 
@@ -217,11 +237,39 @@ static void with(int unit, GLuint t) {
     found_active(GL_TEXTURE0);
 }
 
+/* A picture of the game is written down when it is drawn, so that it can be drawn again (between.c). */
+typedef struct { int kind, first, count, darkens, solid, area[4]; unsigned color; } Step;
+enum { DRAW, EFFECTS, FILL };
+typedef struct { Corner *corners; Step *steps; int count, room, step_count, step_room, half, there; Moment moment; GLuint memory; } Record;
+static Record records[2];
+static int record_now, paired;      /* records[record_now]: the last one, or the one that is being written */
+static double clock_now;                        /* in the console's pictures */
+
+static Step *step(int kind) {
+    Record *r = &records[record_now];
+    Step *s;
+    if (r->step_count == r->step_room) {
+        r->step_room = r->step_room * 2 + 100;
+        r->steps = SDL_realloc(r->steps, r->step_room * sizeof *r->steps);
+    }
+    s = &r->steps[r->step_count++];
+    memset(s, 0, sizeof *s);
+    s->kind = kind;
+    return s;
+}
+
 static void draw_waiting(void);
 
 /* The effects, over what has been drawn of the world. */
 static void world_effects(void) {
     int corners_dark = settings.corners;
+    if (recording) {
+        if (world_here && !world_finished) {
+            world_finished = 1;
+            step(EFFECTS);
+        }
+        return;
+    }
     if (scene_is < 0 || !world_here || world_finished) {
         return;
     }
@@ -244,7 +292,7 @@ static void world_effects(void) {
     with(2, shade);
     glUniform4f(glGetUniformLocation(world_program, "looks"), corners_dark / 100.0f, settings.edges / 100.0f, settings.grain / 100.0f, settings.deeper / 100.0f);
     glUniform4f(glGetUniformLocation(world_program, "more"), settings.colors_apart / 100.0f, scale, settings.bright / 100.0f, 0);
-    glUniform1i(glGetUniformLocation(world_program, "seed"), ++pictures);
+    glUniform1i(glGetUniformLocation(world_program, "seed"), (int)(clock_now * 0.4));
     gl_BindTexture(GL_TEXTURE_2D, copy_color);
     gl_DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
@@ -299,6 +347,23 @@ static void flush(void) {
     if (!count) {
         return;
     }
+    if (recording) {
+        Record *r = &records[record_now];
+        Step *s = step(DRAW);
+        if (r->count + count > r->room) {
+            r->room = (r->count + count) * 2;
+            r->corners = SDL_realloc(r->corners, r->room * sizeof *r->corners);
+        }
+        memcpy(r->corners + r->count, waiting, count * sizeof *waiting);
+        s->first = r->count;
+        s->count = count;
+        s->darkens = darkens;
+        s->solid = solid;
+        memcpy(s->area, area, sizeof area);
+        r->count += count;
+        count = 0;
+        return;
+    }
     if (area[2] == 1023) {                      /* only loaded pictures: render_loaded has seen to the scene */
     } else if (area[0] <= area[2] && area[2] < left + 384 && area[1] >= 0 && area[3] < 240) {
         scene_open(left);
@@ -308,20 +373,19 @@ static void flush(void) {
     draw_waiting();
 }
 
-static void draw_waiting(void) {
+/* Draws what is in the buffer of corners, all in one way. */
+static void draw(int first, int count, int darkens, int solid, const int area[4], GLuint memory) {
     int left = scene_is >= 0 && area[0] >= scene_is && area[2] < scene_is + 384 && area[3] < 240 ? scene_is : -1;
-    if (!count) {
-        return;
-    }
+    float fog = settings.fog / 100.0f, reach = settings.reach && !settings.dark_now ? render_reach() : 1e6f;
     glBindFramebuffer(GL_FRAMEBUFFER, left < 0 ? target_frame : scene_frame);
     gl_Viewport(left < 0 ? 0 : -left / 384 * scene_wide, 0, target_wide, 512 * scale);
     gl_Enable(GL_SCISSOR_TEST);
     scissor(area[0], area[1], area[2] - area[0] + 1, area[3] - area[1] + 1, left < 0 ? 0 : left);
-    if (left < 0) {
+    if (left < 0 || !solid) {
         gl_Disable(GL_DEPTH_TEST);
     } else {
-        gl_Enable(GL_DEPTH_TEST);               /* the order of drawing decides, as on the console: the distance is only written down */
-        gl_DepthFunc(GL_ALWAYS);
+        gl_Enable(GL_DEPTH_TEST);               /* with the console's order the distance is only written down */
+        gl_DepthFunc(settings.depth ? GL_GEQUAL : GL_ALWAYS);
         gl_DepthMask(1);
     }
     if (left >= 0 && samples > 1) {
@@ -333,24 +397,130 @@ static void draw_waiting(void) {
     glUseProgram(program);
     gl_BindTexture(GL_TEXTURE_2D, memory);
     glBindVertexArray(corners_array);
-    glBindBuffer(GL_ARRAY_BUFFER, corners);
-    glBufferData(GL_ARRAY_BUFFER, count * sizeof *waiting, waiting, GL_STREAM_DRAW);
     glBlendEquation(GL_FUNC_ADD);
     gl_BlendFunc(GL_ONE, GL_SRC1_COLOR);
-    glUniform1i(at_part, darkens ? 1 : 0);
     glUniform3i(at_finer, settings.finer, left >= 0 && samples > 1, settings.smooth_pictures);
-    {
-        float fog = settings.fog / 100.0f, reach = settings.reach && !settings.dark_now ? render_reach() : 1e6f;
-        glUniform4f(at_far, fog, 1 / reach, 5, 0);      /* the Saturn's light never ends: over the last fifth it does */
-    }
-    gl_DrawArrays(GL_TRIANGLES, 0, count);
-    if (darkens) {
-        glBlendEquation(GL_FUNC_REVERSE_SUBTRACT);
-        gl_BlendFunc(GL_ONE, GL_ONE);
+    glUniform4f(at_far, fog, 1 / reach, 5, 0);  /* the Saturn's light never ends: over the last fifth it does */
+    glUniform1i(at_part, darkens || solid == 1 ? 1 : 0);
+    gl_DrawArrays(GL_TRIANGLES, first, count);
+    if (darkens || solid == 1) {                /* what one can see through does not cover what comes after it */
+        gl_DepthMask(0);
+        if (darkens) {
+            glBlendEquation(GL_FUNC_REVERSE_SUBTRACT);
+            gl_BlendFunc(GL_ONE, GL_ONE);
+        }
         glUniform1i(at_part, 2);
-        gl_DrawArrays(GL_TRIANGLES, 0, count);
+        gl_DrawArrays(GL_TRIANGLES, first, count);
+        gl_DepthMask(1);
     }
-    count = 0;
+}
+
+static void bring_corners(const Corner *c, int n) {
+    glBindBuffer(GL_ARRAY_BUFFER, corners);
+    glBufferData(GL_ARRAY_BUFFER, n * sizeof *c, c, GL_STREAM_DRAW);
+}
+
+static void draw_waiting(void) {
+    if (count) {
+        bring_corners(waiting, count);
+        draw(0, count, darkens, solid, area, memory);
+        count = 0;
+    }
+}
+
+static void records_forget(void) { records[0].there = records[1].there = 0; }
+
+static void record_begin(void) {
+    record_now = !record_now;
+    records[record_now].count = records[record_now].step_count = records[record_now].there = 0;
+    recording = 1;
+}
+
+static void record_end(void) {
+    Record *r = &records[record_now];
+    if (!recording) {
+        return;
+    }
+    recording = 0;
+    paired = 0;
+    if (!r->step_count) {
+        return;
+    }
+    r->half = gpu_ds.area_x1 < 384 ? 0 : 384;
+    if (!r->memory) {
+        r->memory = texture(0);
+        gl_TexImage2D(GL_TEXTURE_2D, 0, GL_R16UI, 1024, 512, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT, 0);
+    }
+    gl_BindTexture(GL_TEXTURE_2D, r->memory);   /* the game loads the next pictures before this one has been seen */
+    gl_PixelStorei(GL_UNPACK_ALIGNMENT, 2);
+    gl_TexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, 512, GL_RED_INTEGER, GL_UNSIGNED_SHORT, gpu_vram);
+    moment_take(&r->moment, video_blanks() + 1);
+    r->there = 1;
+}
+
+/* The last picture of the game again, as it is now between it and the one before. */
+static void draw_again(void) {
+    static Corner *moved;
+    static Way *ways;
+    static int room, way_room;
+    Record *r = &records[record_now], *was = &records[!record_now];
+    double long_one = r->moment.at - was->moment.at;
+    float part = !was->there || long_one <= 0 || long_one > 8 ? 1 : (float)((clock_now - r->moment.at) / long_one), sky[2], by = squeeze();
+    int i, ofs = r->half;
+    part = part < 0 ? 0 : part > 1 ? 1 : part;
+    if (room < r->count) {
+        room = r->room;
+        moved = SDL_realloc(moved, room * sizeof *moved);
+    }
+    if (way_room < r->moment.count) {
+        way_room = r->moment.count + 1000;
+        ways = SDL_realloc(ways, way_room * sizeof *ways);
+    }
+    if (part < 1 && !paired) {
+        moment_pair(&was->moment, &r->moment);
+        paired = 1;
+    }
+    memcpy(moved, r->corners, r->count * sizeof *moved);
+    if (part < 1) {
+        moment_between(&was->moment, &r->moment, part, ways, sky);
+        for (i = 0; i < r->count; i++) {
+            Corner *c = &moved[i];
+            if (c->job >= SKY_FIGURE) {
+                c->x += sky[c->job == SKY_FIGURE] * by;
+            } else if (c->job && c->job < r->moment.count) {
+                const Way *w = &ways[c->job];
+                float x = w->m[0][0] * c->at[0] + w->m[0][1] * c->at[1] + w->m[0][2] * c->at[2] + w->t[0];
+                float y = w->m[1][0] * c->at[0] + w->m[1][1] * c->at[1] + w->m[1][2] * c->at[2] + w->t[1];
+                float z = w->m[2][0] * c->at[0] + w->m[2][1] * c->at[1] + w->m[2][2] * c->at[2] + w->t[2];
+                c->z = z / 64;
+                c->x = (w->x + ofs) * c->z + x * w->h / 64;
+                c->y = w->y * c->z + y * w->h / 64;
+            }
+        }
+    }
+    world_here = world_finished = 0;
+    scene_is = -1;
+    scene_open(r->half);
+    if (r->count) {
+        bring_corners(moved, r->count);
+    }
+    for (i = 0; i < r->step_count; i++) {
+        const Step *s = &r->steps[i];
+        if (s->kind == DRAW) {
+            draw(s->first, s->count, s->darkens, s->solid, s->area, r->memory);
+        } else if (s->kind == EFFECTS) {
+            world_here = 1;
+            world_finished = 0;
+            world_effects();
+        } else {
+            glBindFramebuffer(GL_FRAMEBUFFER, scene_frame);
+            gl_Disable(GL_SCISSOR_TEST);
+            gl_ClearColor((s->color & 255) / 255.0f, (s->color >> 8 & 255) / 255.0f, (s->color >> 16 & 255) / 255.0f, 1);
+            gl_Clear(GL_COLOR_BUFFER_BIT);
+        }
+    }
+    world_here = 0;
+    scene_close();
 }
 
 /* Video memory for the graphics chip: one area is brought up to date. */
@@ -368,12 +538,13 @@ static void bring(int x, int y, int w, int h) {
 }
 
 /* The way of drawing for what comes next. Taking light away cannot be in one go with the rest, as one thing may lie over another. */
-static void begin(int through, int kind, int corners_needed) {
-    int dark = through && kind == 2;
-    if (count && (count + corners_needed > MOST || dark != darkens || (dark && darkens) || memcmp(area, &gpu_ds.area_x1, sizeof area))) {
+static void begin(int through, int kind, int corners_needed, int in_world) {
+    int dark = through && kind == 2, is = in_world ? through ? 1 : 2 : 0;
+    if (count && (count + corners_needed > MOST || dark != darkens || is != solid || (dark && darkens) || memcmp(area, &gpu_ds.area_x1, sizeof area))) {
         flush();
     }
     darkens = dark;
+    solid = is;
     memcpy(area, &gpu_ds.area_x1, sizeof area);
 }
 
@@ -411,15 +582,16 @@ static void picture_of(Corner *c, unsigned page, unsigned table) {
 
 static int signed11(int v) { return (int)((unsigned)v << 21) >> 21; }
 
-void render_polygon(const unsigned *w) {
+int render_polygon(const unsigned *w) {
     static const int order[6] = {0, 1, 2, 1, 3, 2};
     unsigned op = *w >> 24, page = gpu_ds.mode, table = 0;
     int n = op & 8 ? 4 : 3, each = 1 + (op >> 2 & 1) + (op >> 4 & 1), i, k, first = op & 16 ? 0 : 1, all = 1, lit = settings.saturn_light != 0, dots = 1;
     Corner c[4];
     const Exact *exact[4], *color[4], *dot[4];
+    Eye eye;
     unsigned char least[2] = {255, 255}, most[2] = {0, 0};
     if (!on) {
-        return;
+        return 0;
     }
     memset(c, 0, sizeof c);
     for (i = 0; i < n; i++) {
@@ -455,8 +627,9 @@ void render_polygon(const unsigned *w) {
     if (!all) {
         world_done();
     }
-    begin(op & 2, page >> 5 & 3, 18);
+    begin(op & 2, page >> 5 & 3, 18, all);
     world_here |= all && wide_now;
+    world_faces += all;
     c[0].how[0] = (op & 2 ? THROUGH : 0) | (page >> 5 & 3) << 3 | (op & 4 && op & 1 ? RAW : 0) | (lit ? SATURN : 0) | (all ? WORLD : 0);
     if (op & 4) {
         picture_of(c, page, table);
@@ -470,6 +643,10 @@ void render_polygon(const unsigned *w) {
             c[i].z = exact[i]->is.point.z / 64;
             c[i].x = exact[i]->is.point.x / 64 + gpu_ds.ofs_x * c[i].z;
             c[i].y = exact[i]->is.point.y / 64 + gpu_ds.ofs_y * c[i].z;
+            memcpy(c[i].at, exact[i]->is.corner.at, sizeof c[i].at);
+            c[i].job = exact[i]->is.corner.job;
+            c[i].front[0] = exact_ways(&k, &eye)[c[i].job].kind == WAY_FACING ? 24 : 0;     /* a flat picture of something round: its feet are not to sink into the floor */
+            c[i].front[1] = world_faces * 1e-6f;       /* what lies in one plane: the later one is seen, as on the console */
             if (!lit && color[i] && (settings.fog != 100 || settings.reach) && wide_now) {        /* the PlayStation's light, worked out for the real distance */
                 float left = 1 - render_darkness(c[i].z);
                 for (k = 0; k < 3; k++) {
@@ -516,11 +693,13 @@ void render_polygon(const unsigned *w) {
             float move = times > 1 ? (k - 1) * apart : 0;
             for (i = 0; i < (n == 4 ? 6 : 3); i++) {
                 waiting[count] = c[order[i]];
+                waiting[count].job = flat_group;
                 waiting[count++].x = x[order[i]] + move;
             }
         }
     }
     note_drawn();
+    return all && wide_now;
 }
 
 static void four(const Corner *c, float x0, float y0, float x1, float y1, float u1, float v1) {
@@ -548,7 +727,7 @@ void render_rectangle(const unsigned *words, int w, int h) {
     c.y = signed11(signed11(words[1] >> 16) + gpu_ds.ofs_y);
     c.z = 1;
     world_done();
-    begin(op & 2, gpu_ds.mode >> 5 & 3, 6);
+    begin(op & 2, gpu_ds.mode >> 5 & 3, 6, 0);
     c.how[0] = (op & 2 ? THROUGH : 0) | (gpu_ds.mode >> 5 & 3) << 3 | (op & 4 && op & 1 ? RAW : 0);
     if (op & 4) {
         c.u = words[2] & 255;
@@ -574,7 +753,7 @@ void render_line(const int from[5], const int to[5], int through) {
         return;
     }
     side[SDL_fabsf(x) >= SDL_fabsf(y)] = 0.5f;
-    begin(through, gpu_ds.mode >> 5 & 3, 6);
+    begin(through, gpu_ds.mode >> 5 & 3, 6, 0);
     for (i = 0; i < 6; i++) {
         const int *end = order[i] & 1 ? to : from;
         Corner *c = &waiting[count++];
@@ -599,6 +778,10 @@ void render_fill(int x, int y, int w, int h, unsigned color) {
         return;
     }
     flush();
+    if (recording && w >= 384 && y == 0 && h >= 240) {
+        step(FILL)->color = color;
+        return;
+    }
     scene_close_for(x, y, w, h);
     glBindFramebuffer(GL_FRAMEBUFFER, target_frame);
     gl_Enable(GL_SCISSOR_TEST);
@@ -623,6 +806,9 @@ void render_loaded(int x, int y, int w, int h) {
         return;
     }
     bring(x, y, w, h);
+    if (recording) {                            /* for tables of colors and the like: they are in the picture's own copy of the memory */
+        return;
+    }
     if (scene_is >= 0 && x < scene_is + 384 && x + w > scene_is && y < 240) {
         flush();
         scene_close();
@@ -630,7 +816,7 @@ void render_loaded(int x, int y, int w, int h) {
         flush();
     }
     memcpy(area, everywhere, sizeof area);
-    darkens = 0;
+    darkens = solid = 0;
     for (row = 0; row < h; row += 256) {       /* a page is 256 x 256 */
         int column, high = h - row > 256 ? 256 : h - row;
         for (column = 0; column < w; column += 128) {
@@ -770,7 +956,7 @@ int render_start(SDL_Window *in) {
     static const struct { int count, kind, whole; size_t at; } parts[] = {
         {3, GL_FLOAT, 0, offsetof(Corner, x)}, {4, GL_UNSIGNED_BYTE, 0, offsetof(Corner, color)}, {2, GL_FLOAT, 0, offsetof(Corner, u)},
         {4, GL_UNSIGNED_SHORT, 1, offsetof(Corner, place)}, {4, GL_UNSIGNED_INT, 1, offsetof(Corner, how)}, {4, GL_UNSIGNED_BYTE, 0, offsetof(Corner, raw)},
-        {4, GL_FLOAT, 0, offsetof(Corner, light)},
+        {4, GL_FLOAT, 0, offsetof(Corner, light)}, {2, GL_FLOAT, 0, offsetof(Corner, front)},
     };
     GLint most;
     int i;
@@ -824,7 +1010,7 @@ int render_start(SDL_Window *in) {
     glGenVertexArrays(1, &empty_array);
     glBindVertexArray(corners_array);
     glBindBuffer(GL_ARRAY_BUFFER, corners);
-    for (i = 0; i < 7; i++) {
+    for (i = 0; i < 8; i++) {
         glEnableVertexAttribArray(i);
         if (parts[i].whole) {
             glVertexAttribIPointer(i, parts[i].count, parts[i].kind, sizeof(Corner), (void *)parts[i].at);
@@ -861,15 +1047,20 @@ static void television(GLuint t, float x0, float y0, float x1, float y1, int x, 
     gl_DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 
-void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over) {
+void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, double now) {
     GpuDisplay d;
     float form, fit;
     int ww, wh, wide, high, fit_wide, fit_high, smooth = settings.smooth ? GL_LINEAR : GL_NEAREST;
+    clock_now = now;
+    gpu_get_display(&d);
     if (on) {
         flush();
         scene_close();
+        if (settings.motion && wide_shown && records[record_now].there) {
+            draw_again();
+            d.x = records[record_now].half;     /* it is seen at once: the console shows it only when the next one is drawn */
+        }
     }
-    gpu_get_display(&d);
     SDL_GetWindowSizeInPixels(window, &ww, &wh);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     gl_Disable(GL_SCISSOR_TEST);

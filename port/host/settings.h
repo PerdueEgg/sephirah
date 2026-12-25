@@ -10,6 +10,7 @@ typedef struct {
     int samples, finer;                         /* for edges: 1, 2, 4, 8; for pictures seen from the side: 1 to 16. smooth_pictures: 2 = dots with soft edges */
     int view, reach, fog;                       /* degrees across (53 = the game's); 1 = the world is drawn as far as anything can be seen; how far the dark is, 100 = the game's */
     int corners, edges, grain, deeper, colors_apart, television;     /* effects, 0 to 100; television: 0, 1, 2 */
+    int motion, depth;                          /* pictures between the game's; 1 = what is nearer covers what is farther, 0 = the console's order of drawing */
     int bright;                                 /* 100 = as it is */
     int fullscreen, window, smooth;             /* window: how high, in dots */
     int volume, music, effects;                 /* 0 to 100 */

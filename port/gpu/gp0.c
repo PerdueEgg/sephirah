@@ -126,7 +126,7 @@ static int command_words(uint32_t w) {
     return 1;
 }
 
-static void draw_polygon(const uint32_t *w) {
+static void draw_polygon(const uint32_t *w, int not_needed) {
     uint32_t op = w[0] >> 24;
     int n = op & 0x08 ? 4 : 3;
     int flags = (op & 0x10 ? GPU_GOURAUD : 0) | (op & 0x04 ? GPU_TEXTURED : 0) | (op & 0x02 ? GPU_SEMI : 0) |
@@ -162,6 +162,9 @@ static void draw_polygon(const uint32_t *w) {
         /* a textured polygon's page becomes the drawing mode's (GP0(E1h) bits 0..8 and 11) */
         gpu_ds.mode = (gpu_ds.mode & ~0x9ffu) | (tpage & 0x9ff);
         gpu_texture_setup(&tex, tpage, clut);
+    }
+    if (not_needed) {
+        return;
     }
     abr = (int)((gpu_ds.mode >> 5) & 3);
     gpu_triangle(&v[0], &v[1], &v[2], flags, &tex, abr);
@@ -294,8 +297,7 @@ void gpu_gp0(const unsigned int *words, int count) {
             return; /* a command cut short by the packet's length */
         }
         if (op >= 0x20 && op < 0x40) {
-            render_polygon(&words[i]);
-            draw_polygon(&words[i]);
+            draw_polygon(&words[i], render_polygon(&words[i]));
         } else if (op >= 0x40 && op < 0x60) {
             GpuVertex a, b;
 

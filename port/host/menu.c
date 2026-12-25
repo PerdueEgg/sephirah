@@ -19,7 +19,7 @@ typedef struct {
 } Row;
 enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED };
 
-static const char *const on_off[] = {"Off", "On"}, *const pictures[] = {"Sharp dots", "Smooth", "Soft-edged dots"}, *const televisions[] = {"Off", "Subtle", "Strong"}, *const looks[] = {"PlayStation's own", "New"}, *const lights[] = {"PlayStation", "Saturn"},
+static const char *const on_off[] = {"Off", "On"}, *const pictures[] = {"Sharp dots", "Smooth", "Soft-edged dots"}, *const depths[] = {"PlayStation", "Exact"}, *const televisions[] = {"Off", "Subtle", "Strong"}, *const looks[] = {"PlayStation's own", "New"}, *const lights[] = {"PlayStation", "Saturn"},
     *const shapes[] = {"As the window", "16:10", "16:9", "21:9", "32:9", "4:3 TV"}, *const sizes[] = {"As the window", "1 x", "2 x", "3 x", "4 x", "5 x", "6 x", "7 x", "8 x", "9 x"}, *const languages[] = {"Japanese", "English"};
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 
@@ -36,6 +36,8 @@ static const Row display[] = {
     {"Old picture's dots", "For the PlayStation's own picture and the films: every dot as it is, or softened.", &settings.smooth, SWITCH, 0, 1, 1, pictures},
 };
 static const Row view[] = {
+    {"Smooth motion", "The game draws 20 to 30 pictures a second. On: pictures in between, as many as your screen shows.", &settings.motion, SWITCH, 0, 1, 1, on_off},
+    {"Depth", "Exact: what is nearer covers what is farther, dot by dot. PlayStation: whole faces one after the other, which sometimes come out in the wrong order.", &settings.depth, SWITCH, 0, 1, 1, depths},
     {"Field of view", "How much of the world is in the picture, in degrees across. 53 is the game's own. Wider shapes of the picture add to it.", &settings.view, PERCENT, 40, 100, 1},
     {"Draw everything", "Walls, creatures and things are drawn as far as anything can be seen, so nothing appears out of nowhere. The dark in the distance stays as it is.", &settings.reach, SWITCH, 0, 1, 1, on_off},
     {"Darkness distance", "How far away the dark begins, in percent. 100 is the game's own; more lets you see farther.", &settings.fog, PERCENT, 50, 400, 10},
@@ -63,7 +65,7 @@ static const Row play[] = {
 };
 static Row controls[BUTTONS + 1];
 static const struct { const char *name; const Row *rows; int count; } sections[SECTIONS] = {
-    {"Game", play, 4}, {"Display", display, 10}, {"View", view, 3}, {"Effects", effects, 7}, {"Sound", sound, 3}, {"Controls", controls, BUTTONS + 1},
+    {"Game", play, 4}, {"Display", display, 10}, {"View", view, 5}, {"Effects", effects, 7}, {"Sound", sound, 3}, {"Controls", controls, BUTTONS + 1},
 };
 
 static int open, section, row, first, in_rows, waiting, sure, mouse_x, mouse_y;     /* waiting: for a key or button for this row; sure: asks once more */

@@ -8,6 +8,7 @@ int render_squeeze(void);                       /* 0x1000 = the console's 384 do
 float render_view_by(void);                     /* how much larger the world is drawn than the game does: less than 1 = a wider view */
 float render_reach(void);                       /* how far it is drawn, 16 = a unit */
 float render_darkness(float z);                 /* 1 = nothing is left of the light at this distance */
+int render_sky(int which);
 void render_wide(int on);                       /* what is drawn and shown from now on is the world, not a picture as it is */
 /* Where something flat belongs. SHADE = in the middle, but what is at the edge goes on to the edge; FAR = part of the world, by its angle; NOT = it is not
  * to be seen. */
@@ -16,7 +17,7 @@ int render_group(const void *words, int *x);
 void render_shown(void);                        /* the game has said what part of the memory is to be seen */
 
 /* from port/gpu/gp0.c, before the console's own picture is changed */
-void render_polygon(const unsigned *words);
+int render_polygon(const unsigned *words);        /* 1 = it is a face of the world, and the console's picture is not needed */
 void render_rectangle(const unsigned *words, int w, int h);
 void render_line(const int from[5], const int to[5], int see_through);        /* x, y, r, g, b */
 void render_fill(int x, int y, int w, int h, unsigned color);
@@ -28,7 +29,7 @@ struct SDL_Window;
 struct SDL_Surface;
 int render_start(struct SDL_Window *window);   /* 0 = the PC cannot do it */
 void render_settings(void);
-/* the picture into the window, whichever is wanted: dots = the console's own one, or 0; over = the menu, or 0 */
-void render_show(const unsigned char *dots, int w, int h, struct SDL_Surface *over);
+/* the picture into the window, whichever is wanted: dots = the console's own one, or 0; over = the menu, or 0; now = the time, in the console's pictures */
+void render_show(const unsigned char *dots, int w, int h, struct SDL_Surface *over, double now);
 struct SDL_Surface *render_read(void);         /* what is in the window, for tests */
 #endif

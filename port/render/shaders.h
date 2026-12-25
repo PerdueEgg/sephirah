@@ -7,15 +7,18 @@ static const char *const vertex_shader = "#version 330 core\n"
 "layout(location=4) in uvec4 how;\n"            /* flags, window, the picture's least and most dot (x | y << 8) */
 "layout(location=5) in vec4 raw;\n"             /* for the Saturn's light: the corner's own color, kind of darkness */
 "layout(location=6) in vec4 light;\n"           /* the light, the distance */
+"layout(location=7) in vec2 front;\n"          /* how much nearer it counts: in distance, in its share */
+"flat out vec2 k;\n"
 "noperspective out vec4 plain_color; out vec4 c; out vec2 t; flat out uvec4 p; flat out uvec4 h; out vec4 r; out vec4 l;\n"
 "void main() {\n"
 "    gl_Position = vec4(at.x / 512.0 - at.z, at.y / 256.0 - at.z, at.z - 0.5, at.z);\n"
-"    plain_color = c = color; t = uv; p = place; h = how; r = raw; l = light;\n"
+"    plain_color = c = color; t = uv; p = place; h = how; r = raw; l = light; k = front;\n"
 "}\n";
 
 static const char *const fragment_shader = "#version 330 core\n"
 "uniform usampler2D memory;\n"
 "uniform int part;\n"                           /* 0 = everything; when the picture is darkened: 1 = the solid dots, 2 = the others */
+"flat in vec2 k;\n"
 "noperspective in vec4 plain_color; in vec4 c; in vec2 t; flat in uvec4 p; flat in uvec4 h; in vec4 r; in vec4 l;\n"
 "layout(location=0, index=0) out vec4 dot_out;\n"
 "layout(location=0, index=1) out vec4 keep;\n"  /* how much of what is behind stays */
@@ -86,7 +89,7 @@ static const char *const fragment_shader = "#version 330 core\n"
 "    float share = !through ? 1.0 : kind == 0u ? 0.5 : kind == 3u ? 0.25 : 1.0;\n"
 "    dot_out = vec4(o * share, there);\n"
 "    keep = vec4(!through ? 0.0 : kind == 0u ? 0.5 : 1.0);\n"
-"    gl_FragDepth = world ? min(gl_FragCoord.w, 1.0) : 0.0;\n"    /* 1 / the distance; 0 = nothing that throws a shadow */
+"    gl_FragDepth = world ? min(1.0 / max(1.0 / gl_FragCoord.w - k.x, 1.0), 1.0) * (1.0 + k.y) * 0.98 : 0.0;\n"    /* 1 / the distance; 0 = nothing that throws a shadow */
 "}\n";
 
 static const char *const show_vertex = "#version 330 core\n"

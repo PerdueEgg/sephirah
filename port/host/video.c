@@ -209,6 +209,8 @@ static SDL_Surface *menu_picture(void) {
     return s;
 }
 
+static double clock_is;                         /* in the console's pictures, with parts of one; stands still with the menu */
+
 static void show_modern(void) {
     int w = 0, h = 0;
     GpuDisplay d;
@@ -216,7 +218,7 @@ static void show_modern(void) {
     if (!render_on() || d.rgb24) {
         gpu_display_rgba(pixels, &w, &h);
     }
-    render_show(w && h ? pixels : 0, w, h, menu_open() ? menu_picture() : 0);
+    render_show(w && h ? pixels : 0, w, h, menu_open() ? menu_picture() : 0, clock_is);
     if (wanted()) {
         shot(w, h);
     }
@@ -312,20 +314,57 @@ static void menu(void) {
     next = SDL_GetTicksNS();
 }
 
+/* As many pictures as the screen shows, until the console's next one is due. */
+static void show_often(Uint64 start, Uint64 end) {
+    static Uint64 last;
+    static int left_out;
+    const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+    Uint64 each = (Uint64)(SDL_NS_PER_SECOND / (mode && mode->refresh_rate > 20 ? mode->refresh_rate : 60)), now;
+    if (next != start) {                        /* the menu was open */
+        start = next;
+        end = start + (Uint64)(SDL_NS_PER_SECOND / BLANKS);
+    }
+    now = SDL_GetTicksNS();
+    if (now > end && ++left_out < 6) {          /* the computer cannot do so many: the game's speed is more important */
+        return;
+    }
+    left_out = 0;
+    do {
+        now = SDL_GetTicksNS();
+        if (now < last + each * 9 / 10) {       /* the screen does not make us wait */
+            SDL_DelayPrecise(last + each - now);
+            now = SDL_GetTicksNS();
+        }
+        last = now;
+        clock_is = blanks + (now > start ? (double)(now - start) / (end - start) : 0);
+        show();
+        now = SDL_GetTicksNS();
+    } while (now + each / 2 < end);
+}
+
 void video_blank(void) {
-    Uint64 now;
+    static int swap_was = -1;
+    int often = modern && settings.motion && !options.fast;
+    Uint64 now, start = next, one = (Uint64)(SDL_NS_PER_SECOND / BLANKS);
     blanks++;
     ticks++;
+    clock_is = blanks;
     events();
     menu();
-    if (!options.fast || blanks % 256 == 0 || wanted()) {       /* (in a hurry: shows only some) */
+    if (modern && often != swap_was) {
+        swap_was = often;
+        SDL_GL_SetSwapInterval(often);
+    }
+    if (often) {
+        show_often(start, start + one);
+    } else if (!options.fast || blanks % 256 == 0 || wanted()) {       /* (in a hurry: shows only some) */
         show();
     }
     if (options.frames && ticks >= (unsigned)options.frames) {
         host_end(0);
     }
     if (!options.fast) {
-        next += (Uint64)(SDL_NS_PER_SECOND / BLANKS);
+        next += one;
         now = SDL_GetTicksNS();
         if (now < next) {
             SDL_DelayPrecise(next - now);

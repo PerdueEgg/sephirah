@@ -6,6 +6,7 @@ typedef struct {
     unsigned word, stamp;                       /* what the console's own word was, and in which picture */
     union {
         struct { float x, y, z; } point;        /* on the screen, times how far away; and how far away: so it can lie behind the camera too */
+        struct { float x, y, z; short at[3]; unsigned short job; } corner;       /* the same, with its place in the model and the way there */
         struct { unsigned raw; short light[3], dark; } color;          /* before the light: the corner's own color, the light, 0x1000 = nothing is left of it */
         struct { float u, v; unsigned char least_u, least_v, most_u, most_v; } dot;      /* in the picture; and where this picture begins and ends */
     } is;
@@ -13,6 +14,18 @@ typedef struct {
 
 /* 1 = the world's faces are not thrown away for what the geometry processor cannot hold: corners behind the camera, or more than 64 units away */
 extern int exact_open;
+
+/* The way from a model to the camera. What is drawn between two pictures of the game is worked out from these (port/render/between.c). */
+typedef struct {
+    float m[3][3], t[3], h, x, y;               /* as the geometry processor had it */
+    const void *model;
+    int kind;                                   /* below */
+} Way;
+enum { WAY_STILL, WAY_THING, WAY_FACING };      /* part of the floor; moves on its own; always faces the camera */
+typedef struct { float m[3][3], t[3]; int is; } Eye;           /* from the world to the camera */
+void exact_scene(const Eye *eye);               /* a new picture of the world */
+void exact_job(const void *model, int kind);
+const Way *exact_ways(int *count, Eye *eye);    /* of the last one */
 
 /* the game's side (port/override/sdk/gte.h, port/sdk/render.c) */
 void exact_project(int three);

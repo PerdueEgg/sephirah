@@ -137,6 +137,7 @@ extern DepthNode *g_depth_node;
 #define MORE_FRAMES 38
 #define MORE_JOBS 4000
 static s32 g_more_used;                         /* (see render_part_draw) */
+static s32 g_floor_now;                         /* what is drawn stands still */
 static s32 g_scene_drawn;                       /* the world is behind what is flat */
 
 static float g_view_by = 1;                     /* more or less than 53 degrees wide: the world is drawn smaller or larger */
@@ -166,6 +167,63 @@ static void reach_find(void) {
     }
 }
 
+/* In town one Archangel stands far out in the desert, and another one comes to the player at the very beginning. The console drew only 36 units far, so nobody
+ * saw both at once. Now the far one stays away until the near one has left, and comes a moment later, as the near one does (archangel_5_appear). */
+extern void sound_play(s32 id, s32 a1, s32 a2);
+#define ARCHANGEL 52
+static void archangel_waits(void) {
+    static Actor *near_one, *far_one;
+    static s32 wait;
+    s32 n;
+    if (g_region & 0xff00) {
+        near_one = far_one = 0;
+        return;
+    }
+    if (!near_one) {
+        Actor *a = 0, *b = 0;
+        for (n = 1; n < 65; n++) {
+            Actor *actor = &g_actors[n];
+            if (actor->update && actor_kind(actor) == ARCHANGEL) {
+                if (actor->scale_x == 1) {      /* not there yet */
+                    a = actor;
+                } else {
+                    b = actor;
+                }
+            }
+        }
+        if (a && b) {
+            near_one = a;
+            far_one = b;
+            wait = 40;
+        }
+    }
+    if (!near_one) {
+        return;
+    }
+    if (!far_one->update || actor_kind(far_one) != ARCHANGEL) {
+        near_one = far_one = 0;
+        return;
+    }
+    if (abs(far_one->x - g_player.x) < 0xc0000 && abs(far_one->z - g_player.z) < 0xc0000) {
+        wait = 0;                               /* the player is with him already */
+    }
+    if (wait && near_one->update && actor_kind(near_one) == ARCHANGEL) {
+        far_one->scale_x = 1;
+        far_one->scale_y = 0x4000;
+    } else if (wait > 0) {
+        if (--wait == 0) {
+            sound_play(0xaa19, 0x200, (s32)far_one);
+        }
+    } else {
+        far_one->scale_x += 0x4cc;
+        far_one->scale_y = far_one->scale_y < 0x1ccc ? 0x1000 : far_one->scale_y - 0xccc;
+        if (far_one->scale_x >= 0x1000) {
+            far_one->scale_x = far_one->scale_y = 0x1000;
+            near_one = far_one = 0;
+        }
+    }
+}
+
 void render_scene_begin(void) {
     static DrawJob jobs[MORE_JOBS];
     s32 n, by = render_squeeze();
@@ -174,6 +232,7 @@ void render_scene_begin(void) {
     ((Frame *)0x80800000 + g_frame_index * MORE_FRAMES)->used = 0;
     n_game_scene_begin();
     if (render_on()) {
+        archangel_waits();
         g_depth_node = nodes;                   /* the game's own are for 1,020 faces */
         g_next_job = g_first_more = jobs;                      /* and for 192 models */
         g_view_by = settings.view == 53 ? 1 : 0.5f / tanf(settings.view * 3.14159265f / 360);
@@ -192,6 +251,18 @@ void render_scene_begin(void) {
         }
         g_view.m.t[0] = (s32)(g_view.m.t[0] * (double)by / 4096 * g_view_by);
         g_view.m.t[1] = (s32)(g_view.m.t[1] * (double)g_view_by);
+        {
+            Eye eye;
+            s32 k;
+            for (n = 0; n < 3; n++) {
+                for (k = 0; k < 3; k++) {
+                    eye.m[n][k] = g_view.m.m[n][k] / 4096.0f;
+                }
+                eye.t[n] = g_view.m.t[n] / 64.0f;
+            }
+            eye.is = 1;
+            exact_scene(&eye);
+        }
     }
 }
 
@@ -200,6 +271,9 @@ static s32 in_picture(float x, float y, float z, float size) {
     float by = render_squeeze() / 4096.0f * g_view_by, wide = 0.5f / by, high = 0.3125f / g_view_by;      /* 192 dots to the side, 120 down, 384 to the plane */
     x = fabsf(x) / by;
     y = fabsf(y) / g_view_by;
+    if (settings.motion && z > 0) {             /* the camera may turn to it before the next picture */
+        size += z * 0.2f;
+    }
     return z > -size && x - z * wide < size * sqrtf(1 + wide * wide) && y - z * high < size * sqrtf(1 + high * high);
 }
 
@@ -212,6 +286,7 @@ void render_floor_draw(Vec3 *pos, SVec3 *angle) {
         return;
     }
     colors_done_clear();
+    g_floor_now = 1;
     for (y = 0; y < 64; y++) {
         for (x = 0; x < 64; x++) {
             Vec3 at = {x * 0x80000 - 0xfc0000, 0, 0xfc0000 - y * 0x80000};
@@ -234,6 +309,7 @@ void render_floor_draw(Vec3 *pos, SVec3 *angle) {
             }
         }
     }
+    g_floor_now = 0;
 }
 
 /* May a thing be seen? Nearly all who ask want to know whether to draw it. The game's answer is too narrow for a wide picture, and ends at 40 units. */
@@ -345,6 +421,7 @@ void render_job_run(DrawJob *job, Matrix *m) {
         more++;
         more->used = 0;
     }
+    exact_job(job->model, g_faces_camera ? WAY_FACING : g_floor_now ? WAY_STILL : WAY_THING);
     g_frame = more;
     n_game_job_run(job, m);
     g_frame = frame;
@@ -425,4 +502,10 @@ s32 render_group(const void *words, s32 *x) {
         }
     }
     return GROUP_MIDDLE;
+}
+
+/* Where the sky and the figure in it are; 0 = there is none. (port/render/between.c) */
+s32 render_sky(s32 which) {
+    const Layer *l = &g_layers[which ? 3 : 2];
+    return l->quads && l->columns == (which ? 10 : 64) && (!which || l->x != 0x70) ? (l->x & 511) + 1 : 0;
 }

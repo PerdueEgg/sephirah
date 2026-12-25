@@ -15,10 +15,67 @@ static Exact *of(const void *at) {
 }
 static unsigned picture = 2;
 static int drawn;
-static struct { float x, y, z; } points[3];     /* these two go along with the processor's own short lists */
+static struct { float x, y, z; short at[3]; unsigned short job; } points[3];     /* these two go along with the processor's own short lists */
 static struct { unsigned raw; short light[3], dark; } colors[3];
 
 int exact_open;
+
+#define WAYS 30000
+static Way ways[WAYS];
+static int way_count;
+static Eye eye_now;
+static short way_was[9];
+static int way_was_at[3];
+static const void *job_model;
+static int job_kind, job_new;
+
+void exact_scene(const Eye *eye) {
+    eye_now = *eye;
+    way_count = 1;                              /* 0 = none */
+    job_new = 1;
+}
+
+void exact_job(const void *model, int kind) {
+    job_model = model;
+    job_kind = kind;
+    job_new = 1;
+}
+
+const Way *exact_ways(int *count, Eye *eye) {
+    *count = way_count;
+    *eye = eye_now;
+    return ways;
+}
+
+static unsigned short way(void) {
+    Way *w;
+    int i, k;
+    if (!exact_open) {
+        return 0;
+    }
+    if (!job_new && !memcmp(way_was, stgte.rt, sizeof way_was) && !memcmp(way_was_at, stgte.tr, sizeof way_was_at)) {
+        return way_count - 1;
+    }
+    if (way_count >= WAYS) {
+        return 0;
+    }
+    job_new = 0;
+    memcpy(way_was, stgte.rt, sizeof way_was);
+    memcpy(way_was_at, stgte.tr, sizeof way_was_at);
+    w = &ways[way_count++];
+    for (i = 0; i < 3; i++) {
+        for (k = 0; k < 3; k++) {
+            w->m[i][k] = stgte.rt[i][k] / 4096.0f;
+        }
+        w->t[i] = stgte.tr[i];
+    }
+    w->h = stgte.h;
+    w->x = stgte.ofx / 65536.0f;
+    w->y = stgte.ofy / 65536.0f;
+    w->model = job_model;
+    w->kind = job_kind;
+    return way_count - 1;
+}
 #define KNEE 30000
 
 static short beside(float at, float middle, float z) {
@@ -39,6 +96,8 @@ static void project(int n) {
     points[2].x = stgte.ofx / 65536.0f * z + at[0] * stgte.h;
     points[2].y = stgte.ofy / 65536.0f * z + at[1] * stgte.h;
     points[2].z = z;
+    memcpy(points[2].at, v, sizeof points[2].at);
+    points[2].job = way();
 }
 
 void exact_project(int three) {
@@ -59,6 +118,10 @@ void exact_project(int three) {
             if (z > KNEE) {                     /* the game's order of drawing knows 1,023 depths: the far ones get closer together */
                 stgte.sz[i + 1] = KNEE + 35500 * (z - KNEE) / (z - KNEE + 80000);
             }
+            /* The game leaves out what is beside the picture; but it may come in before the next one. Which models are looked at at all is decided before
+             * (port/sdk/render.c). */
+            stgte.sxy[i][0] = stgte.sxy[i][0] < 1 ? 1 : stgte.sxy[i][0] > 382 ? 382 : stgte.sxy[i][0];
+            stgte.sxy[i][1] = stgte.sxy[i][1] < 1 ? 1 : stgte.sxy[i][1] > 238 ? 238 : stgte.sxy[i][1];
         }
         stgte.flag = 0;
     }
@@ -76,9 +139,7 @@ void exact_nclip(void) {
             a[i][2] = points[i].z;
         }
         d = a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0]) + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]);
-        if (a[0][2] < 200 || a[1][2] < 200 || a[2][2] < 200 || a[0][2] > 60000 || a[1][2] > 60000 || a[2][2] > 60000) {
-            stgte.mac[0] = d > 0 ? 1 : d < 0 ? -1 : 0;
-        }
+        stgte.mac[0] = d > 0 ? 1 : d < 0 ? -1 : 0;
     }
 }
 
@@ -112,9 +173,7 @@ void exact_store(unsigned reg, void *at) {
     stgte_swc2(reg, at);
     if (reg >= 12 && reg <= 14) {
         Exact *e = exact_new(at, *(unsigned *)at);
-        e->is.point.x = points[reg - 12].x;
-        e->is.point.y = points[reg - 12].y;
-        e->is.point.z = points[reg - 12].z;
+        memcpy(&e->is.corner, &points[reg - 12], sizeof points[0]);
     } else if (reg >= 20 && reg <= 22) {
         Exact *e = exact_new(at, *(unsigned *)at);
         memcpy(&e->is.color, &colors[reg - 20], sizeof colors[0]);
