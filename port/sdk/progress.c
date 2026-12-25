@@ -1,0 +1,307 @@
+#include "types.h"
+#include "globals.h"
+#include "creature.h"
+#include "main.h"
+#include "story.h"
+#include "../host/host.h"
+#include "../text/saturn.h"
+/* The Saturn ruleset's way through the tower: 20 floors, one for each floor file BF01 to BF20 in order, then the shaft (21) and the bottom.
+ *
+ * This version goes through the same files in another order, some of them twice, and much of its code asks for the number of the region to know which floor it is on. So the
+ * region keeps this version's number for the file, and only what is shown, and what goes by depth, uses the Saturn's (progress_number). What comes after a floor is in
+ * progress_leave, after the Saturn's own function at 0x060587dc in BRQ.BIN.
+ *
+ * Nearly every floor has other creatures there. A floor file here only has its own ones, so the others come as guests from another floor file, which lies in memory of our own
+ * with its pointers moved, and whose functions the program has once more for that place (tools/build.py). Their pictures and sounds are loaded instead of the floor's. */
+
+extern u16 g_region;
+extern s32 rules_saturn(void);
+extern s32 n_floor_prepare(void);
+extern u16 n_stage_leave(void);
+extern void n_number_draw_large(s32 number, u16 x, u16 y), n_gauge_draw_level(s32 tiles, u16 level), n_game_number_draw(s32 number, u16 x, u16 y, s32 look);
+extern void n_score_insert(u16 place, GameState *game);
+extern void *n_floor_choose(void);
+extern __declspec(data) u16 g_big_letters[];
+extern __declspec(data) u8 g_eliza_state, g_little_crystal_taken, g_alice_state;
+extern __declspec(data) u16 g_floor_music[34];
+extern __declspec(data) u16 *g_region_banks[4];
+extern __declspec(data) FloorData *g_tower_floors[], g_tower_15b;
+typedef struct { s32 pictures, cluts; u16 kind; } CreatureFiles;
+extern __declspec(data) CreatureFiles g_enemy_files[8];
+extern const char *disc_program(void);
+extern u32 guest_load(const char *file);        /* port/host/guests.c */
+
+#define FALLEN STORY_FLOOR_FALLEN
+#define BOTTOM STORY_FLOOR_BOTTOM
+#define PICTURES 0x80e80000u                    /* a place for the pictures of each of the eight kinds that a floor can have */
+#define PICTURES_ROOM 0x20000
+
+/* the Saturn's floor -> this version's region with the same file */
+static const u8 regions[21] = {0x00, 0x01, 0x02, 0x06, 0x03, 0x07, 0x04, 0x08, 0x0a, 0x0b, 0x0d, 0x0e, 0x0f, 0x10, 0x12, 0x14, 0x16, 0x18, 0x1a, 0x1c, 0x1d};
+
+s32 progress_region(s32 floor) { return 0x100 + regions[floor > 20 ? 20 : floor]; }
+
+/* The number of the floor that is shown. */
+s32 progress_number(void) {
+    s32 n, region = g_region & 0xff;
+    if ((g_region & 0xff00) != 0x100) {
+        return region;
+    }
+    if (g_progress.flags & BOTTOM) {
+        return region == 0x05 ? 7 : region == 0x11 ? 14 : region == 0x16 ? 17 : region == 0x18 ? 18 : 22;
+    }
+    if (g_progress.flags & FALLEN) {
+        return region == 0x10 ? 13 : region == 0x15 ? 16 : region == 0x17 ? 17 : 21;
+    }
+    for (n = 20; n > 0 && regions[n] != region; n--) {
+    }
+    return n;
+}
+
+/* ---- what comes after a floor ---- */
+
+u16 progress_leave(void) {
+    s32 n, shaft = 0;
+    if (g_game_flags & 0x2000 && rules_saturn() && (g_progress.death_region & 0xff00) == 0x100) {
+        g_progress.death_region = 0x100 + progress_number();       /* only its depth counts */
+    }
+    if (!rules_saturn() || g_game_flags & 0x2000a000 || (g_region & 0xff00) != 0x100 || g_progress.flags & (BOTTOM | FALLEN)) {
+        return n_stage_leave();                 /* from the shafts and the bottom it goes on as here */
+    }
+    n = progress_number() + 1;
+    if (g_progress.tries == 0) {
+        if (n == 7) {
+            g_progress.flags |= BOTTOM;
+            g_region = 0x105;
+            return 0x400;
+        }
+    } else {
+        shaft = n == 13 && !(g_eliza_state & 0x80) ? 0x110 : n == 16 && !(g_little_crystal_taken & 1) ? 0x115 : n == 17 && !(g_alice_state & 2) ? 0x117 : n == 21 ? 0x11f : 0;
+    }
+    if (shaft) {
+        g_progress.flags |= FALLEN;
+    }
+    g_region = shaft ? shaft : progress_region(n);
+    return 0x400;
+}
+
+/* ---- where the number is shown ---- */
+
+void progress_draw_large(s32 number, u16 x, u16 y) { n_number_draw_large(rules_saturn() && x == 0x1f && y == 2 ? progress_number() : number, x, y); }
+void progress_draw_level(s32 tiles, u16 level) { n_gauge_draw_level(tiles, rules_saturn() && tiles == (s32)g_big_letters ? progress_number() : level); }
+void progress_draw(s32 number, u16 x, u16 y, s32 look) { n_game_number_draw(rules_saturn() && x == 11 && y == 1 && !look ? progress_number() : number, x, y, look); }
+
+void progress_score(u16 place, GameState *game) {
+    u16 region = game->region;
+    if (game == &g_state && rules_saturn() && (region & 0xff00) == 0x100) {
+        game->region = 0x100 + progress_number();
+    }
+    n_score_insert(place, game);
+    game->region = region;
+}
+
+/* ---- the creatures ---- */
+
+/* For each creature from 1 to 24: its pictures among the disc's files, and which floor file has it. */
+static const u8 files[25] = {0, 0x24, 0x26, 0x1a, 0x19, 0x1f, 0x23, 0x2a, 0x27, 0x1e, 0x22, 0x21, 0x1d, 0x17, 0x2b, 0x18, 0x2c, 0x28, 0x25, 0x29, 0x20, 0x2d, 0x1b, 0x1c, 0x1a};
+enum { BF03, BF05_0, BF09_2, BF12, BF12F, BF14, BF15_0, BF17, BF20_0, NONE };
+static const struct { const char *file; u8 region; } houses[] = {{"BF03", 6}, {"BF05_0", 5}, {"BF09_2", 0x0c}, {"BF12", 0x0f}, {"BF12F", 0}, {"BF14", 0x12}, {"BF15_0", 0x13}, {"BF17", 0x18}, {"BF20_0", 0x1e}};
+static const u8 homes[25] = {NONE, BF15_0, BF17, BF05_0, BF17, BF20_0, BF14, BF20_0, BF09_2, BF14, BF05_0, BF09_2, BF12, BF09_2, BF20_0, BF05_0, BF12, BF03, NONE, BF14, BF12F, BF12, BF17, BF05_0, BF05_0};
+
+static u16 own_music[34], own_banks[39][4];
+static s32 kept;
+static FileLoad list[16];
+static u32 here;                                /* the guests that are there: a bit each */
+static u32 guests_at[NONE];
+
+static const SaturnFloor *floor_there(void) {
+    char name[12];
+    s32 n = progress_number();
+    if (g_progress.flags & FALLEN) {
+        return saturn_floor(g_region == 0x110 ? "BF21_2" : g_region == 0x11f ? "BF21" : "BF21_3");
+    }
+    if ((g_region & 0xff00) != 0x100 || n < 1 || n > 20 || g_progress.flags & BOTTOM) {
+        return 0;
+    }
+    name[0] = 'B';
+    name[1] = 'F';
+    name[2] = '0' + n / 10;
+    name[3] = '0' + n % 10;
+    name[4] = 0;
+    return saturn_floor(name);
+}
+
+static s32 bank_of(s32 kind) { return kind == 22 ? 0x0f00 : kind >= 1 && kind <= 21 ? (0x0f + kind) << 8 : 0; }
+
+/* The files of the floor that comes: its own pictures of creatures out, the Saturn's in. */
+void *progress_choose(void) {
+    FileLoad *from = n_floor_choose(), *to = list;
+    const SaturnFloor *f;
+    s32 n, slot = 0, row;
+    u32 had = 0;
+    if (!kept) {
+        memcpy(own_music, g_floor_music, sizeof own_music);
+        memcpy(own_banks, g_region_banks[1], sizeof own_banks);
+        kept = 1;
+    }
+    memcpy(g_floor_music, own_music, sizeof own_music);
+    memcpy(g_region_banks[1], own_banks, sizeof own_banks);
+    if (!rules_saturn()) {
+        return from;
+    }
+    for (n = 0; n < 21; n++) {
+        g_floor_music[regions[n]] = saturn_16(0x0608b860 + 2 * n);
+    }
+    g_floor_music[31] = saturn_16(0x0608b860 + 2 * 21);
+    g_floor_music[32] = saturn_16(0x0608b860 + 2 * 22);
+    f = floor_there();
+    if (!f || !from) {
+        return from;
+    }
+    /* sounds: the first bank belongs to the place, the others to the creatures */
+    row = g_region & 0xff;
+    row = g_progress.flags & FALLEN ? (g_region == 0x115 ? 0x21 : 0x22) : row > 12 && row < 17 && !(g_game_flags & 0x400000) ? row + 22 : row;
+    memset(g_region_banks[1] + row * 4 + 1, 0, 6);
+    for (n = 0, to = list; f->kinds[n] && n < 24; n++) {
+        s32 kind = f->kinds[n], same = kind == 24 ? 3 : kind, k;
+        if (kind > 24) {
+            continue;                           /* the people are the same in both versions */
+        }
+        for (k = 1; bank_of(same) && k < 4 && g_region_banks[1][row * 4 + k] != bank_of(same); k++) {
+            if (!g_region_banks[1][row * 4 + k]) {
+                g_region_banks[1][row * 4 + k] = bank_of(same);
+                break;
+            }
+        }
+        if (!(had & 1 << same)) {
+            had |= 1 << same;
+            to->id = files[same];
+            to->packed = 1;
+            to->dest = (void *)(PICTURES + PICTURES_ROOM * slot++);
+            to++;
+        }
+    }
+    {                                           /* the floor file first, as ever; the creatures' pictures here are 0x16 to 0x2d */
+        FileLoad mine[16], *at = mine;
+        s32 made = to - list;
+        for (; from->id != 0xffff; from++) {
+            if (from->packed == 1 && from->id >= 0x16 && from->id <= 0x2d) {
+                continue;
+            }
+            *at = *from;
+            if (from->packed == 1) {
+                at->dest = (void *)(PICTURES + PICTURES_ROOM * slot++);
+            }
+            at++;
+            if (at - mine == 2) {
+                memcpy(at, list, made * sizeof *list);
+                at += made;
+            }
+        }
+        at->id = 0xffff;
+        memcpy(list, mine, (at - mine + 1) * sizeof *list);
+    }
+    if (slot > 8) {
+        host_log("region %x: %d kinds of pictures", g_region, slot);
+    }
+    return list;
+}
+
+/* The floor's file is there, and nothing of it is used yet: its creatures become the Saturn's. Rooms ask for people by their place in the floor's list (and some places lie behind
+ * its counted ones), so the list keeps those: the Saturn's creatures take the places of the floor's own, and what is too much stands behind everything. */
+enum { PLACES = 16 };
+static SpawnEntry spawns[PLACES + 8], loads[16];
+static u16 shares[PLACES + 9];
+
+static s32 creature_find(s32 kind, const SpawnEntry *own, s32 count, SpawnEntry *to) {
+    s32 k, house;
+    FloorData *floor;
+    for (k = 0; k < count; k++) {
+        if (own[k].kind == kind) {
+            *to = own[k];
+            return 1;
+        }
+    }
+    house = kind < 25 ? homes[kind] : NONE;
+    if (house == NONE) {
+        host_log("no home for creature %d", kind);
+        return 0;
+    }
+    if (!(here & 1 << house)) {
+        guests_at[house] = guest_load(houses[house].file);
+        here |= 1 << house;
+    }
+    if (guests_at[house]) {
+        floor = (FloorData *)((u32)(houses[house].region ? g_tower_floors[houses[house].region] : &g_tower_15b) - 0x8010e000 + guests_at[house]);
+        for (k = 0; k < floor->spawn_count; k++) {
+            if (floor->spawns[k].kind == kind) {
+                *to = floor->spawns[k];
+                return 1;
+            }
+        }
+    }
+    host_log("creature %d is not in %s", kind, houses[house].file);
+    return 0;
+}
+
+static s32 creatures_come(const SaturnFloor *f, SpawnEntry *own, s32 count) {
+    SpawnEntry one;
+    s32 n, k, load = 0, place = 0, more = PLACES, last = -1;
+    here = 0;                                   /* fresh guests for each floor: they keep things in their files */
+    memcpy(spawns, own, PLACES * sizeof *own);
+    memset(shares, 0, sizeof shares);
+    for (n = count; n < PLACES; n++) {          /* is there anything behind the counted ones? */
+        if (own[n].kind < 1 || own[n].kind > 79 || (u32)own[n].create - 0x8010e000 >= 0x33800 || (u32)own[n].files - 0x8010e000 >= 0x33800) {
+            spawns[n].kind = 0xff;
+            spawns[n].create = 0;
+        }
+    }
+    for (n = 0; f->kinds[n] && n < 24; n++) {
+        if (f->kinds[n] > 26 || !creature_find(f->kinds[n], own, count, &one)) {
+            continue;
+        }
+        while (place < count && own[place].kind >= 50) {
+            place++;
+        }
+        k = place < count ? place++ : more++;
+        if (k == PLACES + 8) {
+            break;
+        }
+        spawns[k] = loads[load++] = one;
+        shares[k] = f->shares[n];
+        last = k;
+    }
+    for (k = 0; k < count; k++) {
+        if (own[k].kind >= 50) {
+            loads[load++] = own[k];
+        } else if (k >= place && last >= 0) {   /* the Saturn has fewer kinds: one of them again, but not by chance */
+            spawns[k] = spawns[last];
+        }
+    }
+    g_floor->enemy_shares = shares;
+    return load;
+}
+
+extern void rules_floor(void);
+s32 progress_prepare(void) {
+    const SaturnFloor *f = rules_saturn() ? floor_there() : 0;
+    SpawnEntry *own = g_floor->spawns;
+    s32 result, n, count = own ? g_floor->spawn_count : 0;
+    if (rules_saturn()) {
+        rules_floor();
+    }
+    if (!f || !own) {
+        return n_floor_prepare();
+    }
+    g_floor->spawn_count = creatures_come(f, own, count);
+    g_floor->spawns = loads;                    /* in the order of their files */
+    result = n_floor_prepare();
+    g_floor->spawns = spawns;
+    g_floor->spawn_count = count;
+    for (n = 0; n < 8 && g_enemy_files[n].pictures; n++) {
+        s32 by = PICTURES + PICTURES_ROOM * n - g_enemy_files[n].pictures;
+        g_enemy_files[n].pictures += by;
+        g_enemy_files[n].cluts += by;
+    }
+    return result;
+}

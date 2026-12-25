@@ -21,6 +21,8 @@ extern ItemInfo *g_item_infos[14];
 extern s32 n_game_item_level(void);
 extern int menu_ask(const char *title, const char *const *names, const char *const *helps, int count);
 extern const char *disc_program(void);
+extern s32 progress_number(void);
+extern u16 g_floor_music[];
 extern u16 g_enemy_powers[];                    /* counted from one place before */
 
 static EnemyStats own_stats[26];
@@ -122,10 +124,10 @@ static void apply(void) {
 /* A game begins (how = 0x100: a new one) or goes on. The program with the items' tables has just been loaded. */
 void rules_begin(s32 how) {
     static const char *const names[] = {"PS1", "Saturn"};
-    static const char *const helps[] = {"Smaller floors, weaker enemies and lower starting HP.",
-        "Larger floors, tougher enemies and higher starting HP."};
+    static const char *const helps[] = {"PS1 progression with 31 floors and additional story. Smaller floors and weaker enemies.",
+        "Saturn progression with 21 larger floors. Tougher enemies and higher starting HP."};
     static const char *const ok[] = {"Continue"};
-    static const char *const missing[] = {"This save uses the Saturn ruleset. PS1 balance is used until the Saturn disc is set under System."};
+    static const char *const missing[] = {"This save uses the Saturn ruleset. PS1 rules apply until the Saturn disc is set under System."};
     if (how == 0x100) {
         RULES = options.rules == 0 || options.rules == 1 ? options.rules : saturn_there() && (!options.frames || options.rules == 2) ? menu_ask("Ruleset", names, helps, 2) : 0;
     }
@@ -140,38 +142,37 @@ s32 rules_item_level(void) {
     if (!rules_saturn()) {
         return n_game_item_level();
     }
-    return g_progress.tries == 0 ? 0 : (g_region & 0xff) <= 6 ? 1 : (g_region & 0xff) <= 12 ? 2 : 3;
+    return g_progress.tries == 0 ? 0 : progress_number() <= 6 ? 1 : progress_number() <= 12 ? 2 : 3;
 }
 
-/* Before a floor is made. Its file has just been loaded, so nothing has to be put back. */
+/* A floor's numbers, before anything of it is used. Its file has just been loaded, so nothing has to be put back. */
 void rules_floor(void) {
     const SaturnFloor *f;
     char name[12];
     s32 n;
-    if (!rules_saturn() || (g_region & 0xff00) != 0x100 || !g_floor->enemy_counts || g_progress.flags & (STORY_FLOOR_FALLEN | STORY_FLOOR_BOTTOM)) {
+    if ((g_region & 0xff00) != 0x100 || g_progress.flags & STORY_FLOOR_BOTTOM) {
         return;
     }
-    for (n = 0; n < 11 && (name[n] = disc_program()[n]) && name[n] != '.' && name[n] != '_'; n++) {     /* BF07_2 is another arrangement of BF07 */
+    for (n = 0; n < 11 && (name[n] = disc_program()[n]) && name[n] != '.'; n++) {
     }
     name[n] = 0;
     f = saturn_floor(name);
+    for (n = 0; !f && name[n]; n++) {           /* BF06_0 is BF06 for the first time */
+        name[n] = name[n] == '_' ? 0 : name[n];
+    }
+    f = f ? f : saturn_floor(name);
     if (options.warp || options.region >= 0 || !f) {
         host_log("%d: Saturn rules on %s: %s", video_blanks(), name, f ? "yes" : "none");
     }
     if (!f) {
         return;
     }
-    if (f->has_plans && g_floor->plans) {
-        g_floor->plans = (u16 *)f->plans;
-    }
-    if (f->has_enemies) {
-        g_floor->enemy_counts = (void *)f->enemies;
-    }
-    if (f->has_items && g_floor->item_counts) {
-        g_floor->item_counts = (void *)f->items;
-    }
-    if (f->has_times && g_floor->spawn_times) {
-        g_floor->spawn_times = (u16 *)f->times;
+    g_floor->plans = f->has_plans ? (u16 *)f->plans : g_floor->plans;
+    g_floor->enemy_counts = f->has_enemies ? (void *)f->enemies : g_floor->enemy_counts;
+    g_floor->item_counts = f->has_items ? (void *)f->items : g_floor->item_counts;
+    g_floor->spawn_times = f->has_times ? (u16 *)f->times : g_floor->spawn_times;
+    if (g_region == 0x100) {
+        g_floor->enemy_shares = (u16 *)f->shares;       /* the same creatures there */
     }
 }
 
@@ -190,6 +191,6 @@ void rules_log(void) {
     for (n = 0; n < 64; n++) {
         rooms += (n == 0 || 1) && g_room_map[n] != 0xff;
     }
-    host_log("region %x: %d creatures, %d things, %d pieces of rooms; hp %d, kind 18: %d %d %d drops %x", g_region, enemies, things, rooms, g_hp, g_enemy_stats[17].hp, g_enemy_stats[17].defence,
+    host_log("region %x (%d) flags %x music %x: %d creatures, %d things, %d pieces of rooms; hp %d, kind 18: %d %d %d drops %x", g_region, progress_number(), g_progress.flags, g_floor_music[g_region & 0x1f], enemies, things, rooms, g_hp, g_enemy_stats[17].hp, g_enemy_stats[17].defence,
         g_enemy_stats[17].experience, g_enemy_stats[17].drops[0]);
 }

@@ -25,14 +25,15 @@ static unsigned __cdecl not_there(const PortFunction *f) {
 /* functions that stand in for the game's own ones (port/sdk/language.c, render.c, walk.c); they call those if they need them */
 extern const struct { const char *name; void *function; } port_instead[];
 extern void render_quad_add_16(void), render_quad_add_4(void), render_picture_split(void), render_scene_begin(void), render_scene_end(void), render_floor_draw(void), render_actor_near(void), render_position_near(void), render_part_draw(void), render_model_show(void), render_model_draw(void), render_job_run(void), render_frame_draw(void), walk_player(void), walk_camera_turn(void), walk_swing_draw(void);
-extern void restored_room_sounds(void), warp_floor_choose(void), warp_status_screen(void), warp_stage_start(void), warp_save_store(void), warp_save_load(void), warp_scores_update(void), rules_item_level(void), warp_hp_take(void), warp_floor_make(void);
+extern void restored_room_sounds(void), warp_floor_choose(void), warp_status_screen(void), warp_stage_start(void), warp_save_store(void), warp_save_load(void), warp_scores_update(void), rules_item_level(void), progress_leave(void), progress_prepare(void), progress_draw_large(void), progress_draw_level(void), progress_draw(void), progress_score(void), warp_hp_take(void), warp_floor_make(void);
 static void *instead(const char *name) {
     static const struct { const char *name; void *function; } drawing[] = {
         {"quad_add_16", render_quad_add_16}, {"quad_add_4", render_quad_add_4}, {"picture_split", render_picture_split},
         {"scene_begin", render_scene_begin}, {"scene_end", render_scene_end}, {"floor_draw", render_floor_draw}, {"actor_is_near_camera", render_actor_near}, {"position_is_near_camera", render_position_near},
         {"part_draw", render_part_draw}, {"model_show", render_model_show}, {"model_draw", render_model_draw}, {"job_run", render_job_run}, {"frame_draw", render_frame_draw},
         {"player_walk", walk_player}, {"camera_turn", walk_camera_turn}, {"swing_draw", walk_swing_draw},
-        {"room_sounds_update", restored_room_sounds}, {"floor_choose", warp_floor_choose}, {"status_screen", warp_status_screen}, {"stage_start", warp_stage_start},
+        {"room_sounds_update", restored_room_sounds}, {"floor_choose", warp_floor_choose}, {"stage_leave", progress_leave}, {"floor_prepare", progress_prepare}, {"number_draw_large", progress_draw_large}, {"gauge_draw_level", progress_draw_level},
+        {"number_draw", progress_draw}, {"score_insert", progress_score}, {"status_screen", warp_status_screen}, {"stage_start", warp_stage_start},
         {"save_store", warp_save_store}, {"save_load", warp_save_load}, {"item_level", rules_item_level}, {"scores_update", warp_scores_update}, {"hp_take", warp_hp_take}, {"floor_make", warp_floor_make}, {0, 0},
     };
     int i;
@@ -75,14 +76,13 @@ void *patch_at(const char *name) {
 
 int patch_missing(void) { return missing; }
 
-void patch_program(const PortFunction *list) {
+static void write_over(const PortFunction *list) {
     static unsigned char *stubs;                /* push f; call not_there; add esp, 4; ret */
     static unsigned used;
     int i;
     if (!stubs) {
         stubs = VirtualAlloc(0, 0x4000, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
     }
-    last_list = list;
     for (; list->at; list++) {
         unsigned char *at = (unsigned char *)list->at;
         unsigned to = (unsigned)list->function;
@@ -115,3 +115,11 @@ void patch_program(const PortFunction *list) {
         memcpy(at + 1, &to, 4);
     }
 }
+
+void patch_program(const PortFunction *list) {
+    last_list = list;
+    write_over(list);
+}
+
+/* A second copy of some floor file, beside the program that is there. */
+void patch_guest(const PortFunction *list) { write_over(list); }

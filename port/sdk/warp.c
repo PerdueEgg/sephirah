@@ -16,13 +16,14 @@
 
 typedef struct { u16 region; u8 bottom, kind, rooms[2]; } Spot;     /* bottom: 1 = the bottom of the tower, 2 = ventilators are wanted, 3 = the shaft above the bottom */
 static const Spot spots[] = {                   /* rooms: which of the floor's rooms, + 1 */
-    [WARP_HUNGONES] = {0x10e, 0, 12}, [WARP_SQUARES] = {0x110, 2}, [WARP_DEATH] = {0x10d, 0, 13}, [WARP_TOWER] = {0x10d, 0, 16}, [WARP_GOD] = {0x120, 1},
+    [WARP_HUNGONES] = {0x10e, 0, 12}, [WARP_SQUARES] = {0x110, 2}, [WARP_DEATH] = {0x10d, 0, 13}, [WARP_TOWER] = {0x10e, 0, 16}, [WARP_GOD] = {0x120, 1},
     [WARP_ROOM_1] = {0x10a, 0, 0, {2, 3}}, [WARP_ROOM_2] = {0x10b, 0, 0, {2, 3}}, [WARP_ROOM_3] = {0x10d, 0, 0, {2, 3}}, [WARP_ROOM_4] = {0x10f, 0, 0, {7, 11}},
 };
 static s32 asked = -1, going, warped, wanted_floor;
 static Spot spot;
 
-extern void *n_floor_choose(void);
+extern void *progress_choose(void);
+extern s32 rules_saturn(void), progress_region(s32 floor), progress_number(void);
 extern u16 n_status_screen(void);
 extern void n_stage_start(void);
 extern s32 n_save_store(GameState *game, s32 how), n_save_load(GameState *game);
@@ -90,6 +91,14 @@ void warp_tick(void) {
         return;
     }
     asked = -1;
+    if (what == 99) {                           /* tests: the floor is over / so often tried */
+        g_game_flags |= 0x4000;
+        return;
+    }
+    if (what == 98) {
+        g_progress.tries = wanted_floor;
+        return;
+    }
     if (what == WARP_LIGHT) {
         if (g_way_out_light && !stand_near(g_way_out_light->x, g_way_out_light->z, 2)) {
             host_log("no free square near the light");
@@ -98,8 +107,16 @@ void warp_tick(void) {
     }
     memset(&spot, 0, sizeof spot);
     if (what == WARP_FLOOR) {
-        spot.region = wanted_floor ? 0x100 + wanted_floor % 100 : 0;
-        spot.bottom = wanted_floor > 200 ? 1 : wanted_floor > 100 || wanted_floor == 31 ? 3 : 0;       /* there the way always goes the deep way down */
+        spot.region = !wanted_floor ? 0 : rules_saturn() && wanted_floor < 21 ? progress_region(wanted_floor) : 0x100 + wanted_floor % 100;
+        spot.bottom = wanted_floor > 200 ? 1 : wanted_floor > 100 || wanted_floor == 31 || (rules_saturn() && wanted_floor >= 21) ? 3 : 0;
+        if (rules_saturn() && wanted_floor >= 21 && wanted_floor < 100) {
+            spot.region = 0x11f;                /* the Saturn's 21 is the last shaft */
+        }       /* there the way always goes the deep way down */
+    } else if (what >= 100) {                   /* test: creature what - 100 on a floor */
+        spot.region = rules_saturn() && wanted_floor < 21 ? progress_region(wanted_floor) : rules_saturn() ? 0x11f : 0x100 + wanted_floor;
+        spot.bottom = spot.region == 0x11f ? 3 : 0;
+        spot.kind = what - 100;
+        settings.unhurt = 1;
     } else {
         spot = spots[what];
     }
@@ -122,12 +139,12 @@ void *warp_floor_choose(void) {
         g_game_flags |= 0x400000;               /* the power is on: water runs, and one hears it */
         spot.region = 0;
     }
-    return n_floor_choose();
+    return progress_choose();
 }
 
 u16 warp_status_screen(void) {
     u16 stops;
-    controls_auto(going ? g_state.buttons[0] : 0);      /* "Continue" chooses itself */
+    controls_auto(going || options.warp ? g_state.buttons[0] : 0);      /* "Continue" chooses itself */
     music_keep(settings.lost_music);
     stops = n_status_screen();
     music_keep(0);
@@ -225,7 +242,6 @@ void warp_floor_make(u16 count) {
 
 void warp_stage_start(void) {
     s32 n, room;
-    rules_floor();
     n_stage_start();
     if (options.warp) {
         rules_log();
@@ -260,7 +276,12 @@ void warp_stage_start(void) {
                 who = &g_actors[n];
             }
         }
-        for (n = 0; n < 100 && !who; n++) {
+        for (n = 1; n < 15 && !who; n++) {      /* room for it */
+            if (g_actors[n].update && g_actors[n].model) {
+                actor_remove(&g_actors[n]);
+            }
+        }
+        for (n = 0; n < 400 && !who; n++) {
             Actor *made = enemy_create();
             if (made && actor_kind(made) == spot.kind) {
                 who = made;

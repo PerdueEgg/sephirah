@@ -7,7 +7,7 @@
 #define START 0x80000000u
 #define SIZE 0x200000u
 #define MORE 0x800000u                          /* and the port's own part (port/host/memory.c) */
-#define MORE_SIZE 0x400000u
+#define MORE_SIZE 0x400000u                     /* only the part with the lists */
 static Exact list[(SIZE + MORE_SIZE) / 4];
 
 static Exact *of(const void *at) {

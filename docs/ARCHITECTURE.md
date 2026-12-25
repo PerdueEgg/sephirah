@@ -173,6 +173,14 @@ again until it has it. After a warp `save_store` writes the state from before it
 tables when a game begins, and over a floor's own list (`FloorData`) before the floor is made. The ruleset is `g_progress.unused_36` in the saved game: 0 = PS1, 1 = Saturn. Only addresses are in this
 repository, no numbers. Item numbers differ by the five items that were cut. Test options: `--saturn FILE`, `--rules 1` (2 = ask).
 
+`port/sdk/progress.c` has the way through the tower. This version visits the same floor files in another order, some twice, and asks for `g_region` all over its code to know which floor it is on. So
+`g_region` keeps this version's number of the file, and only what is shown or goes by depth uses the Saturn's (`progress_number`). `progress_leave` decides what comes next.
+
+**Guests.** Most floors have other creatures on the Saturn, and a floor file only holds the code, tables and models of its own ones. Nine floor files that together have every creature can be loaded a second
+time, into memory of our own from `0x80c00000` on (`port/host/guests.c`): every word that points into the file is moved, and `tools/build.py` compiles their functions once more with the addresses there. A
+guest's entry then takes the place of one of the floor's own in its list of creatures. Rooms ask for people by their place in that list, so people keep theirs. Pictures of creatures and people go to
+`0x80e80000`, 128 KB for each kind, and the sound banks of the floor are exchanged too.
+
 ## Wording
 
 Menus use the terms of other games: labels of one or two words in Title Case, descriptions of at most two short sentences that begin with what the option does.

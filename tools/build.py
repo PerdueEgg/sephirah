@@ -107,7 +107,11 @@ def chunks(asm):
             else: i += 1
     return t
 
-def floor_file(name, places, parts, names, obj):
+# Floor files whose creatures can live on other floors too (port/sdk/creatures.c). They are loaded into memory of our own, and have their functions once more, with the addresses there.
+GUESTS = ['BF05_0', 'BF09_2', 'BF12', 'BF14', 'BF17', 'BF20_0', 'BF03', 'BF12F', 'BF15_0']
+GUESTS_AT, GUEST_ROOM, FLOOR_AT, FLOOR_END = 0x80c00000, 0x40000, 0x8010e000, 0x80141800
+
+def floor_file(name, places, parts, names, obj, by=0):
     """One floor file: a copy of every function that it has, each with the addresses of this file. parts: {function: (number of its unit, chunks)}"""
     first, functions = places; out = []; rows = []; absent = set(); addresses = set(); units = {}
     for fn, at, _ in functions:
@@ -122,6 +126,7 @@ def floor_file(name, places, parts, names, obj):
             if v is None and re.match(r'D\d+_8[0-9a-f]{7}$', n): v = int(n[-8:], 16)
             if v is None: return m[0]
             if v >= 0x81000000: absent.add(n); v = 0
+            if by and FLOOR_AT <= v < FLOOR_END: v += by
             addresses.add(v); return '_a_%08x' % v
         for l in lines:
             if re.match(r'\s*\.(ascii|string)', l): out.append(l); continue
@@ -135,7 +140,7 @@ def floor_file(name, places, parts, names, obj):
             if s and n != 'code_before': add(k, lines, None, {}, 's%d_%s' % (k, n))
     for fn, at, mine in functions:
         if fn not in parts: continue
-        k, c = parts[fn]; label = '_n_%s_%08x_%s' % (name, at, fn)
+        k, c = parts[fn]; at += by; label = '_n_%s_%08x_%s' % (name, at, fn)
         for n, s, lines in c:
             if n == fn: add(k, lines, fn, mine, label)
         rows.append((at, label[3:], fn))
@@ -219,6 +224,12 @@ def main():
             rows, absent, a_ = work[f].result(); addresses |= a_; floors.append(os.path.join(o, 'floor_%s.o' % f)); decl |= {l for _, l, _ in rows}
             if absent: print(f, 'lacks', *sorted(absent))
             t.append('const PortFunction port_functions_%s[] = {\n%s\n    {0, 0, 0}\n};' % (f, '\n'.join('    {0x%08x, (void *)n_%s, "%s"},' % r for r in rows)))
+        guests = [('%s_G' % f, f, GUESTS_AT + i * GUEST_ROOM) for i, f in enumerate(GUESTS)]
+        work = [ex.submit(floor_file, g, places[f], parts, names, os.path.join(o, 'floor_%s.o' % g), at - FLOOR_AT) for g, f, at in guests]
+        for (g, f, at), w in zip(guests, work):
+            rows, absent, a_ = w.result(); addresses |= a_; floors.append(os.path.join(o, 'floor_%s.o' % g)); decl |= {l for _, l, _ in rows}
+            t.append('const PortFunction port_functions_%s[] = {\n%s\n    {0, 0, 0}\n};' % (g, '\n'.join('    {0x%08x, (void *)n_%s, "%s"},' % r for r in rows)))
+    t.append('const PortGuest port_guests[] = {\n%s\n    {0, 0, 0}\n};' % '\n'.join('    {"%s", 0x%08x, port_functions_%s},' % (f, at, g) for g, f, at in guests))
     t.append('const PortProgram port_programs[] = {\n%s\n    {0, 0}\n};' % '\n'.join('    {"\\\\%s.BIN;1", port_functions_%s},' % (f.upper(), f) for f in [i for i in PROGRAMS if i != 'main'] + list(places)))
     gen = os.path.join(o, 'functions.c')
     open(gen, 'w').write('/* made by tools/build.py */\n#include "host.h"\n' + ''.join('extern void n_%s(void);\n' % n for n in sorted(decl)) + '\n'.join(t) + '\n')

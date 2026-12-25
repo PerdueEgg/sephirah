@@ -91,7 +91,7 @@ static const Row computer[] = {
 static int warp_to = 1;
 #define NO_SAVE " Disables saving until you return to the title screen."
 static const Row warps[] = {
-    {"Floor", "Select a tower floor with Left and Right, then press Enter." NO_SAVE, &warp_to, WARP_NUMBER, 0, WARP_FLOORS - 1, 1},
+    {"Floor", "Select a tower floor with Left and Right, then press Enter. The Saturn ruleset has 21 floors." NO_SAVE, &warp_to, WARP_NUMBER, 0, WARP_FLOORS - 1, 1},
     {"Floor Exit", "Moves you next to the exit of the current floor.", 0, WARP, WARP_LIGHT},
     {"Hungones", "Walk under the Hungones to wake it, then step back." NO_SAVE, 0, WARP, WARP_HUNGONES},
     {"Fans", "Spinning fans on floor 16." NO_SAVE, 0, WARP, WARP_SQUARES},

@@ -4,6 +4,8 @@
 typedef struct { unsigned at; void *function; const char *name; } PortFunction;
 typedef struct { const char *file; const PortFunction *functions; } PortProgram;
 extern const PortFunction port_functions_main[];
+typedef struct { const char *file; unsigned at; const PortFunction *functions; } PortGuest;
+extern const PortGuest port_guests[];           /* floor files whose creatures can be on other floors (guests.c) */
 extern const PortProgram port_programs[];        /* the others, by the file that they come from */
 
 /* memory.c */
@@ -11,9 +13,10 @@ int memory_start(void);                         /* the console's memory at the c
 #define RAM_START 0x80000000u
 #define RAM_SIZE 0x200000u
 #define MORE_START 0x80800000u                  /* memory of our own that the lists for the graphics chip can point to */
-#define MORE_SIZE 0x400000u
+#define MORE_SIZE 0x800000u                     /* from 0x80c00000 on: guests (tools/build.py), then pictures of creatures (port/sdk/creatures.c) */
 
 /* patch.c */
+void patch_guest(const PortFunction *list);
 void patch_program(const PortFunction *list);   /* our functions over the originals of a program that was just loaded */
 void *patch_at(const char *name);
 int patch_missing(void);                        /* how many functions were called that do not exist yet */

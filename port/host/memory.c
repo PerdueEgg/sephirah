@@ -13,7 +13,7 @@ int memory_start(void) {
             return 0;
         }
     }
-    if (VirtualAlloc((void *)MORE_START, MORE_SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE) != (void *)MORE_START) {
+    if (VirtualAlloc((void *)MORE_START, MORE_SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE) != (void *)MORE_START) {
         return 0;
     }
     if (memory) {                               /* what the console leaves at address 0: the game reads there through empty pointers, and one place needs it not to be 0 */

@@ -74,10 +74,14 @@ Some features of the Saturn original are missing from the PS1 version. F1, **Gam
 With a disc image of the Saturn version (Japan, T-33901G), every new game asks for a ruleset. The save keeps it.
 
 - *PS1*: the original PS1 balance
-- *Saturn*: the Saturn's enemy stats, starting HP, item chances, floor size, and numbers of enemies and items
+- *Saturn*: the progression and balance of the Saturn version
+  - 21 floors in the Saturn's order, with its story steps and music
+  - the Saturn's enemies on each floor, with their stats
+  - larger floors, and the Saturn's numbers of enemies and items
+  - 166 HP at the start, and the Saturn's item chances
 
 The Saturn values are read from your disc image. Sephirah finds it next to the PS1 disc image, or you can set it under F1, System.
-The PS1's 31 floors, their story and the enemy types of each floor are still used; the Saturn's 21 floors are planned.
+Dialogue, the town and the training dungeon are still those of the PS1 version.
 
 ## Warp
 
