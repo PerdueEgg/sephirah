@@ -194,3 +194,9 @@ void rules_log(void) {
     host_log("region %x (%d) flags %x music %x: %d creatures, %d things, %d pieces of rooms; hp %d, kind 18: %d %d %d drops %x", g_region, progress_number(), g_progress.flags, g_floor_music[g_region & 0x1f], enemies, things, rooms, g_hp, g_enemy_stats[17].hp, g_enemy_stats[17].defence,
         g_enemy_stats[17].experience, g_enemy_stats[17].drops[0]);
 }
+
+/* The Collector came to the town with the PlayStation version. */
+#define COLLECTOR(n) \
+    Actor *(*before_collector_##n##_make)(void); \
+    Actor *restored_collector_##n(void) { return rules_saturn() ? 0 : before_collector_##n##_make(); }
+COLLECTOR(1) COLLECTOR(2) COLLECTOR(3) COLLECTOR(4) COLLECTOR(5) COLLECTOR(6) COLLECTOR(7) COLLECTOR(8) COLLECTOR(9)

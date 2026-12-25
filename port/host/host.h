@@ -39,6 +39,10 @@ unsigned video_blanks(void);
 /* audio.c */
 void audio_cd(const short *sound, int count, int rate, int channels);        /* sound that has come from the disc */
 void audio_cd_stop(void);
+int saturn_film_open(const char *name);         /* "OP01": port/host/saturn_film.c */
+int saturn_film_go(double seconds);
+void saturn_film_close(void);
+const unsigned char *saturn_film_picture(int *w, int *h);       /* 0 = none is running */
 void audio_blank(void);                         /* the sound of one picture's time */
 
 void audio_pause(int on);

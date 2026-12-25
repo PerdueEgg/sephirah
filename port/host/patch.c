@@ -24,14 +24,14 @@ static unsigned __cdecl not_there(const PortFunction *f) {
 
 /* functions that stand in for the game's own ones (port/sdk/language.c, render.c, walk.c); they call those if they need them */
 extern const struct { const char *name; void *function; } port_instead[];
-extern void render_quad_add_16(void), render_quad_add_4(void), render_picture_split(void), render_scene_begin(void), render_scene_end(void), render_floor_draw(void), render_actor_near(void), render_position_near(void), render_part_draw(void), render_model_show(void), render_model_draw(void), render_job_run(void), render_frame_draw(void), walk_player(void), walk_camera_turn(void), walk_swing_draw(void);
+extern void film_play_either(void), render_quad_add_16(void), render_quad_add_4(void), render_picture_split(void), render_scene_begin(void), render_scene_end(void), render_floor_draw(void), render_actor_near(void), render_position_near(void), render_part_draw(void), render_model_show(void), render_model_draw(void), render_job_run(void), render_frame_draw(void), walk_player(void), walk_camera_turn(void), walk_swing_draw(void);
 extern void restored_room_sounds(void), warp_floor_choose(void), warp_status_screen(void), warp_stage_start(void), warp_save_store(void), warp_save_load(void), warp_scores_update(void), rules_item_level(void), progress_leave(void), progress_prepare(void), progress_draw_large(void), progress_draw_level(void), progress_draw(void), progress_score(void), warp_hp_take(void), warp_floor_make(void);
 static void *instead(const char *name) {
     static const struct { const char *name; void *function; } drawing[] = {
         {"quad_add_16", render_quad_add_16}, {"quad_add_4", render_quad_add_4}, {"picture_split", render_picture_split},
         {"scene_begin", render_scene_begin}, {"scene_end", render_scene_end}, {"floor_draw", render_floor_draw}, {"actor_is_near_camera", render_actor_near}, {"position_is_near_camera", render_position_near},
         {"part_draw", render_part_draw}, {"model_show", render_model_show}, {"model_draw", render_model_draw}, {"job_run", render_job_run}, {"frame_draw", render_frame_draw},
-        {"player_walk", walk_player}, {"camera_turn", walk_camera_turn}, {"swing_draw", walk_swing_draw},
+        {"film_play", film_play_either}, {"player_walk", walk_player}, {"camera_turn", walk_camera_turn}, {"swing_draw", walk_swing_draw},
         {"room_sounds_update", restored_room_sounds}, {"floor_choose", warp_floor_choose}, {"stage_leave", progress_leave}, {"floor_prepare", progress_prepare}, {"number_draw_large", progress_draw_large}, {"gauge_draw_level", progress_draw_level},
         {"number_draw", progress_draw}, {"score_insert", progress_score}, {"status_screen", warp_status_screen}, {"stage_start", warp_stage_start},
         {"save_store", warp_save_store}, {"save_load", warp_save_load}, {"item_level", rules_item_level}, {"scores_update", warp_scores_update}, {"hp_take", warp_hp_take}, {"floor_make", warp_floor_make}, {0, 0},
@@ -55,11 +55,15 @@ static void *instead(const char *name) {
 BEFORE(hanged_man_swing, hanged_man_swing) BEFORE(hanged_man_go, hanged_man_go) BEFORE(hanged_man_ground_strike, hanged_man_ground_strike)
 BEFORE(bf13_square_tremble, square_tremble) BEFORE(bf13_square_spin, square_spin) BEFORE(bf13_square_sway, square_sway)
 BEFORE(reaper_blade_thrown, reaper_blade_thrown) BEFORE(absolute_god_feather, absolute_god_feather) BEFORE(tower_choose, tower_choose)
+BEFORE(collector_1_make, collector_1) BEFORE(collector_2_make, collector_2) BEFORE(collector_3_make, collector_3) BEFORE(collector_4_make, collector_4)
+BEFORE(collector_9_make, collector_9) BEFORE(collector_5_make, collector_5) BEFORE(collector_6_make, collector_6) BEFORE(collector_7_make, collector_7) BEFORE(collector_8_make, collector_8)
 static const struct { const char *name; void **before; void *function; } befores[] = {
 #define ROW(name, stands) {#name, &before_##name, restored_##stands}
     ROW(hanged_man_swing, hanged_man_swing), ROW(hanged_man_go, hanged_man_go), ROW(hanged_man_ground_strike, hanged_man_ground_strike),
     ROW(bf13_square_tremble, square_tremble), ROW(bf13_square_spin, square_spin), ROW(bf13_square_sway, square_sway),
-    ROW(reaper_blade_thrown, reaper_blade_thrown), ROW(absolute_god_feather, absolute_god_feather), ROW(tower_choose, tower_choose), {0, 0, 0},
+    ROW(reaper_blade_thrown, reaper_blade_thrown), ROW(absolute_god_feather, absolute_god_feather), ROW(tower_choose, tower_choose),
+    ROW(collector_1_make, collector_1), ROW(collector_2_make, collector_2), ROW(collector_3_make, collector_3), ROW(collector_4_make, collector_4),
+    ROW(collector_9_make, collector_9), ROW(collector_5_make, collector_5), ROW(collector_6_make, collector_6), ROW(collector_7_make, collector_7), ROW(collector_8_make, collector_8), {0, 0, 0},
 };
 static const PortFunction *last_list;
 

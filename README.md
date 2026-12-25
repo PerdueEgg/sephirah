@@ -5,7 +5,7 @@ A PC port of **Baroque: Yuganda Mousou** (Sting, PlayStation, 1999), built on th
 two original ones: the PlayStation's additional content, with the Saturn's look and balance as options.
 
 **You need your own copy of the game.** Nothing from the disc is in this repository or in the program: it reads
-everything from an image of the disc `SLPM-86341` (a `.cue` with its `.bin` files).
+everything from an image of the disc `SLPM-86341` (a `.cue` with its `.bin` files), either as it is or with the English patch 1.0.2 applied.
 
 ## Where it is
 
@@ -79,8 +79,11 @@ With a disc image of the Saturn version (Japan, T-33901G), every new game asks f
   - the Saturn's enemies on each floor, with their stats
   - larger floors, and the Saturn's numbers of enemies and items
   - 166 HP at the start, and the Saturn's item chances
+  - the Cursebringer on floor 4, and no Collector in the town
 
-The Saturn values are read from your disc image. Sephirah finds it next to the PS1 disc image, or you can set it under F1, System.
+The Saturn disc also provides its movies (F1, Graphics, Movies): the opening is a different one, and the sound is 44.1 kHz stereo.
+
+The Saturn values are read from your disc image, the Japanese one or the one with the English patch 1.0.1. With the patch its movies have English subtitles. Sephirah finds it next to the PS1 disc image, or you can set it under F1, System.
 Dialogue, the town and the training dungeon are still those of the PS1 version.
 
 ## Warp
@@ -98,7 +101,7 @@ The translation of the menus, items and messages is this project's own, with the
   notes on the game's story and words; the patch is by Plissken. The names of things follow it too, and the films get its subtitles.
 - *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about four of five of the lines; where the remake says something else, the fan translation fills the gap.
 
-You still need the unchanged Japanese disc for the game itself. Sephirah looks for the other two in its own folder, the folder above and the folders beside it, and beside the game's disc;
+The disc with the English patch also works as the game's disc, so you do not need the Japanese one beside it. Its font, with small pictures for the kinds of items, is used for all English text, the official one too (F1, Language, Text Font). Sephirah looks for the other discs in its own folder, the folder above and the folders beside it, and beside the game's disc;
 if it does not find them, set them under F1, System. Without either, the conversations stay in Japanese.
 
 ## More
@@ -111,7 +114,7 @@ if it does not find them, set them under F1, System. Without either, the convers
 [Zeptar](https://github.com/verdite-project/zeptar), the PC port of Shadow Tower, is the model for this project, and its
 software versions of the console's graphics and geometry processors are used here.
 
-The narrow letters of the English texts are made from [Liberation Sans](https://github.com/liberationfonts) (SIL Open Font License, [third_party/liberation-LICENSE](third_party/liberation-LICENSE)).
+The settings menu uses [Source Sans 3](https://github.com/adobe-fonts/source-sans) (SIL Open Font License, [third_party/fonts](third_party/fonts)), drawn by [stb_truetype](https://github.com/nothings/stb) (public domain). Without the patch's disc, the narrow letters of the English texts are made from [Liberation Sans](https://github.com/liberationfonts) (SIL Open Font License, [third_party/liberation-LICENSE](third_party/liberation-LICENSE)).
 
 ## License
 

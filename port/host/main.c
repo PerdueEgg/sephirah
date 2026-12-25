@@ -8,6 +8,7 @@
 #include <string.h>
 #include "host.h"
 #include "../text/text.h"
+#include "../text/saturn.h"
 #include "settings.h"
 #include "../text/text.h"
 
@@ -251,6 +252,9 @@ static void other_keep(int which) {
     }
 }
 
+/* The Saturn's disc with the English patch is better than the Japanese one. */
+static int missing(int which) { return !dialogue_have(which) || which == 3 && !saturn_patched(); }
+
 static void look_in(const char *place, int deeper) {
     char name[1100];
     WIN32_FIND_DATAA f;
@@ -270,13 +274,13 @@ static void look_in(const char *place, int deeper) {
             }
         } else if (end && (!_stricmp(end, ".bin") || !_stricmp(end, ".iso") || !_stricmp(end, ".img")) && (f.nFileSizeHigh || f.nFileSizeLow > 100 << 20)) {
             for (which = 1; which <= 3; which++) {
-                if (!dialogue_have(which) && dialogue_open(which, name) > 0) {
+                if (missing(which) && dialogue_open(which, name) > 0) {
                     other_keep(which);
                     break;
                 }
             }
         }
-    } while ((!dialogue_have(1) || !dialogue_have(2) || !dialogue_have(3)) && FindNextFileA(h, &f));
+    } while ((missing(1) || missing(2) || missing(3)) && FindNextFileA(h, &f));
     FindClose(h);
 }
 
@@ -295,9 +299,10 @@ static void others_find(void) {
             dialogue_open(which, path);
         }
     }
-    if (options.frames || dialogue_have(1) && dialogue_have(2) && dialogue_have(3)) {
+    if (options.frames || dialogue_have(1) && dialogue_have(2) && dialogue_have(3) && (saturn_patched() || GetPrivateProfileIntA("sephirah", "looked", 0, ini) >= 2)) {
         return;
     }
+    WritePrivateProfileStringA("sephirah", "looked", "2", ini);         /* 2: also for the Saturn's disc with the patch */
     snprintf(place, sizeof place, "%s", folder);
     look_in(place, 0);
     cut = strrchr(place, '\\');

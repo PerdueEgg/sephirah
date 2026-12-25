@@ -114,6 +114,7 @@ enum { BF03, BF05_0, BF09_2, BF12, BF12F, BF14, BF15_0, BF17, BF20_0, NONE };
 static const struct { const char *file; u8 region; } houses[] = {{"BF03", 6}, {"BF05_0", 5}, {"BF09_2", 0x0c}, {"BF12", 0x0f}, {"BF12F", 0}, {"BF14", 0x12}, {"BF15_0", 0x13}, {"BF17", 0x18}, {"BF20_0", 0x1e}};
 static const u8 homes[25] = {NONE, BF15_0, BF17, BF05_0, BF17, BF20_0, BF14, BF20_0, BF09_2, BF14, BF05_0, BF09_2, BF12, BF09_2, BF20_0, BF05_0, BF12, BF03, NONE, BF14, BF12F, BF12, BF17, BF05_0, BF05_0};
 
+enum { CURSEBRINGER = 43 };                     /* the Saturn's number; here 66 */
 static u16 own_music[34], own_banks[39][4];
 static s32 kept;
 static FileLoad list[16];
@@ -170,8 +171,14 @@ void *progress_choose(void) {
     memset(g_region_banks[1] + row * 4 + 1, 0, 6);
     for (n = 0, to = list; f->kinds[n] && n < 24; n++) {
         s32 kind = f->kinds[n], same = kind == 24 ? 3 : kind, k;
+        if (kind == CURSEBRINGER && progress_number() == 4) {        /* he is on the Saturn's floor 4 too; the other people are the same in both versions */
+            to->id = 0x64;
+            to->packed = 1;
+            to->dest = (void *)(PICTURES + PICTURES_ROOM * slot++);
+            to++;
+        }
         if (kind > 24) {
-            continue;                           /* the people are the same in both versions */
+            continue;
         }
         for (k = 1; bank_of(same) && k < 4 && g_region_banks[1][row * 4 + k] != bank_of(same); k++) {
             if (!g_region_banks[1][row * 4 + k]) {
@@ -219,6 +226,8 @@ enum { PLACES = 16 };
 static SpawnEntry spawns[PLACES + 8], loads[16];
 static u16 shares[PLACES + 9];
 
+static s32 one_more;
+
 static s32 creature_find(s32 kind, const SpawnEntry *own, s32 count, SpawnEntry *to) {
     s32 k, house;
     FloorData *floor;
@@ -228,7 +237,7 @@ static s32 creature_find(s32 kind, const SpawnEntry *own, s32 count, SpawnEntry 
             return 1;
         }
     }
-    house = kind < 25 ? homes[kind] : NONE;
+    house = kind < 25 ? homes[kind] : kind == 66 ? BF05_0 : NONE;
     if (house == NONE) {
         host_log("no home for creature %d", kind);
         return 0;
@@ -253,6 +262,7 @@ static s32 creature_find(s32 kind, const SpawnEntry *own, s32 count, SpawnEntry 
 static s32 creatures_come(const SaturnFloor *f, SpawnEntry *own, s32 count) {
     SpawnEntry one;
     s32 n, k, load = 0, place = 0, more = PLACES, last = -1;
+    one_more = 0;
     here = 0;                                   /* fresh guests for each floor: they keep things in their files */
     memcpy(spawns, own, PLACES * sizeof *own);
     memset(shares, 0, sizeof shares);
@@ -276,6 +286,12 @@ static s32 creatures_come(const SaturnFloor *f, SpawnEntry *own, s32 count) {
         spawns[k] = loads[load++] = one;
         shares[k] = f->shares[n];
         last = k;
+    }
+    for (n = 0; f->kinds[n] && n < 24; n++) {
+        if (f->kinds[n] == CURSEBRINGER && progress_number() == 4 && spawns[count].kind == 0xff && creature_find(66, own, count, &one)) {
+            spawns[count] = loads[load++] = one;
+            one_more = 1;
+        }
     }
     for (k = 0; k < count; k++) {
         if (own[k].kind >= 50) {
@@ -303,7 +319,7 @@ s32 progress_prepare(void) {
     g_floor->spawns = loads;                    /* in the order of their files */
     result = n_floor_prepare();
     g_floor->spawns = spawns;
-    g_floor->spawn_count = count;
+    g_floor->spawn_count = count + one_more;
     for (n = 0; n < 8 && g_enemy_files[n].pictures; n++) {
         s32 by = PICTURES + PICTURES_ROOM * n - g_enemy_files[n].pictures;
         g_enemy_files[n].pictures += by;

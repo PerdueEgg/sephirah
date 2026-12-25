@@ -1243,7 +1243,7 @@ static void television(GLuint t, float x0, float y0, float x1, float y1, int x, 
     gl_DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 
-void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, double now) {
+void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, double now, int film) {
     GpuDisplay d;
     float form, fit;
     int ww, wh, wide, high, fit_wide, fit_high, smooth = settings.smooth ? GL_LINEAR : GL_NEAREST;
@@ -1269,14 +1269,14 @@ void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, dou
     glUseProgram(show_program);
     glBindVertexArray(empty_array);
     /* The world has the shape that is wanted. A picture as it is (films, titles) keeps square dots and goes into the middle; with 4 to 3 all is as on a TV. */
-    form = settings.aspect == 5 ? 4 / 3.0f : on && wide_shown ? shape() : d.w && d.h ? d.w / (float)d.h : OWN;
+    form = film || settings.aspect == 5 ? 4 / 3.0f : on && wide_shown ? shape() : d.w && d.h ? d.w / (float)d.h : OWN;
     fit = shape();
     fit_wide = ww > wh * fit ? (int)(wh * fit + 0.5f) : ww;
     fit_high = (int)(fit_wide / fit + 0.5f);
     wide = fit_wide > fit_high * form ? (int)(fit_high * form + 0.5f) : fit_wide;
     high = (int)(wide / form + 0.5f);
     gl_Viewport((ww - wide) / 2, (wh - high) / 2, wide, high);
-    if (on && !d.rgb24) {
+    if (on && !d.rgb24 && !film) {
         if (d.enabled && d.w && d.h) {
             float edge = 0.5f / scale, side = edge / across;             /* (not into what lies beside it) */
             television(target, (d.x + side) / 1024.0f, (d.y + d.h - edge) / 512.0f, (d.x + d.w - side) / 1024.0f, (d.y + edge) / 512.0f, (ww - wide) / 2, (wh - high) / 2, wide, high);

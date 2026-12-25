@@ -18,7 +18,7 @@ typedef struct {
     int bright;                                 /* 100 = as it is */
     int fullscreen, window, smooth;             /* window: how high, in dots */
     int volume, music, effects;                 /* 0 to 100 */
-    int english, skip_films;
+    int english, skip_films, saturn_films;
     int patch_font;                             /* the letters of the English patch, if its disc is there */
     int dialogue, film_words;                   /* conversations: 0 = Japanese, 1 = the fans' translation, 2 = the remake's; films with the fans' subtitles */
     int modern, look;                           /* 1 = mouse, two sticks, walking in any direction; 1 = one can look up and down */

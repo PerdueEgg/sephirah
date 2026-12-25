@@ -1,0 +1,296 @@
+/* The Saturn version's films (.CAK): Sega's FILM files with Cinepak pictures and CRI's ADX sound, read from the player's own disc image. Written from the formats' descriptions. */
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+#include "host.h"
+#include "../text/saturn.h"
+
+enum { WIDE = 352, HIGH = 224, EDGE = 8 };      /* the console shows 240 lines: 8 black ones above and below */
+typedef struct { unsigned at, size, when, long_; } Sample;
+static struct {
+    int on, count, next_picture, next_sound, shown;
+    unsigned sector, size, body, clock, rate, channels;
+    Sample *samples;
+    double time, owed;
+} film;
+static unsigned char picture[WIDE * (HIGH + 2 * EDGE) * 4];
+
+static unsigned get(const unsigned char *d, int bytes) {
+    unsigned v = 0;
+    while (bytes--) {
+        v = v << 8 | *d++;
+    }
+    return v;
+}
+
+/* ---- Cinepak: squares of 4 x 4 dots, each from one or four entries of two books that the file changes as it goes on ---- */
+
+typedef struct { unsigned char dot[4][3]; } Entry;
+static Entry books[8][2][256];                  /* for each strip: [0] four entries a square, [1] one */
+
+static unsigned char limit(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
+
+static void book_read(const unsigned char *d, const unsigned char *end, int id, Entry *book) {
+    int i, k, size = id & 4 ? 4 : 6;
+    unsigned mask = 0, flags = 0;
+    for (i = 0; i < 256; i++) {
+        if (id & 1 && !(mask >>= 1)) {
+            if (d + 4 > end) {
+                return;
+            }
+            flags = get(d, 4);
+            d += 4;
+            mask = 0x80000000;
+        }
+        if (!(id & 1) || flags & mask) {
+            int u = 0, v = 0;
+            if (d + size > end) {
+                return;
+            }
+            if (size == 6) {
+                u = (signed char)d[4];
+                v = (signed char)d[5];
+            }
+            for (k = 0; k < 4; k++) {
+                book[i].dot[k][0] = limit(d[k] + v * 2);
+                book[i].dot[k][1] = limit(d[k] - u / 2 - v);
+                book[i].dot[k][2] = limit(d[k] + u * 2);
+            }
+            d += size;
+        }
+    }
+}
+
+static void dot(int x, int y, const unsigned char *c) {
+    unsigned char *to = picture + ((y + EDGE) * WIDE + x) * 4;
+    if (y >= HIGH - 2 || x >= WIDE - 2) {       /* rubbish in all of them; a TV does not show it */
+        return;
+    }
+    to[0] = c[0], to[1] = c[1], to[2] = c[2], to[3] = 255;
+}
+
+static void squares(const unsigned char *d, const unsigned char *end, int id, Entry (*book)[256], int top, int bottom) {
+    unsigned mask = 0, flags = 0;
+    int x, y, i, k;
+#define NEXT_BIT() if (!(mask >>= 1)) { if (d + 4 > end) { return; } flags = get(d, 4); d += 4; mask = 0x80000000; }
+    for (y = top; y < bottom && y + 4 <= HIGH; y += 4) {
+        for (x = 0; x < WIDE; x += 4) {
+            if (id & 1) {
+                NEXT_BIT()
+                if (!(flags & mask)) {
+                    continue;                   /* as it was */
+                }
+            }
+            if (!(id & 2)) {
+                NEXT_BIT()
+            }
+            if (id & 2 || !(flags & mask)) {
+                if (d >= end) {
+                    return;
+                }
+                for (i = 0; i < 16; i++) {
+                    dot(x + i % 4, y + i / 4, book[1][*d].dot[i / 8 * 2 + i % 4 / 2]);
+                }
+                d++;
+            } else {
+                if (d + 4 > end) {
+                    return;
+                }
+                for (k = 0; k < 4; k++) {
+                    for (i = 0; i < 4; i++) {
+                        dot(x + k % 2 * 2 + i % 2, y + k / 2 * 2 + i / 2, book[0][d[k]].dot[i]);
+                    }
+                }
+                d += 4;
+            }
+        }
+    }
+#undef NEXT_BIT
+}
+
+static void picture_read(const unsigned char *d, unsigned size) {
+    const unsigned char *end = d + size, *stop, *piece;
+    int i, strips, flags, top = 0;
+    if (size < 12) {
+        return;
+    }
+    flags = d[0];
+    strips = get(d + 8, 2);
+    d += 10;
+    if (get(d, 2) != 0x1000 && get(d, 2) != 0x1100) {   /* Sega has put 2 or 6 bytes between */
+        d += end - d > 6 && d[0] == 0xfe && !get(d + 1, 2) && d[3] == 6 ? 6 : 2;
+    }
+    for (i = 0; i < strips && i < 8 && d + 12 <= end; i++) {
+        int bottom = top + (int)get(d + 8, 2);
+        stop = d + get(d + 2, 2);
+        stop = stop > end || stop <= d ? end : stop;
+        if (i && !(flags & 1)) {
+            memcpy(books[i], books[i - 1], sizeof books[0]);
+        }
+        for (d += 12; d + 4 <= stop; d = piece) {
+            int id = d[0];
+            unsigned long_ = get(d + 1, 3);
+            piece = long_ < 4 || d + long_ > stop ? stop : d + long_;
+            if (id >= 0x20 && id < 0x28) {
+                book_read(d + 4, piece, id, books[i][id >> 1 & 1]);
+            } else if (id >= 0x30 && id < 0x33) {
+                squares(d + 4, piece, id, books[i], top, bottom);
+            }
+        }
+        d = stop;
+        top = bottom;
+    }
+}
+
+/* ---- ADX: 18 bytes are 32 samples of one channel ---- */
+
+static struct { int begun, first, second, old[2][2], kept; unsigned char rest[36]; } adx;       /* rest: what a piece of the file had too much for whole samples */
+
+static int sound_read(const unsigned char *new, unsigned size, short *to, int room) {
+    int n = 0, i;
+    unsigned c;
+    unsigned char *all = malloc(size + sizeof adx.rest), *d = all;
+    memcpy(all, adx.rest, adx.kept);
+    memcpy(all + adx.kept, new, size);
+    size += adx.kept;
+    adx.kept = 0;
+    if (!adx.begun && size > 32 && get(d, 2) == 0x8000) {
+        double a = M_SQRT2 - cos(2 * M_PI * get(d + 16, 2) / get(d + 8, 4)), b = M_SQRT2 - 1, k = (a - sqrt(a * a - b * b)) / b;
+        unsigned skip = get(d + 2, 2) + 4;
+        adx.first = (int)floor(k * 8192 + 0.5);
+        adx.second = (int)floor(-k * k * 4096 + 0.5);
+        adx.begun = 1;
+        d += skip;
+        size -= skip < size ? skip : size;
+    }
+    while (adx.begun && size >= 18 * film.channels && n + 32 <= room && !(d[0] & 0x80)) {
+        for (c = 0; c < film.channels; c++, d += 18) {
+            int scale = (int)(get(d, 2) & 0x1fff) + 1, *old = adx.old[c];
+            for (i = 0; i < 32; i++) {
+                int v = d[2 + i / 2] >> (i & 1 ? 0 : 4) & 15;
+                v = (v & 8 ? v - 16 : v) * scale + ((adx.first * old[0] + adx.second * old[1]) >> 12);
+                v = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+                old[1] = old[0];
+                old[0] = v;
+                to[(n + i) * film.channels + c] = v;
+            }
+        }
+        n += 32;
+        size -= 18 * film.channels;
+    }
+    if (size < 18 * film.channels) {
+        memcpy(adx.rest, d, adx.kept = size);
+    }
+    free(all);
+    return n;
+}
+
+/* ---- the file ---- */
+
+static unsigned char *sample_read(const Sample *s) {
+    unsigned char *d = malloc(s->size + 8);
+    memset(d, 0, s->size + 8);
+    if (film.body + s->at + s->size <= film.size) {
+        saturn_read(film.sector, film.body + s->at, s->size, d);
+    }
+    return d;
+}
+
+void saturn_film_close(void) {
+    free(film.samples);
+    memset(&film, 0, sizeof film);
+}
+
+/* name: "OP01" */
+int saturn_film_open(const char *name) {
+    char file[32];
+    unsigned char head[64], *table;
+    int i;
+    saturn_film_close();
+    snprintf(file, sizeof file, "%s.CAK", name);
+    if (!saturn_file(file, &film.sector, &film.size)) {
+        return 0;
+    }
+    saturn_read(film.sector, 0, sizeof head, head);
+    if (memcmp(head, "FILM", 4) || memcmp(head + 16, "FDSCcvid", 4) || memcmp(head + 24, "cvid", 4) || get(head + 28, 4) != HIGH || get(head + 32, 4) != WIDE || memcmp(head + 48, "STAB", 4)) {
+        host_log("%s: not a film that is known", file);
+        return 0;
+    }
+    film.body = get(head + 4, 4);
+    film.channels = head[37] > 1 ? 2 : 1;
+    film.rate = get(head + 40, 2);
+    film.clock = get(head + 56, 4);
+    film.count = get(head + 60, 4);
+    if (!film.clock || !film.rate || film.count > 100000 || 64 + film.count * 16 > (int)film.body) {
+        return 0;
+    }
+    table = malloc(film.count * 16);
+    saturn_read(film.sector, 64, film.count * 16, table);
+    film.samples = malloc(film.count * sizeof(Sample));
+    for (i = 0; i < film.count; i++) {
+        film.samples[i].at = get(table + i * 16, 4);
+        film.samples[i].size = get(table + i * 16 + 4, 4);
+        film.samples[i].when = get(table + i * 16 + 8, 4);
+        film.samples[i].long_ = get(table + i * 16 + 12, 4);
+    }
+    free(table);
+    memset(picture, 0, sizeof picture);
+    for (i = 3; i < (int)sizeof picture; i += 4) {
+        picture[i] = 255;
+    }
+    memset(&adx, 0, sizeof adx);
+    audio_cd_stop();
+    film.owed = 0.12;                           /* so much sound waits */
+    film.on = 1;
+    host_log("%s from the Saturn's disc", file);
+    return 1;
+}
+
+/* seconds: since the last time. 0 = it is over */
+int saturn_film_go(double seconds) {
+    static short sound[65536];
+    static double last_until;
+    if (!film.on) {
+        return 0;
+    }
+    for (; film.next_picture < film.count; film.next_picture++) {
+        Sample *s = &film.samples[film.next_picture];
+        if (s->when == 0xffffffff) {
+            continue;
+        }
+        if ((s->when & 0x7fffffff) > film.time * film.clock) {
+            break;
+        }
+        {
+            unsigned char *d = sample_read(s);
+            picture_read(d, s->size);
+            free(d);
+        }
+        last_until = ((s->when & 0x7fffffff) + s->long_) / (double)film.clock;
+        film.shown = 1;
+    }
+    film.owed += seconds;
+    while (film.owed > 0 && film.next_sound < film.count) {
+        Sample *s = &film.samples[film.next_sound++];
+        if (s->when == 0xffffffff) {
+            unsigned char *d = sample_read(s);
+            int n = sound_read(d, s->size, sound, sizeof sound / 2 / film.channels), i;
+            free(d);
+            for (i = 0; i < n; i += 2048) {
+                audio_cd(sound + i * film.channels, n - i < 2048 ? n - i : 2048, film.rate, film.channels);
+            }
+            film.owed -= n / (double)film.rate;
+        }
+    }
+    film.time += seconds;
+    return film.next_picture < film.count || film.time < last_until;
+}
+
+const unsigned char *saturn_film_picture(int *w, int *h) {
+    if (!film.on || !film.shown) {
+        return 0;
+    }
+    *w = WIDE;
+    *h = HIGH + 2 * EDGE;
+    return picture;
+}

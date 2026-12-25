@@ -36,6 +36,6 @@ struct SDL_Surface;
 int render_start(struct SDL_Window *window);   /* 0 = the PC cannot do it */
 void render_settings(void);
 /* the picture into the window, whichever is wanted: dots = the console's own one, or 0; over = the menu, or 0; now = the time, in the console's pictures */
-void render_show(const unsigned char *dots, int w, int h, struct SDL_Surface *over, double now);
+void render_show(const unsigned char *dots, int w, int h, struct SDL_Surface *over, double now, int film);     /* film: dots is one of the Saturn's, for a TV's shape */
 struct SDL_Surface *render_read(void);         /* what is in the window, for tests */
 #endif

@@ -26,6 +26,16 @@ static unsigned get(const unsigned char *d, unsigned size, unsigned at, int byte
 unsigned saturn_16(unsigned at) { return get(brq, brq_size, at - BRQ, 2); }
 unsigned saturn_32(unsigned at) { return get(brq, brq_size, at - BRQ, 4); }
 int saturn_there(void) { return brq != 0; }
+static int patched;
+int saturn_patched(void) { return brq && patched; }
+int saturn_file(const char *name, unsigned *sector, unsigned *size) { return brq && image_find(&image, name, sector, size); }
+
+void saturn_read(unsigned sector, unsigned at, unsigned size, unsigned char *to) {
+    unsigned char *all = malloc(size + 4096);
+    image_read(&image, sector + at / 2048, at % 2048 + size, all);
+    memcpy(to, all + at % 2048, size);
+    free(all);
+}
 
 int saturn_open(const char *path) {
     Image m;
@@ -46,13 +56,14 @@ int saturn_open(const char *path) {
     for (i = 0x060928e0 - BRQ; i < 0x06095c08 - BRQ; i++) {     /* the items */
         sum = (sum ^ (i < size ? d[i] : 0)) * 0x01000193;
     }
-    if (sum != 0x5dee817a) {
+    if (sum != 0x5dee817a && sum != 0x7cadbb34) {     /* the English patch has changed only where the texts are */
         host_log("%s: another version of the Saturn's disc (%08x)", path, sum);
         free(d);
         image_close(&m);
         return -1;
     }
     free(brq);
+    patched = sum == 0x7cadbb34;
     brq = d;
     brq_size = size;
     image_close(&image);

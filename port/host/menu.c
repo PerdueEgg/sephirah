@@ -39,7 +39,7 @@ static const Row language[] = {
     {"Text", "Language of menus, items and messages.", &settings.english, SWITCH, 0, 1, 1, languages},
     {"Text Font", "Font for English text. Fan Translation adds item icons and requires the fan translation disc.", &settings.patch_font, SWITCH, 0, 1, 1, fonts},
     {"Dialogue", "Language of conversations. Each English version requires its disc, set under System.", &settings.dialogue, NAMED, 0, 2, 1, talks},
-    {"Movie Subtitles", "Shows English subtitles in movies. Requires the fan translation disc.", &settings.film_words, SWITCH, 0, 1, 1, on_off},
+    {"Movie Subtitles", "Shows English subtitles in movies. Requires a disc with the fan patch, PS1 or Saturn.", &settings.film_words, SWITCH, 0, 1, 1, on_off},
 };
 static const Row display[] = {
     {"Fullscreen", "Borderless fullscreen at desktop resolution. Toggle with F11 or Alt+Enter.", &settings.fullscreen, SWITCH, 0, 1, 1, on_off},
@@ -57,6 +57,7 @@ static const Row graphics[] = {
     {"Anti-Aliasing", "MSAA. Smooths 3D edges.", &settings.samples, DOUBLED, 1, 8},
     {"Anisotropic Filtering", "Keeps angled floors and walls sharp without shimmer.", &settings.finer, DOUBLED, 1, 16},
     {"Depth Sorting", "Per-Pixel uses a depth buffer and fixes polygons drawn in the wrong order. PS1 sorts whole polygons.", &settings.depth, SWITCH, 0, 1, 1, depths},
+    {"Movies", "Saturn movies have a different opening and 44.1 kHz stereo sound. Requires the Saturn disc; subtitles require the fan patch.", &settings.saturn_films, SWITCH, 0, 1, 1, lights},
     {"Reduce Pop-In", "Draws walls, creatures and objects until the fog hides them.", &settings.reach, SWITCH, 0, 1, 1, on_off},
     {"Fog Distance", "Distance at which fog starts. Higher values increase visibility.", &settings.fog, PERCENT, 50, 400, 10, percent},
 };
@@ -86,7 +87,7 @@ static const Row handling[] = {
 static const Row computer[] = {
     {"Game Disc", "PS1 disc image, Japanese or with fan patch 1.0.2 applied. Selecting another restarts the program; unsaved progress is lost.", 0, OTHER_DISC},
     {"Fan Translation Disc", "Track 1 (.bin) of the PS1 disc with fan patch 1.0.2 applied. Used for dialogue and subtitles.", 0, ENGLISH_DISC, 1},
-    {"Saturn Disc", "Track 1 (.bin) of the Japanese Saturn disc. Enables the Saturn ruleset for new games.", 0, ENGLISH_DISC, 3},
+    {"Saturn Disc", "Track 1 (.bin) of the Saturn disc, Japanese or with fan patch 1.0.1 applied. Used for the Saturn ruleset and movies.", 0, ENGLISH_DISC, 3},
     {"PS2 Disc", "Disc image (.iso) of the US PS2 version. Used for the official dialogue.", 0, ENGLISH_DISC, 2},
     {"Quit Game", "Closes the program. Unsaved progress is lost.", 0, QUIT},
 };

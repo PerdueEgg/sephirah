@@ -178,14 +178,22 @@ static SDL_Surface *menu_picture(void) {
 
 static double clock_is;                         /* in the console's pictures, with parts of one; stands still with the menu */
 
+static int film_there(int *w, int *h) {          /* one of the Saturn's films: not from the console's memory */
+    const unsigned char *film = saturn_film_picture(w, h);
+    if (film) {
+        memcpy(pixels, film, *w * *h * 4);
+    }
+    return film != 0;
+}
+
 static void show_modern(void) {
-    int w = 0, h = 0;
+    int w = 0, h = 0, film = film_there(&w, &h);
     GpuDisplay d;
     gpu_get_display(&d);
-    if (!render_on() || d.rgb24) {
+    if (!film && (!render_on() || d.rgb24)) {
         gpu_display_rgba(pixels, &w, &h);
     }
-    render_show(w && h ? pixels : 0, w, h, menu_open() ? menu_picture() : 0, clock_is);
+    render_show(w && h ? pixels : 0, w, h, menu_open() ? menu_picture() : 0, clock_is, film);
     if (wanted()) {
         shot(w, h);
     }
@@ -196,12 +204,13 @@ static void show(void) {
     static int have_w, have_h;
     SDL_FRect to;
     float form;
-    int w, h, ww, wh;
+    int w, h, ww, wh, film;
     if (modern) {
         show_modern();
         return;
     }
-    if (!gpu_display_rgba(pixels, &w, &h)) {
+    film = film_there(&w, &h);
+    if (!film && !gpu_display_rgba(pixels, &w, &h)) {
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
         if (menu_open()) {
@@ -220,7 +229,7 @@ static void show(void) {
     SDL_UpdateTexture(picture, 0, pixels, w * 4);
     /* square dots, or 4 to 3 as on a TV */
     SDL_GetRenderOutputSize(renderer, &ww, &wh);
-    form = settings.aspect == 5 ? 4 / 3.0f : w / (float)h;
+    form = film || settings.aspect == 5 ? 4 / 3.0f : w / (float)h;
     to.w = ww > wh * form ? wh * form : ww;
     to.h = to.w / form;
     to.x = (ww - to.w) / 2;

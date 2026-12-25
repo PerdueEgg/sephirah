@@ -3,6 +3,8 @@
 #include "../host/host.h"
 #include "../mdec/mdec.h"
 #include "../host/settings.h"
+#include "../text/text.h"
+#include "../text/saturn.h"
 /* Films: Sony's libraries for reading pictures from the running disc (the St functions of libcd) and for the picture processor (libpress), on
  * Zeptar's decoder (port/mdec). The game's film player follows Sony's example program: it takes a packed picture from a ring of sectors, unpacks it, and is
  * called back for every strip that is done.
@@ -149,4 +151,49 @@ void DecDCTout(u32 *to, s32 size) {
         g_strip_done();
     }
     g_in_strip = 0;
+}
+
+/* ---- the Saturn's films ---- */
+
+typedef struct { char *name; s32 full_color, first; u32 last; s32 x, y, w, h; } FilmInfo;
+extern s32 n_movie_film_play(FilmInfo *info);
+extern void pad_update(void), screen_read_pad(void);
+extern u16 g_pad_pressed;
+s32 film_play_either(FilmInfo *info) {
+    RECT all = {0, 0, 1024, 512};
+    char name[16];
+    const char *from = info->name + strlen(info->name);
+    s32 i, goes = 1;
+    while (from > info->name && from[-1] != '\\') {
+        from--;
+    }
+    for (i = 0; i < 15 && from[i] && from[i] != '.'; i++) {
+        name[i] = from[i];
+    }
+    name[i] = 0;
+    /* with subtitles rather than without */
+    if (!settings.saturn_films || options.region >= 0 || (settings.english || disc_is_patched()) && settings.film_words && !saturn_patched() && dialogue_have(1) || !saturn_film_open(name)) {
+        return n_movie_film_play(info);
+    }
+    ClearImage(&all, 0, 0, 0);
+    DrawSync(0);
+    g_runs = 1;
+    if (settings.skip_films) {
+        g_film_keys |= 2;
+    }
+    while (goes) {
+        pad_update();
+        goes = saturn_film_go(1 / 59.826);
+        VSync(0);
+        screen_read_pad();
+        SetDispMask(1);
+        if (((g_film_keys & 1) && (g_pad_pressed & 0x40)) || ((g_film_keys & 2) && (g_pad_pressed & 0x800))) {
+            break;
+        }
+    }
+    saturn_film_close();
+    SetDispMask(0);
+    g_runs = 0;
+    audio_cd_stop();
+    return !goes;
 }
