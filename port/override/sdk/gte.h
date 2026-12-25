@@ -11,6 +11,29 @@
 #define gte_strgb3_g4(p) (stgte_swc2(20, (char *)(p) + 4), stgte_swc2(21, (char *)(p) + 12), stgte_swc2(22, (char *)(p) + 20))
 #define gte_strgb3_gt4(p) (stgte_swc2(20, (char *)(p) + 4), stgte_swc2(21, (char *)(p) + 16), stgte_swc2(22, (char *)(p) + 28))
 #define gte_stmac2(r) stgte_swc2(26, (void *)(r))
+/* what the high resolution needs goes along (port/render/exact.h) */
+#include "../../render/exact.h"
+#undef gte_rtps
+#undef gte_rtpt
+#undef gte_dpcl
+#undef gte_stsxy
+#undef gte_strgb
+#undef gte_strgb3_g4
+#undef gte_strgb3_gt4
+#undef gte_stsxy3_f4
+#undef gte_stsxy3_g4
+#undef gte_stsxy3_gt4
+#define exact_three(reg, p, a, b, c) (exact_store(reg, (char *)(p) + (a)), exact_store((reg) + 1, (char *)(p) + (b)), exact_store((reg) + 2, (char *)(p) + (c)))
+#define gte_rtps() exact_project(0)
+#define gte_rtpt() exact_project(1)
+#define gte_dpcl() exact_light()
+#define gte_stsxy(r) exact_store(14, (void *)(r))
+#define gte_strgb(r) exact_store(22, (void *)(r))
+#define gte_strgb3_g4(p) exact_three(20, p, 4, 12, 20)
+#define gte_strgb3_gt4(p) exact_three(20, p, 4, 16, 28)
+#define gte_stsxy3_f4(p) exact_three(12, p, 8, 12, 16)
+#define gte_stsxy3_g4(p) exact_three(12, p, 8, 16, 24)
+#define gte_stsxy3_gt4(p) exact_three(12, p, 8, 20, 32)
 /* c = a * b, without the places */
 #define gte_MulMatrix0(a, b, c)                                                       \
     { gte_SetRotMatrix(a);                                                            \

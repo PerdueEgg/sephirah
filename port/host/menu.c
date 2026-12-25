@@ -17,15 +17,20 @@ typedef struct {
     int low, high, step;
     const char *const *names;
 } Row;
-enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT };
+enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED };
 
-static const char *const on_off[] = {"Off", "On"}, *const pictures[] = {"Sharp dots", "Smooth"}, *const languages[] = {"Japanese", "English"};
+static const char *const on_off[] = {"Off", "On"}, *const pictures[] = {"Sharp dots", "Smooth"}, *const looks[] = {"PlayStation's own", "New"}, *const lights[] = {"PlayStation", "Saturn"},
+    *const sizes[] = {"As the window", "1 x", "2 x", "3 x", "4 x", "5 x", "6 x", "7 x", "8 x", "9 x"}, *const languages[] = {"Japanese", "English"};
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 
 static const Row display[] = {
+    {"Picture", "New: drawn by the graphics card in a high resolution, with straight edges and without grain. PlayStation's own: dot by dot as the console did.", &settings.new_picture, SWITCH, 0, 1, 1, looks},
+    {"Resolution", "For the new picture: how many times the PlayStation's 384 x 240. More than the window needs makes edges softer.", &settings.resolution, NAMED, 0, 9, 1, sizes},
+    {"Textures", "For the new picture: walls and creatures with sharp dots as they were drawn, or smooth.", &settings.smooth_pictures, SWITCH, 0, 1, 1, pictures},
+    {"Light", "For the new picture. Saturn: the light of the Saturn version, with deeper black and stronger colors, and less dark in the distance.", &settings.saturn_light, SWITCH, 0, 1, 1, lights},
     {"Full screen", "The whole screen, or a window. F11 and Alt+Enter change it too.", &settings.fullscreen, SWITCH, 0, 1, 1, on_off},
     {"Window size", "How large the window is. You can also drag its edges.", &settings.window, CHOICE},
-    {"Picture", "Sharp dots shows every dot of the PlayStation's picture as it is. Smooth softens them.", &settings.smooth, SWITCH, 0, 1, 1, pictures},
+    {"Old picture's dots", "For the PlayStation's own picture and the films: every dot as it is, or softened.", &settings.smooth, SWITCH, 0, 1, 1, pictures},
 };
 static const Row sound[] = {
     {"Volume", "Everything together.", &settings.volume, PERCENT, 0, 100, 5},
@@ -41,7 +46,7 @@ static const Row play[] = {
 };
 static Row controls[BUTTONS + 1];
 static const struct { const char *name; const Row *rows; int count; } sections[SECTIONS] = {
-    {"Game", play, 4}, {"Display", display, 3}, {"Sound", sound, 3}, {"Controls", controls, BUTTONS + 1},
+    {"Game", play, 4}, {"Display", display, 7}, {"Sound", sound, 3}, {"Controls", controls, BUTTONS + 1},
 };
 
 static int open, section, row, first, in_rows, waiting, sure, mouse_x, mouse_y;     /* waiting: for a key or button for this row; sure: asks once more */
@@ -75,6 +80,9 @@ static void change(const Row *r, int by, int round) {
     } else if (r->kind == PERCENT) {
         *r->at += by * r->step;
         *r->at = *r->at < r->low ? r->low : *r->at > r->high ? r->high : *r->at;
+    } else if (r->kind == NAMED) {
+        i = *r->at + by;
+        *r->at = i < r->low ? r->low : i > r->high ? (round ? r->low : r->high) : i;
     } else if (r->kind == CHOICE) {
         for (i = 0; i < n - 1 && windows[i] < *r->at; i++) {
         }
@@ -349,6 +357,11 @@ static void text_in_lines(SDL_Renderer *to, float x, float y, int room, const ch
     }
 }
 
+void menu_forget(void) {
+    SDL_DestroyTexture(letters);
+    letters = 0;
+}
+
 #define PALE 0xe8dcc8ff
 #define DIM 0x9a8f80ff
 #define LIT 0xffb070ff
@@ -392,7 +405,7 @@ void menu_draw(SDL_Renderer *to) {
             box(to, LEFT - 4, y, WIDE - LEFT - 8, STEP - 1, RUST);
         }
         text(to, LEFT + 2, y, r->name, color);
-        if (r->kind == SWITCH) {
+        if (r->kind == SWITCH || r->kind == NAMED) {
             text(to, 330, y, r->names[*r->at], color);
         } else if (r->kind == CHOICE) {
             snprintf(say, sizeof say, "%d x %d", *r->at * 4 / 3, *r->at);

@@ -1,0 +1,567 @@
+/* The new picture. The game still draws as on the console: every command goes to the console's own picture (port/gpu) and to this one, which is a copy of the
+ * video memory in a high resolution. Pictures and tables of colors are read from the console's video memory, dots are 8 bits a color without the console's
+ * pattern of dots, and corners are where they would be if the console did not round (exact.c). */
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_opengl.h>
+#include <stddef.h>
+#include <string.h>
+#include "../gpu/gpu_internal.h"
+#include "../host/host.h"
+#include "../host/settings.h"
+#include "exact.h"
+#include "render.h"
+#include "shaders.h"
+
+#define glBlendEquation found_glBlendEquation    /* (the header has one of its own) */
+#define FUNCTIONS(F) \
+    F(PFNGLCREATESHADERPROC, glCreateShader) F(PFNGLSHADERSOURCEPROC, glShaderSource) F(PFNGLCOMPILESHADERPROC, glCompileShader) \
+    F(PFNGLGETSHADERIVPROC, glGetShaderiv) F(PFNGLGETSHADERINFOLOGPROC, glGetShaderInfoLog) F(PFNGLCREATEPROGRAMPROC, glCreateProgram) \
+    F(PFNGLATTACHSHADERPROC, glAttachShader) F(PFNGLLINKPROGRAMPROC, glLinkProgram) F(PFNGLGETPROGRAMIVPROC, glGetProgramiv) \
+    F(PFNGLGETPROGRAMINFOLOGPROC, glGetProgramInfoLog) F(PFNGLUSEPROGRAMPROC, glUseProgram) F(PFNGLGETUNIFORMLOCATIONPROC, glGetUniformLocation) \
+    F(PFNGLUNIFORM1IPROC, glUniform1i) F(PFNGLUNIFORM4FPROC, glUniform4f) F(PFNGLGENBUFFERSPROC, glGenBuffers) F(PFNGLBINDBUFFERPROC, glBindBuffer) \
+    F(PFNGLBUFFERDATAPROC, glBufferData) F(PFNGLGENVERTEXARRAYSPROC, glGenVertexArrays) F(PFNGLBINDVERTEXARRAYPROC, glBindVertexArray) \
+    F(PFNGLVERTEXATTRIBPOINTERPROC, glVertexAttribPointer) F(PFNGLVERTEXATTRIBIPOINTERPROC, glVertexAttribIPointer) \
+    F(PFNGLENABLEVERTEXATTRIBARRAYPROC, glEnableVertexAttribArray) F(PFNGLGENFRAMEBUFFERSPROC, glGenFramebuffers) \
+    F(PFNGLBINDFRAMEBUFFERPROC, glBindFramebuffer) F(PFNGLFRAMEBUFFERTEXTURE2DPROC, glFramebufferTexture2D) \
+    F(PFNGLCHECKFRAMEBUFFERSTATUSPROC, glCheckFramebufferStatus) F(PFNGLBLENDEQUATIONPROC, glBlendEquation)
+#define DECLARE(type, name) static type name;
+FUNCTIONS(DECLARE)
+/* the old ones, which opengl32.dll has: found in the same way, so that nothing has to be linked */
+#define OLD(F) \
+    F(void, GenTextures, (GLsizei, GLuint *)) F(void, DeleteTextures, (GLsizei, const GLuint *)) F(void, BindTexture, (GLenum, GLuint)) \
+    F(void, TexImage2D, (GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum, const void *)) \
+    F(void, TexSubImage2D, (GLenum, GLint, GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, const void *)) \
+    F(void, TexParameteri, (GLenum, GLenum, GLint)) F(void, PixelStorei, (GLenum, GLint)) F(void, Viewport, (GLint, GLint, GLsizei, GLsizei)) \
+    F(void, Scissor, (GLint, GLint, GLsizei, GLsizei)) F(void, Enable, (GLenum)) F(void, Disable, (GLenum)) \
+    F(void, BlendFunc, (GLenum, GLenum)) F(void, ClearColor, (GLfloat, GLfloat, GLfloat, GLfloat)) F(void, Clear, (GLbitfield)) \
+    F(void, DrawArrays, (GLenum, GLint, GLsizei)) F(void, ReadPixels, (GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void *)) \
+    F(void, GetIntegerv, (GLenum, GLint *)) F(const GLubyte *, GetString, (GLenum))
+#define DECLARE_OLD(type, name, parameters) static type (APIENTRY *gl_##name) parameters;
+OLD(DECLARE_OLD)
+
+typedef struct {
+    float x, y, z;
+    unsigned char color[4];
+    float u, v;
+    unsigned short place[4];
+    unsigned how[4];
+    unsigned char raw[4];
+    float light[4];
+} Corner;
+
+enum { TEXTURED = 1, RAW = 2, THROUGH = 4, SATURN = 32, SMOOTH = 64, COPY = 128 };
+#define MOST 24000
+static Corner waiting[MOST];
+static int count, darkens, area[4];            /* what waits to be drawn, all in one way: does it take away light? where may it draw? */
+static SDL_Window *window;
+static GLuint program, show_program, memory, target, target_frame, corners, corners_array, empty_array, shown_dots, shown_menu;
+static GLint at_part, at_from;
+static int works, on, scale, most_scale, drawn[4], anything_drawn;       /* drawn: where the console's picture has changed by drawing, and memory has not */
+
+int render_on(void) { return on; }
+
+static GLuint shader(GLenum kind, const char *text) {
+    GLuint s = glCreateShader(kind);
+    GLint good;
+    glShaderSource(s, 1, &text, 0);
+    glCompileShader(s);
+    glGetShaderiv(s, GL_COMPILE_STATUS, &good);
+    if (!good) {
+        char why[2000];
+        glGetShaderInfoLog(s, sizeof why, 0, why);
+        host_log("shader: %s", why);
+        works = 0;
+    }
+    return s;
+}
+
+static GLuint make_program(const char *vertex, const char *fragment) {
+    GLuint p = glCreateProgram();
+    GLint good;
+    glAttachShader(p, shader(GL_VERTEX_SHADER, vertex));
+    glAttachShader(p, shader(GL_FRAGMENT_SHADER, fragment));
+    glLinkProgram(p);
+    glGetProgramiv(p, GL_LINK_STATUS, &good);
+    if (!good) {
+        char why[2000];
+        glGetProgramInfoLog(p, sizeof why, 0, why);
+        host_log("shaders: %s", why);
+        works = 0;
+    }
+    return p;
+}
+
+static GLuint texture(int smooth) {
+    GLuint t;
+    gl_GenTextures(1, &t);
+    gl_BindTexture(GL_TEXTURE_2D, t);
+    gl_TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, smooth ? GL_LINEAR : GL_NEAREST);
+    gl_TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, smooth ? GL_LINEAR : GL_NEAREST);
+    gl_TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    gl_TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    return t;
+}
+
+/* ---- drawing ---- */
+
+static void flush(void) {
+    if (!count) {
+        return;
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, target_frame);
+    gl_Viewport(0, 0, 1024 * scale, 512 * scale);
+    gl_Enable(GL_SCISSOR_TEST);
+    gl_Scissor(area[0] * scale, area[1] * scale, (area[2] - area[0] + 1) * scale, (area[3] - area[1] + 1) * scale);
+    gl_Enable(GL_BLEND);
+    glUseProgram(program);
+    gl_BindTexture(GL_TEXTURE_2D, memory);
+    glBindVertexArray(corners_array);
+    glBindBuffer(GL_ARRAY_BUFFER, corners);
+    glBufferData(GL_ARRAY_BUFFER, count * sizeof *waiting, waiting, GL_STREAM_DRAW);
+    glBlendEquation(GL_FUNC_ADD);
+    gl_BlendFunc(GL_ONE, GL_SRC1_COLOR);
+    glUniform1i(at_part, darkens ? 1 : 0);
+    gl_DrawArrays(GL_TRIANGLES, 0, count);
+    if (darkens) {
+        glBlendEquation(GL_FUNC_REVERSE_SUBTRACT);
+        gl_BlendFunc(GL_ONE, GL_ONE);
+        glUniform1i(at_part, 2);
+        gl_DrawArrays(GL_TRIANGLES, 0, count);
+    }
+    count = 0;
+}
+
+/* Video memory for the graphics chip: one area is brought up to date. */
+static void bring(int x, int y, int w, int h) {
+    if (x < 0 || y < 0 || x + w > 1024 || y + h > 512) {
+        x = y = 0;
+        w = 1024;
+        h = 512;
+    }
+    gl_BindTexture(GL_TEXTURE_2D, memory);
+    gl_PixelStorei(GL_UNPACK_ALIGNMENT, 2);
+    gl_PixelStorei(GL_UNPACK_ROW_LENGTH, 1024);
+    gl_TexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, GL_RED_INTEGER, GL_UNSIGNED_SHORT, gpu_vram + y * 1024 + x);
+    gl_PixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+}
+
+/* The way of drawing for what comes next. Taking light away cannot be in one go with the rest, as one thing may lie over another. */
+static void begin(int through, int kind, int corners_needed) {
+    int dark = through && kind == 2;
+    if (count && (count + corners_needed > MOST || dark != darkens || (dark && darkens) || memcmp(area, &gpu_ds.area_x1, sizeof area))) {
+        flush();
+    }
+    darkens = dark;
+    memcpy(area, &gpu_ds.area_x1, sizeof area);
+}
+
+/* Pictures out of what has been drawn itself: the console's own drawing is taken. */
+static void check_drawn(int x, int y, int w) {
+    if (anything_drawn && x <= drawn[2] && x + w > drawn[0] && y <= drawn[3] && y + 256 > drawn[1]) {
+        flush();
+        bring(drawn[0], drawn[1], drawn[2] - drawn[0] + 1, drawn[3] - drawn[1] + 1);
+        anything_drawn = 0;
+    }
+}
+
+static void note_drawn(void) {
+    if (!anything_drawn) {
+        memcpy(drawn, &gpu_ds.area_x1, sizeof drawn);
+        anything_drawn = 1;
+        return;
+    }
+    drawn[0] = drawn[0] < gpu_ds.area_x1 ? drawn[0] : gpu_ds.area_x1;
+    drawn[1] = drawn[1] < gpu_ds.area_y1 ? drawn[1] : gpu_ds.area_y1;
+    drawn[2] = drawn[2] > gpu_ds.area_x2 ? drawn[2] : gpu_ds.area_x2;
+    drawn[3] = drawn[3] > gpu_ds.area_y2 ? drawn[3] : gpu_ds.area_y2;
+}
+
+static void picture_of(Corner *c, unsigned page, unsigned table) {
+    int depth = page >> 7 & 3;
+    c->place[0] = (page & 15) * 64;
+    c->place[1] = (page >> 4 & 1) * 256;
+    c->place[2] = (table & 63) * 16;
+    c->place[3] = table >> 6 & 511;
+    c->how[0] |= TEXTURED | (depth > 2 ? 2 : depth) << 8;
+    c->how[1] = gpu_ds.window;
+    check_drawn(c->place[0], c->place[1], depth == 0 ? 64 : depth == 1 ? 128 : 256);
+}
+
+static int signed11(int v) { return (int)((unsigned)v << 21) >> 21; }
+
+void render_polygon(const unsigned *w) {
+    static const int order[6] = {0, 1, 2, 1, 3, 2};
+    unsigned op = *w >> 24, page = gpu_ds.mode, table = 0;
+    int n = op & 8 ? 4 : 3, each = 1 + (op >> 2 & 1) + (op >> 4 & 1), i, k, first = op & 16 ? 0 : 1, all = 1, lit = settings.saturn_light != 0, dots = 1;
+    Corner c[4];
+    const Exact *exact[4], *color[4], *dot[4];
+    unsigned char least[2] = {255, 255}, most[2] = {0, 0};
+    if (!on) {
+        return;
+    }
+    memset(c, 0, sizeof c);
+    for (i = 0; i < n; i++) {
+        const unsigned *at = w + first + i * each + (first ? 0 : 1);
+        /* flat: color, then places; shaded: color and place in turns. A picture's word follows its place. */
+        const unsigned *own = first ? w : w + i * each;
+        memcpy(c[i].color, own, 3);
+        c[i].x = signed11(signed11(*at & 0xffff) + gpu_ds.ofs_x);
+        c[i].y = signed11(signed11(*at >> 16) + gpu_ds.ofs_y);
+        c[i].z = 1;
+        exact[i] = exact_find(at, ~0u);
+        color[i] = first ? 0 : exact_find(own, 0xffffff);
+        all &= exact[i] != 0;
+        lit &= color[i] != 0;
+        if (op & 4) {
+            const unsigned char *t = (const unsigned char *)(at + 1);
+            for (k = 0; k < 2; k++) {
+                least[k] = t[k] < least[k] ? t[k] : least[k];
+                most[k] = t[k] > most[k] ? t[k] : most[k];
+            }
+            if (i == 0) {
+                table = at[1] >> 16;
+            } else if (i == 1) {
+                page = at[1] >> 16;
+            }
+            dot[i] = exact_find(at + 1, 0xffff);
+            dots &= dot[i] != 0;
+        }
+    }
+    if (!all) {
+        lit = 0;
+    }
+    begin(op & 2, page >> 5 & 3, 6);
+    c[0].how[0] = (op & 2 ? THROUGH : 0) | (page >> 5 & 3) << 3 | (op & 4 && op & 1 ? RAW : 0) | (lit ? SATURN : 0) | (settings.smooth_pictures && all ? SMOOTH : 0);
+    if (op & 4) {
+        picture_of(c, page, table);
+    }
+    for (i = 0; i < n; i++) {
+        const unsigned *at = w + first + i * each + (first ? 0 : 1);
+        memcpy(c[i].place, c[0].place, sizeof c[0].place);
+        c[i].how[0] = c[0].how[0];
+        c[i].how[1] = c[0].how[1];
+        if (all) {
+            c[i].x = exact[i]->is.point.x + gpu_ds.ofs_x;
+            c[i].y = exact[i]->is.point.y + gpu_ds.ofs_y;
+            c[i].z = exact[i]->is.point.z / 64;
+        }
+        if (lit) {
+            memcpy(c[i].raw, &color[i]->is.color.raw, 3);
+            c[i].raw[3] = settings.dark_now ? 255 : 0;
+            for (k = 0; k < 3; k++) {
+                c[i].light[k] = color[i]->is.color.light[k] / 4096.0f;
+            }
+            c[i].light[3] = c[i].z;
+        }
+        if (op & 4) {
+            const unsigned char *t = (const unsigned char *)(at + 1);
+            if (dots) {
+                c[i].u = dot[i]->is.dot.u;
+                c[i].v = dot[i]->is.dot.v;
+                c[i].how[2] = dot[i]->is.dot.least_u | dot[i]->is.dot.least_v << 8;
+                c[i].how[3] = dot[i]->is.dot.most_u | dot[i]->is.dot.most_v << 8;
+            } else {                            /* the last dot belongs to the picture as well */
+                c[i].u = t[0] + (n == 4 ? t[0] == most[0] && most[0] > least[0] : 0.5f);
+                c[i].v = t[1] + (n == 4 ? t[1] == most[1] && most[1] > least[1] : 0.5f);
+                c[i].how[2] = least[0] | least[1] << 8;
+                c[i].how[3] = most[0] | most[1] << 8;
+            }
+        }
+    }
+    for (i = 0; i < (n == 4 ? 6 : 3); i++) {
+        waiting[count++] = c[order[i]];
+    }
+    note_drawn();
+}
+
+static void four(const Corner *c, float x0, float y0, float x1, float y1, float u1, float v1) {
+    int i;
+    for (i = 0; i < 6; i++) {
+        static const int order[6] = {0, 1, 2, 1, 3, 2};
+        Corner *to = &waiting[count++];
+        *to = *c;
+        to->x = order[i] & 1 ? x1 : x0;
+        to->y = order[i] & 2 ? y1 : y0;
+        to->u = order[i] & 1 ? u1 : c->u;
+        to->v = order[i] & 2 ? v1 : c->v;
+    }
+}
+
+void render_rectangle(const unsigned *words, int w, int h) {
+    unsigned op = *words >> 24;
+    Corner c;
+    if (!on || w <= 0 || h <= 0) {
+        return;
+    }
+    memset(&c, 0, sizeof c);
+    memcpy(c.color, words, 3);
+    c.x = signed11(signed11(words[1] & 0xffff) + gpu_ds.ofs_x);
+    c.y = signed11(signed11(words[1] >> 16) + gpu_ds.ofs_y);
+    c.z = 1;
+    begin(op & 2, gpu_ds.mode >> 5 & 3, 6);
+    c.how[0] = (op & 2 ? THROUGH : 0) | (gpu_ds.mode >> 5 & 3) << 3 | (op & 4 && op & 1 ? RAW : 0);
+    if (op & 4) {
+        c.u = words[2] & 255;
+        c.v = words[2] >> 8 & 255;
+        c.how[3] = 0xffff;
+        picture_of(&c, gpu_ds.mode, words[2] >> 16);
+    }
+    four(&c, c.x, c.y, c.x + w, c.y + h, c.u + w, c.v + h);
+    note_drawn();
+}
+
+/* A line is as wide as a dot of the console. */
+void render_line(const int from[5], const int to[5], int through) {
+    static const int order[6] = {0, 1, 2, 1, 3, 2};
+    float x = to[0] - from[0], y = to[1] - from[1], side[2] = {0, 0};
+    int i, k;
+    if (!on || SDL_abs(to[0] - from[0]) >= 1024 || SDL_abs(to[1] - from[1]) >= 512) {
+        return;
+    }
+    side[SDL_fabsf(x) >= SDL_fabsf(y)] = 0.5f;
+    begin(through, gpu_ds.mode >> 5 & 3, 6);
+    for (i = 0; i < 6; i++) {
+        const int *end = order[i] & 1 ? to : from;
+        Corner *c = &waiting[count++];
+        memset(c, 0, sizeof *c);
+        c->x = end[0] + 0.5f + (order[i] & 2 ? side[0] : -side[0]);
+        c->y = end[1] + 0.5f + (order[i] & 2 ? side[1] : -side[1]);
+        c->z = 1;
+        for (k = 0; k < 3; k++) {
+            c->color[k] = end[2 + k];
+        }
+        c->how[0] = (through ? THROUGH : 0) | (gpu_ds.mode >> 5 & 3) << 3;
+    }
+    note_drawn();
+}
+
+void render_fill(int x, int y, int w, int h, unsigned color) {
+    x &= 0x3f0;
+    y &= 0x1ff;
+    w = ((w & 0x3ff) + 15) & ~15;
+    h &= 0x1ff;
+    if (!on) {
+        return;
+    }
+    flush();
+    glBindFramebuffer(GL_FRAMEBUFFER, target_frame);
+    gl_Enable(GL_SCISSOR_TEST);
+    gl_Scissor(x * scale, y * scale, w * scale, h * scale);
+    gl_ClearColor((color & 255) / 255.0f, (color >> 8 & 255) / 255.0f, (color >> 16 & 255) / 255.0f, 1);
+    gl_Clear(GL_COLOR_BUFFER_BIT);
+}
+
+/* What waits is drawn with the pictures as they are now. */
+void render_before_load(void) {
+    if (on) {
+        flush();
+    }
+}
+
+/* A picture has come into video memory: it is new for the graphics chip, and it may be what is to be seen itself. */
+void render_loaded(int x, int y, int w, int h) {
+    static const int everywhere[4] = {0, 0, 1023, 511};
+    Corner c;
+    int row;
+    if (!on) {
+        return;
+    }
+    bring(x, y, w, h);
+    memcpy(area, everywhere, sizeof area);
+    darkens = 0;
+    for (row = 0; row < h; row += 256) {       /* a page is 256 x 256 */
+        int column, high = h - row > 256 ? 256 : h - row;
+        for (column = 0; column < w; column += 128) {
+            int wide = w - column > 128 ? 128 : w - column, left = (x + column) & ~63, top = (y + row) & 256;
+            int down = y + row - top, two = down + high > 256 ? 256 - down : high;
+            memset(&c, 0, sizeof c);
+            c.z = 1;
+            c.color[0] = c.color[1] = c.color[2] = 128;
+            c.how[0] = TEXTURED | RAW | COPY | 2 << 8;
+            c.how[3] = 0xffff;
+            c.place[0] = left;
+            c.place[1] = top;
+            c.u = x + column - left;
+            c.v = down;
+            four(&c, x + column, y + row, x + column + wide, y + row + two, c.u + wide, c.v + two);
+            if (two < high) {
+                c.place[1] = top ^ 256;
+                c.v = 0;
+                four(&c, x + column, y + row + two, x + column + wide, y + row + high, c.u + wide, high - two);
+            }
+        }
+    }
+}
+
+/* ---- the window ---- */
+
+static int wanted_scale(void) {
+    int w, h, s = settings.resolution;
+    if (!s) {
+        SDL_GetWindowSizeInPixels(window, &w, &h);
+        if (h > w * 3 / 4) {
+            h = w * 3 / 4;
+        }
+        s = (h + 239) / 240;
+    }
+    return s < 1 ? 1 : s > most_scale ? most_scale : s;
+}
+
+/* What the player wants may have changed, or the window's size. Everything of the high resolution can be made again from the console's memory. */
+void render_settings(void) {
+    int s;
+    if (!works) {
+        on = 0;
+        return;
+    }
+    if (!settings.new_picture) {
+        count = 0;
+        on = 0;
+        return;
+    }
+    s = wanted_scale();
+    if (on && s == scale) {
+        return;
+    }
+    flush();
+    if (s != scale) {
+        scale = s;
+        if (target) {
+            gl_DeleteTextures(1, &target);
+        }
+        target = texture(1);
+        gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1024 * scale, 512 * scale, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, target_frame);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target, 0);
+        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+            host_log("no room for a picture of %d x %d", 1024 * scale, 512 * scale);
+            if (scale > 1) {
+                most_scale = scale - 1;
+                render_settings();
+            } else {
+                works = on = 0;
+            }
+            return;
+        }
+        host_log("new picture: %d times", scale);
+    }
+    on = 1;
+    anything_drawn = 0;
+    render_loaded(0, 0, 1024, 512);
+}
+
+int render_start(SDL_Window *in) {
+    static const struct { int count, kind, whole; size_t at; } parts[] = {
+        {3, GL_FLOAT, 0, offsetof(Corner, x)}, {4, GL_UNSIGNED_BYTE, 0, offsetof(Corner, color)}, {2, GL_FLOAT, 0, offsetof(Corner, u)},
+        {4, GL_UNSIGNED_SHORT, 1, offsetof(Corner, place)}, {4, GL_UNSIGNED_INT, 1, offsetof(Corner, how)}, {4, GL_UNSIGNED_BYTE, 0, offsetof(Corner, raw)},
+        {4, GL_FLOAT, 0, offsetof(Corner, light)},
+    };
+    GLint most;
+    int i;
+    window = in;
+    if (!SDL_GL_CreateContext(window)) {
+        host_log("OpenGL: %s", SDL_GetError());
+        return 0;
+    }
+#define FIND(type, name) if (!(name = (type)SDL_GL_GetProcAddress(#name))) { host_log("OpenGL has no %s", #name); return 0; }
+    FUNCTIONS(FIND)
+#define FIND_OLD(type, name, parameters) if (!(*(void **)&gl_##name = (void *)SDL_GL_GetProcAddress("gl" #name))) { host_log("OpenGL has no gl%s", #name); return 0; }
+    OLD(FIND_OLD)
+    host_log("OpenGL: %s, %s", gl_GetString(GL_VERSION), gl_GetString(GL_RENDERER));
+    works = 1;
+    program = make_program(vertex_shader, fragment_shader);
+    show_program = make_program(show_vertex, show_fragment);
+    if (!works) {
+        return 0;
+    }
+    at_part = glGetUniformLocation(program, "part");
+    at_from = glGetUniformLocation(show_program, "from");
+    gl_GetIntegerv(GL_MAX_TEXTURE_SIZE, &most);
+    most_scale = most / 1024 > 9 ? 9 : most / 1024;
+    memory = texture(0);
+    gl_TexImage2D(GL_TEXTURE_2D, 0, GL_R16UI, 1024, 512, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT, 0);
+    shown_dots = texture(0);
+    shown_menu = texture(0);
+    glGenFramebuffers(1, &target_frame);
+    glGenBuffers(1, &corners);
+    glGenVertexArrays(1, &corners_array);
+    glGenVertexArrays(1, &empty_array);
+    glBindVertexArray(corners_array);
+    glBindBuffer(GL_ARRAY_BUFFER, corners);
+    for (i = 0; i < 7; i++) {
+        glEnableVertexAttribArray(i);
+        if (parts[i].whole) {
+            glVertexAttribIPointer(i, parts[i].count, parts[i].kind, sizeof(Corner), (void *)parts[i].at);
+        } else {
+            glVertexAttribPointer(i, parts[i].count, parts[i].kind, parts[i].kind == GL_UNSIGNED_BYTE, sizeof(Corner), (void *)parts[i].at);
+        }
+    }
+    SDL_GL_SetSwapInterval(0);
+    render_settings();
+    return 1;
+}
+
+static void put(GLuint t, float x0, float y0, float x1, float y1) {
+    gl_BindTexture(GL_TEXTURE_2D, t);
+    glUniform4f(at_from, x0, y0, x1, y1);
+    gl_DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+}
+
+void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over) {
+    GpuDisplay d;
+    int ww, wh, wide, high, smooth = settings.smooth ? GL_LINEAR : GL_NEAREST;
+    if (on) {
+        flush();
+    }
+    gpu_get_display(&d);
+    SDL_GetWindowSizeInPixels(window, &ww, &wh);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    gl_Disable(GL_SCISSOR_TEST);
+    gl_Disable(GL_BLEND);
+    gl_Viewport(0, 0, ww, wh);
+    gl_ClearColor(0, 0, 0, 1);
+    gl_Clear(GL_COLOR_BUFFER_BIT);
+    glUseProgram(show_program);
+    glBindVertexArray(empty_array);
+    wide = ww * 3 > wh * 4 ? wh * 4 / 3 : ww;  /* as on a TV: 4 to 3 */
+    high = wide * 3 / 4;
+    gl_Viewport((ww - wide) / 2, (wh - high) / 2, wide, high);
+    if (on && !d.rgb24) {
+        if (d.enabled && d.w && d.h) {
+            float edge = 0.5f / scale;             /* (not into what lies beside it) */
+            put(target, (d.x + edge) / 1024.0f, (d.y + d.h - edge) / 512.0f, (d.x + d.w - edge) / 1024.0f, (d.y + edge) / 512.0f);
+        }
+    } else if (dots) {
+        gl_BindTexture(GL_TEXTURE_2D, shown_dots);
+        gl_PixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, dots);
+        gl_TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, on ? GL_LINEAR : smooth);
+        gl_TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, on ? GL_LINEAR : smooth);
+        put(shown_dots, 0, 1, 1, 0);
+    }
+    if (over) {
+        gl_Viewport(0, 0, ww, wh);
+        gl_Enable(GL_BLEND);
+        glBlendEquation(GL_FUNC_ADD);
+        gl_BlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        gl_BindTexture(GL_TEXTURE_2D, shown_menu);
+        gl_PixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, over->w, over->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, over->pixels);
+        put(shown_menu, 0, 1, 1, 0);
+    }
+}
+
+SDL_Surface *render_read(void) {
+    int w, h, y;
+    SDL_Surface *s, *up;
+    SDL_GetWindowSizeInPixels(window, &w, &h);
+    s = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_RGBA32);
+    up = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_RGBA32);
+    gl_PixelStorei(GL_PACK_ALIGNMENT, 4);
+    gl_ReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, s->pixels);
+    for (y = 0; y < h; y++) {
+        memcpy((char *)up->pixels + y * up->pitch, (char *)s->pixels + (h - 1 - y) * s->pitch, w * 4);
+    }
+    SDL_DestroySurface(s);
+    return up;
+}

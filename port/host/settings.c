@@ -8,12 +8,13 @@
 #include "host.h"
 #include "settings.h"
 
-Settings settings = {.window = 720, .volume = 100, .music = 100, .effects = 100, .english = 1, .skip_films = 1};
+Settings settings = {.new_picture = 1, .window = 720, .volume = 100, .music = 100, .effects = 100, .english = 1, .skip_films = 1};
 const char *const button_names[BUTTONS] = {"Up", "Down", "Left", "Right", "Circle", "Cross", "Square", "Triangle", "L1", "R1", "L2", "R2", "Start", "Select"};
 const unsigned button_bits[BUTTONS] = {0x1000, 0x4000, 0x8000, 0x2000, 0x20, 0x40, 0x80, 0x10, 4, 8, 1, 2, 0x0800, 0x0100};
 
 static const struct { const char *name; int *at, low, high; } numbers[] = {
-    {"fullscreen", &settings.fullscreen, 0, 1}, {"window", &settings.window, 240, 4320}, {"smooth", &settings.smooth, 0, 1},
+    {"new_picture", &settings.new_picture, 0, 1}, {"resolution", &settings.resolution, 0, 9}, {"smooth_pictures", &settings.smooth_pictures, 0, 1},
+    {"saturn_light", &settings.saturn_light, 0, 1}, {"fullscreen", &settings.fullscreen, 0, 1}, {"window", &settings.window, 240, 4320}, {"smooth", &settings.smooth, 0, 1},
     {"volume", &settings.volume, 0, 100}, {"music", &settings.music, 0, 100}, {"effects", &settings.effects, 0, 100},
     {"english", &settings.english, 0, 1}, {"skip_films", &settings.skip_films, 0, 1},
 };

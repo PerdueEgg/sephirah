@@ -221,7 +221,7 @@ def main():
     gen = os.path.join(o, 'functions.c')
     open(gen, 'w').write('/* made by tools/build.py */\n#include "host.h"\n' + ''.join('extern void n_%s(void);\n' % n for n in sorted(decl)) + '\n'.join(t) + '\n')
     ld = os.path.join(o, 'console.ld'); open(ld, 'w').write(''.join('_%s = 0x%08x;\n' % (k, v[1]) for k, v in sorted(used.items())) + ''.join('_a_%08x = 0x%08x;\n' % (v, v) for v in sorted(addresses)))
-    host = [f for d in ('host', 'text', 'gpu', 'mdec', 'spu') for f in sorted(glob.glob(os.path.join(ROOT, 'port', d, '*.c')))] + [os.path.join(ROOT, 'port', 'gte', 'gte.c'), os.path.join(ROOT, 'port', 'gte', 'libgte.c'), gen]
+    host = [f for d in ('host', 'text', 'render', 'gpu', 'mdec', 'spu') for f in sorted(glob.glob(os.path.join(ROOT, 'port', d, '*.c')))] + [os.path.join(ROOT, 'port', 'gte', 'gte.c'), os.path.join(ROOT, 'port', 'gte', 'libgte.c'), gen]
     def h(f):
         obj = os.path.join(o, 'host_' + os.path.basename(f)[:-2] + '.o')
         other = ['-D%s=stgte_%s' % (n, n) for n in 'rsin rcos ratan2 SquareRoot0 InitGeom MulMatrix TransposeMatrix ApplyMatrix RotMatrix SetTransMatrix'.split()] if f.endswith('libgte.c') else []

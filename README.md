@@ -21,7 +21,8 @@ This is an early stage. The program starts, reads the disc, and runs the game's 
 | Music and sound effects | work |
 | English | menus, items, messages; the conversations are still in Japanese |
 | Settings menu (F1) | works |
-| New renderer, high resolution, the Saturn's light | not yet: the picture is drawn as the console draws it |
+| New picture | works: high resolution, straight edges, smooth colors; the Saturn's light as an option. The PlayStation's own picture stays selectable |
+| Wide screen, more pictures a second | not yet |
 
 ## Playing
 
@@ -37,9 +38,11 @@ Start `sephirah.exe` and choose the disc's `.cue` file; it is remembered after t
 | L2 / R2 | 1 / 2 | |
 | Start / Select | Enter / Backspace | |
 
+The new picture needs a graphics card with OpenGL 3.3 (any of the last fifteen years); without one there is the PlayStation's own picture.
+
 Game controllers work too. F11 or Alt+Enter changes between window and full screen.
 
-**F1** (or both sticks pressed in) opens the settings, and the game waits meanwhile: language, films, window, sound, keys and buttons.
+**F1** (or both sticks pressed in) opens the settings, and the game waits meanwhile: language, films, picture, light, window, sound, keys and buttons.
 They are kept in `sephirah.ini` beside the program. **Start** (Enter) ends any film; that can be turned off.
 
 ## English

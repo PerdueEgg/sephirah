@@ -22,10 +22,19 @@ static unsigned __cdecl not_there(const PortFunction *f) {
     return 0;
 }
 
-/* functions that stand in for the game's own ones (port/sdk/language.c); they call those if they need them */
+/* functions that stand in for the game's own ones (port/sdk/language.c, render.c); they call those if they need them */
 extern const struct { const char *name; void *function; } port_instead[];
+extern void render_quad_add_16(void), render_quad_add_4(void), render_picture_split(void);
 static void *instead(const char *name) {
+    static const struct { const char *name; void *function; } drawing[] = {
+        {"quad_add_16", render_quad_add_16}, {"quad_add_4", render_quad_add_4}, {"picture_split", render_picture_split}, {0, 0},
+    };
     int i;
+    for (i = 0; drawing[i].name; i++) {
+        if (!strcmp(drawing[i].name, name)) {
+            return drawing[i].function;
+        }
+    }
     for (i = 0; port_instead[i].name; i++) {
         if (!strcmp(port_instead[i].name, name)) {
             return port_instead[i].function;

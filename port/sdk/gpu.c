@@ -1,6 +1,8 @@
 #include "types.h"
 #include "sdk/psx.h"
 #include "../gpu/gpu.h"
+#include "../host/settings.h"
+#include "../render/exact.h"
 /* Sony's drawing library (libgpu) on the software picture of the console's graphics chip in port/gpu, which comes from Zeptar.
  * It draws at once, so there is never anything to wait for. */
 
@@ -127,7 +129,12 @@ void AddPrims(void *order, void *first, void *last) {
     setaddr(order, first);
 }
 
-void DrawOTag(u32 *order) { gpu_draw_otag(order); }
+void DrawOTag(u32 *order) {
+    extern s32 g_light_table[];
+    settings.dark_now = g_light_table[80] >= 0xf00;       /* nothing is left of the light at 320: darkness */
+    gpu_draw_otag(order);
+    exact_next_picture();
+}
 
 /* ---- */
 

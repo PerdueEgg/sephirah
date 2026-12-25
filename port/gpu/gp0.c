@@ -4,6 +4,7 @@
  * VRAM transfers and the display.
  */
 #include "gpu_internal.h"
+#include "../render/render.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -42,7 +43,9 @@ void gpu_reset(void) {
 /* ---- VRAM transfers --------------------------------------------------------------------------- */
 
 void gpu_load_image(int x, int y, int w, int h, const unsigned short *src) {
+    render_before_load();
     vram_store_load(x, y, w, h, src, gpu_ds.set_mask, gpu_ds.check_mask, gpu_pixel_op, 0xa0);
+    render_loaded(x, y, w, h);
 }
 
 void gpu_store_image(int x, int y, int w, int h, unsigned short *dst) {
@@ -50,10 +53,13 @@ void gpu_store_image(int x, int y, int w, int h, unsigned short *dst) {
 }
 
 void gpu_move_image(int x, int y, int w, int h, int to_x, int to_y) {
+    render_before_load();
     vram_store_move(x, y, w, h, to_x, to_y, gpu_ds.set_mask, gpu_ds.check_mask, gpu_pixel_op, 0x80);
+    render_loaded(to_x, to_y, w, h);
 }
 
 void gpu_fill(int x, int y, int w, int h, unsigned int rgb24) {
+    render_fill(x, y, w, h, rgb24);
     vram_store_fill(x, y, w, h, rgb24, gpu_pixel_op, 0x02);
 }
 
@@ -195,6 +201,7 @@ static void draw_rect(const uint32_t *w) {
         rw = rh = 16;
         break;
     }
+    render_rectangle(w, rw, rh);
     gpu_rect(v.x, v.y, rw, rh, &v, flags, &tex, (int)((gpu_ds.mode >> 5) & 3));
 }
 
@@ -204,6 +211,7 @@ static void draw_line(GpuVertex *a, GpuVertex *b, uint32_t op) {
     if (!(flags & GPU_GOURAUD)) {
         b->r = a->r, b->g = a->g, b->b = a->b;
     }
+    render_line(&a->x, &b->x, (flags & GPU_SEMI) != 0);
     gpu_line(a, b, flags, (int)((gpu_ds.mode >> 5) & 3));
 }
 
@@ -286,6 +294,7 @@ void gpu_gp0(const unsigned int *words, int count) {
             return; /* a command cut short by the packet's length */
         }
         if (op >= 0x20 && op < 0x40) {
+            render_polygon(&words[i]);
             draw_polygon(&words[i]);
         } else if (op >= 0x40 && op < 0x60) {
             GpuVertex a, b;

@@ -43,6 +43,7 @@ int menu_open(void);
 void menu_toggle(void);
 int menu_event(const union SDL_Event *e);       /* 1 = the menu has used it */
 void menu_buttons(unsigned held);               /* what the controller holds, for moving in the menu */
+void menu_forget(void);                         /* what draws it is about to go */
 void menu_draw(struct SDL_Renderer *to);
 
 /* card.c */

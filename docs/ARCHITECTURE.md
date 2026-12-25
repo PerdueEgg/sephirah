@@ -52,6 +52,19 @@ It was compared with the library on the disc, running in an emulator: all 184 pi
 values at the same moments. `port/sdk/cd.c` reads the music as the disc turns, and `port/host/audio.c` lets the chip run along with the pictures and gives
 its sound to the PC.
 
+## The two pictures
+
+Every drawing command of the game goes to two places: to the console's graphics chip in software (`port/gpu`), which always runs, and to `port/render/render.c`, which
+draws it with OpenGL into a copy of the video memory that is up to nine times as large each way. The first one is what "PlayStation's own" shows, and what the game
+reads back or takes as a picture for something else. Textures and tables of colors are read by the shader from the console's video memory, in its own formats.
+
+The commands have whole dots and bytes only. What was rounded away is kept beside them (`port/render/exact.c`): when the geometry processor puts a point, or a
+lit color, into a primitive, the exact point with its distance, and the color before the light, are stored under the address of that word, and the renderer
+finds them there. So surfaces do not shake or bend, and light can be worked out anew: `saturn_light` uses the formula of the Saturn version (`docs/saturn.md` in the
+decompilation). `port/sdk/render.c` stands in for the game's functions that cut faces up, so that nothing is rounded there either.
+
+The order of drawing is the console's; there is no depth buffer.
+
 ## English
 
 The game's texts are numbers of letters in its font, 16 x 16 dots each, and every text goes through a few functions. `port/sdk/language.c` has functions that

@@ -5,6 +5,7 @@
 #include "host.h"
 #include "gpu.h"
 #include "settings.h"
+#include "../render/render.h"
 
 #define BLANKS 59.826                           /* a second, on the console without interlace */
 
@@ -16,8 +17,28 @@ static unsigned blanks;
 static Uint64 next;
 static unsigned char pixels[1024 * 512 * 4];
 
+static int modern;                              /* OpenGL shows the picture (port/render); without it SDL does, and there is only the console's own picture */
+
 int video_start(void) {
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD) || !SDL_CreateWindowAndRenderer("Sephirah", settings.window * 4 / 3, settings.window, SDL_WINDOW_RESIZABLE | (settings.fullscreen ? SDL_WINDOW_FULLSCREEN : 0), &window, &renderer)) {
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
+        host_log("SDL: %s", SDL_GetError());
+        return 0;
+    }
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    window = SDL_CreateWindow("Sephirah", settings.window * 4 / 3, settings.window, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | (settings.fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
+    if (window) {
+        modern = render_start(window);
+        if (modern) {
+            next = SDL_GetTicksNS();
+            return 1;
+        }
+        SDL_DestroyWindow(window);
+    } else {
+        host_log("OpenGL: %s", SDL_GetError());
+    }
+    if ( !SDL_CreateWindowAndRenderer("Sephirah", settings.window * 4 / 3, settings.window, SDL_WINDOW_RESIZABLE | (settings.fullscreen ? SDL_WINDOW_FULLSCREEN : 0), &window, &renderer)) {
         host_log("SDL: %s", SDL_GetError());
         return 0;
     }
@@ -41,6 +62,9 @@ void video_apply(void) {
         window_was = settings.window;
         SDL_SetWindowSize(window, settings.window * 4 / 3, settings.window);
         SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+    }
+    if (modern) {
+        render_settings();
     }
     if (picture && smooth_was != settings.smooth) {
         smooth_was = settings.smooth;
@@ -118,6 +142,8 @@ static void events(void) {
             settings.fullscreen = !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN);
             video_apply();
             settings_save();
+        } else if (e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && modern) {
+            render_settings();
         } else if (menu_event(&e)) {
         } else if (e.type == SDL_EVENT_GAMEPAD_ADDED && !pad) {
             pad = SDL_OpenGamepad(e.gdevice.which);
@@ -145,7 +171,7 @@ static void shot(int w, int h) {
     while (p && *p) {
         if ((unsigned)strtoul(p, (char **)&p, 10) == ticks) {
             char name[64];
-            SDL_Surface *s = menu_open() ? SDL_RenderReadPixels(renderer, 0) : SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGBA32, pixels, w * 4);
+            SDL_Surface *s = modern ? render_read() : menu_open() ? SDL_RenderReadPixels(renderer, 0) : SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGBA32, pixels, w * 4);
             snprintf(name, sizeof name, "shot_%05u.bmp", ticks);
             SDL_SaveBMP(s, name);
             SDL_DestroySurface(s);
@@ -154,10 +180,49 @@ static void shot(int w, int h) {
     }
 }
 
+/* The menu for OpenGL: SDL draws it into a picture of its own. */
+static SDL_Surface *menu_picture(void) {
+    static SDL_Surface *s;
+    static SDL_Renderer *own;
+    int w, h;
+    SDL_GetWindowSizeInPixels(window, &w, &h);
+    if (!s || s->w != w || s->h != h) {
+        menu_forget();
+        SDL_DestroyRenderer(own);
+        SDL_DestroySurface(s);
+        s = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_RGBA32);
+        own = SDL_CreateSoftwareRenderer(s);
+    }
+    SDL_SetRenderDrawBlendMode(own, SDL_BLENDMODE_NONE);
+    SDL_SetRenderDrawColor(own, 0, 0, 0, 0);
+    SDL_RenderClear(own);
+    menu_draw(own);
+    SDL_RenderPresent(own);
+    return s;
+}
+
+static void show_modern(void) {
+    int w = 0, h = 0;
+    GpuDisplay d;
+    gpu_get_display(&d);
+    if (!render_on() || d.rgb24) {
+        gpu_display_rgba(pixels, &w, &h);
+    }
+    render_show(w && h ? pixels : 0, w, h, menu_open() ? menu_picture() : 0);
+    if (wanted()) {
+        shot(w, h);
+    }
+    SDL_GL_SwapWindow(window);
+}
+
 static void show(void) {
     static int have_w, have_h;
     SDL_FRect to;
     int w, h, ww, wh;
+    if (modern) {
+        show_modern();
+        return;
+    }
     if (!gpu_display_rgba(pixels, &w, &h)) {
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
