@@ -20,11 +20,12 @@ typedef struct {
 enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED };
 
 static const char *const on_off[] = {"Off", "On"}, *const pictures[] = {"Sharp dots", "Smooth"}, *const looks[] = {"PlayStation's own", "New"}, *const lights[] = {"PlayStation", "Saturn"},
-    *const sizes[] = {"As the window", "1 x", "2 x", "3 x", "4 x", "5 x", "6 x", "7 x", "8 x", "9 x"}, *const languages[] = {"Japanese", "English"};
+    *const shapes[] = {"As the window", "16:10", "16:9", "21:9", "32:9", "4:3 TV"}, *const sizes[] = {"As the window", "1 x", "2 x", "3 x", "4 x", "5 x", "6 x", "7 x", "8 x", "9 x"}, *const languages[] = {"Japanese", "English"};
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 
 static const Row display[] = {
     {"Picture", "New: drawn by the graphics card in a high resolution, with straight edges and without grain. PlayStation's own: dot by dot as the console did.", &settings.new_picture, SWITCH, 0, 1, 1, looks},
+    {"Shape", "16:10 is the PlayStation's picture with nothing bent. Wider ones show more of the world at the sides. 4:3 TV presses it together, as a television did.", &settings.aspect, NAMED, 0, 5, 1, shapes},
     {"Resolution", "For the new picture: how many times the PlayStation's 384 x 240. More than the window needs makes edges softer.", &settings.resolution, NAMED, 0, 9, 1, sizes},
     {"Textures", "For the new picture: walls and creatures with sharp dots as they were drawn, or smooth.", &settings.smooth_pictures, SWITCH, 0, 1, 1, pictures},
     {"Light", "For the new picture. Saturn: the light of the Saturn version, with deeper black and stronger colors, and less dark in the distance.", &settings.saturn_light, SWITCH, 0, 1, 1, lights},
@@ -46,7 +47,7 @@ static const Row play[] = {
 };
 static Row controls[BUTTONS + 1];
 static const struct { const char *name; const Row *rows; int count; } sections[SECTIONS] = {
-    {"Game", play, 4}, {"Display", display, 7}, {"Sound", sound, 3}, {"Controls", controls, BUTTONS + 1},
+    {"Game", play, 4}, {"Display", display, 8}, {"Sound", sound, 3}, {"Controls", controls, BUTTONS + 1},
 };
 
 static int open, section, row, first, in_rows, waiting, sure, mouse_x, mouse_y;     /* waiting: for a key or button for this row; sure: asks once more */
@@ -408,7 +409,7 @@ void menu_draw(SDL_Renderer *to) {
         if (r->kind == SWITCH || r->kind == NAMED) {
             text(to, 330, y, r->names[*r->at], color);
         } else if (r->kind == CHOICE) {
-            snprintf(say, sizeof say, "%d x %d", *r->at * 4 / 3, *r->at);
+            snprintf(say, sizeof say, "%d x %d", video_window_wide(), *r->at);
             text(to, 330, y, say, color);
         } else if (r->kind == PERCENT) {
             box(to, 330, y + 7, 100, 3, 0x000000ff);

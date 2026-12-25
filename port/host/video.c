@@ -19,15 +19,24 @@ static unsigned char pixels[1024 * 512 * 4];
 
 static int modern;                              /* OpenGL shows the picture (port/render); without it SDL does, and there is only the console's own picture */
 
+static int window_was, shape_was;               /* the settings that the window has its size from */
+
+int video_window_wide(void) {
+    static const int shapes[][2] = {{16, 9}, {16, 10}, {16, 9}, {21, 9}, {32, 9}, {4, 3}};
+    return settings.window * shapes[settings.aspect][0] / shapes[settings.aspect][1];
+}
+
 int video_start(void) {
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         host_log("SDL: %s", SDL_GetError());
         return 0;
     }
+    window_was = settings.window;
+    shape_was = settings.aspect;
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    window = SDL_CreateWindow("Sephirah", settings.window * 4 / 3, settings.window, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | (settings.fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
+    window = SDL_CreateWindow("Sephirah", video_window_wide(), settings.window, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | (settings.fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
     if (window) {
         modern = render_start(window);
         if (modern) {
@@ -38,7 +47,7 @@ int video_start(void) {
     } else {
         host_log("OpenGL: %s", SDL_GetError());
     }
-    if ( !SDL_CreateWindowAndRenderer("Sephirah", settings.window * 4 / 3, settings.window, SDL_WINDOW_RESIZABLE | (settings.fullscreen ? SDL_WINDOW_FULLSCREEN : 0), &window, &renderer)) {
+    if ( !SDL_CreateWindowAndRenderer("Sephirah", video_window_wide(), settings.window, SDL_WINDOW_RESIZABLE | (settings.fullscreen ? SDL_WINDOW_FULLSCREEN : 0), &window, &renderer)) {
         host_log("SDL: %s", SDL_GetError());
         return 0;
     }
@@ -51,16 +60,15 @@ unsigned video_blanks(void) { return blanks; }
 
 /* The settings have changed. */
 void video_apply(void) {
-    static int window_was, smooth_was = -1;
+    static int smooth_was = -1;
     int full = (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
     if (full != settings.fullscreen) {
         SDL_SetWindowFullscreen(window, settings.fullscreen);
     }
-    if (!window_was) {
+    if (window_was != settings.window || shape_was != settings.aspect) {
+        shape_was = settings.aspect;
         window_was = settings.window;
-    } else if (window_was != settings.window) {
-        window_was = settings.window;
-        SDL_SetWindowSize(window, settings.window * 4 / 3, settings.window);
+        SDL_SetWindowSize(window, video_window_wide(), settings.window);
         SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
     }
     if (modern) {
@@ -218,6 +226,7 @@ static void show_modern(void) {
 static void show(void) {
     static int have_w, have_h;
     SDL_FRect to;
+    float form;
     int w, h, ww, wh;
     if (modern) {
         show_modern();
@@ -240,10 +249,11 @@ static void show(void) {
         have_h = h;
     }
     SDL_UpdateTexture(picture, 0, pixels, w * 4);
-    /* as on a TV: 4 to 3, whatever the number of dots */
+    /* square dots, or 4 to 3 as on a TV */
     SDL_GetRenderOutputSize(renderer, &ww, &wh);
-    to.w = ww * 3 > wh * 4 ? wh * 4 / 3.0f : ww;
-    to.h = to.w * 3 / 4;
+    form = settings.aspect == 5 ? 4 / 3.0f : w / (float)h;
+    to.w = ww > wh * form ? wh * form : ww;
+    to.h = to.w / form;
     to.x = (ww - to.w) / 2;
     to.y = (wh - to.h) / 2;
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);

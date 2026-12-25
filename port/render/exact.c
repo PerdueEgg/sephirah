@@ -5,7 +5,14 @@
 
 #define START 0x80000000u
 #define SIZE 0x200000u
-static Exact list[SIZE / 4];
+#define MORE 0x800000u                          /* and the port's own part (port/host/memory.c) */
+#define MORE_SIZE 0x100000u
+static Exact list[(SIZE + MORE_SIZE) / 4];
+
+static Exact *of(const void *at) {
+    unsigned n = (unsigned)at - START;
+    return n < SIZE ? &list[n / 4] : n - MORE < MORE_SIZE ? &list[(n - MORE + SIZE) / 4] : 0;
+}
 static unsigned picture = 2;
 static int drawn;
 static struct { float x, y, z; } points[3];     /* these two go along with the processor's own short lists */
@@ -47,9 +54,9 @@ void exact_light(void) {
 }
 
 Exact *exact_new(const void *at, unsigned word) {
-    unsigned n = (unsigned)at - START;
     static Exact nowhere;
-    Exact *e = n < SIZE ? &list[n / 4] : &nowhere;
+    Exact *e = of(at);
+    e = e ? e : &nowhere;
     if (drawn) {                                /* a new scene begins. While the game stands still it draws the last ones again and again */
         drawn = 0;
         picture++;
@@ -74,13 +81,8 @@ void exact_store(unsigned reg, void *at) {
 }
 
 const Exact *exact_find(const void *at, unsigned mask) {
-    unsigned n = (unsigned)at - START;
-    const Exact *e;
-    if (n >= SIZE) {
-        return 0;
-    }
-    e = &list[n / 4];
-    return e->stamp + 1 >= picture && !((e->word ^ *(const unsigned *)at) & mask) ? e : 0;
+    const Exact *e = of(at);
+    return e && e->stamp + 1 >= picture && !((e->word ^ *(const unsigned *)at) & mask) ? e : 0;
 }
 
 void exact_next_picture(void) { drawn = 1; }

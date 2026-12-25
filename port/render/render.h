@@ -3,6 +3,15 @@
 /* The new picture: the console's drawing commands, drawn by the PC's graphics chip in a high resolution (render.c). Plain C types. */
 int render_on(void);                            /* the player sees this picture, not the console's */
 
+/* the shape of the picture (port/sdk/render.c) */
+int render_squeeze(void);                       /* 0x1000 = the console's 384 dots are all; less = they hold more of the world */
+void render_wide(int on);                       /* what is drawn and shown from now on is the world, not a picture as it is */
+/* Where something flat belongs. SHADE = in the middle, but what is at the edge goes on to the edge; FAR = part of the world, by its angle; NOT = it is not
+ * to be seen. */
+enum { GROUP_MIDDLE, GROUP_LEFT, GROUP_SHADE, GROUP_SKY, GROUP_FAR, GROUP_NOT };
+int render_group(const void *words, int *x);
+void render_shown(void);                        /* the game has said what part of the memory is to be seen */
+
 /* from port/gpu/gp0.c, before the console's own picture is changed */
 void render_polygon(const unsigned *words);
 void render_rectangle(const unsigned *words, int w, int h);

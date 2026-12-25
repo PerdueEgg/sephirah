@@ -22,7 +22,8 @@ This is an early stage. The program starts, reads the disc, and runs the game's 
 | English | menus, items, messages; the conversations are still in Japanese |
 | Settings menu (F1) | works |
 | New picture | works: high resolution, straight edges, smooth colors; the Saturn's light as an option. The PlayStation's own picture stays selectable |
-| Wide screen, more pictures a second | not yet |
+| Shape of the picture | 16:10 is the console's picture with nothing bent (a television pressed it into 4:3); 16:9, 21:9, 32:9 or any window show more of the world at the sides. Gauges stay in their corner, films and menus in the middle |
+| More pictures a second | not yet |
 
 ## Playing
 

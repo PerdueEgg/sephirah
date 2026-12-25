@@ -14,7 +14,7 @@ const unsigned button_bits[BUTTONS] = {0x1000, 0x4000, 0x8000, 0x2000, 0x20, 0x4
 
 static const struct { const char *name; int *at, low, high; } numbers[] = {
     {"new_picture", &settings.new_picture, 0, 1}, {"resolution", &settings.resolution, 0, 9}, {"smooth_pictures", &settings.smooth_pictures, 0, 1},
-    {"saturn_light", &settings.saturn_light, 0, 1}, {"fullscreen", &settings.fullscreen, 0, 1}, {"window", &settings.window, 240, 4320}, {"smooth", &settings.smooth, 0, 1},
+    {"aspect", &settings.aspect, 0, 5}, {"saturn_light", &settings.saturn_light, 0, 1}, {"fullscreen", &settings.fullscreen, 0, 1}, {"window", &settings.window, 240, 4320}, {"smooth", &settings.smooth, 0, 1},
     {"volume", &settings.volume, 0, 100}, {"music", &settings.music, 0, 100}, {"effects", &settings.effects, 0, 100},
     {"english", &settings.english, 0, 1}, {"skip_films", &settings.skip_films, 0, 1},
 };

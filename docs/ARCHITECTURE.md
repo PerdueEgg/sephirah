@@ -63,6 +63,15 @@ lit color, into a primitive, the exact point with its distance, and the color be
 finds them there. So surfaces do not shake or bend, and light can be worked out anew: `saturn_light` uses the formula of the Saturn version (`docs/saturn.md` in the
 decompilation). `port/sdk/render.c` stands in for the game's functions that cut faces up, so that nothing is rounded there either.
 
+**The shape of the picture.** The game's 384 x 240 dots are square, in the 3D view and in the drawings, so 16:10 shows it undistorted. For a wider picture
+`render_scene_begin` presses the 3D view together across, so more of the world falls on the same 384 dots and the game's own tests at the edges stay right;
+the renderer's picture has more dots across and pulls it apart again. Creatures and smoke, which always face the camera, are pressed too (`render_job_run`).
+What is flat is pressed around the left edge (gauges), the middle (text, menus, map) or repeated (the sky); `render_group` tells them apart by the layer they are in.
+Films, the title and its menus are shown with square dots in the middle.
+
+More of the world needs more room: `render_part_draw` puts the faces of the floor into memory behind the console's (`MORE_START`), which the drawing lists can
+still point to, and decides itself what is to be seen: the console leaves holes at the sides now and then. None of this happens with the PlayStation's own picture.
+
 The order of drawing is the console's; there is no depth buffer.
 
 ## English

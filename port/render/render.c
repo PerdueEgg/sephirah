@@ -56,9 +56,67 @@ static int count, darkens, area[4];            /* what waits to be drawn, all in
 static SDL_Window *window;
 static GLuint program, show_program, memory, target, target_frame, corners, corners_array, empty_array, shown_dots, shown_menu;
 static GLint at_part, at_from;
-static int works, on, scale, most_scale, drawn[4], anything_drawn;       /* drawn: where the console's picture has changed by drawing, and memory has not */
+static float across = 1;                       /* the new picture's dots across, for one of its dots down: more for a wide one */
+static int wide_now, wide_shown;
+static int works, on, scale, most_scale, most_wide, drawn[4], anything_drawn;       /* drawn: where the console's picture has changed by drawing, and memory has not */
 
 int render_on(void) { return on; }
+
+/* ---- the shape ---- */
+
+#define OWN 1.6f                                /* 384 x 240 */
+
+static float shape(void) {                      /* across / down */
+    static const float shapes[] = {0, OWN, 16 / 9.0f, 21 / 9.0f, 32 / 9.0f, 4 / 3.0f};
+    int w, h;
+    float a = shapes[settings.aspect];
+    if (!a) {
+        SDL_GetWindowSizeInPixels(window, &w, &h);
+        a = h ? w / (float)h : OWN;
+        a = a < OWN ? OWN : a > 32 / 9.0f ? 32 / 9.0f : a;
+    }
+    return a;
+}
+
+static float squeeze(void) { return on && settings.aspect != 5 ? OWN / shape() : 1; }
+int render_squeeze(void) { return (int)(squeeze() * 4096 + 0.5f); }
+void render_wide(int is) { wide_now = is; }
+void render_shown(void) { wide_shown = wide_now; }
+
+/* Something flat in a wide picture: x0 and x1 are where it is across. Returns how often it has to be drawn, 512 dots apart (the sky goes round). */
+static int put_flat(const void *words, float *x, int count, int textured, float *apart) {
+    float by = squeeze(), left = area[0] < 384 ? 0 : 384, least = 9999, most = -9999, middle;
+    int i, group, at;
+    *apart = 0;
+    if (!wide_now || by > 0.9999f) {
+        return 1;
+    }
+    for (i = 0; i < count; i++) {
+        least = x[i] < least ? x[i] : least;
+        most = x[i] > most ? x[i] : most;
+    }
+    if (most - least >= 384) {                  /* all over the picture: a fade, what is behind the world */
+        return 1;
+    }
+    at = (int)(least - left);
+    group = render_group(words, &at);
+    if (group == GROUP_NOT || group <= GROUP_SHADE && (at + most - least <= 0 || at >= 384)) {
+        return 0;                               /* what was not in the console's picture is not to be seen beside it */
+    }
+    middle = group == GROUP_LEFT ? 0 : 192;
+    for (i = 0; i < count; i++) {
+        float is = x[i] - least + at;
+        if (textured && group != GROUP_SHADE || is > 0 && is < 384) {   /* a shade that goes to the edge still does */
+            is = middle + (is - middle) * by;
+        }
+        x[i] = left + is;
+    }
+    if (group == GROUP_SKY) {
+        *apart = 512 * by;
+        return 3;
+    }
+    return 1;
+}
 
 static GLuint shader(GLenum kind, const char *text) {
     GLuint s = glCreateShader(kind);
@@ -104,14 +162,20 @@ static GLuint texture(int smooth) {
 
 /* ---- drawing ---- */
 
+static int target_wide;                         /* 1,024 dots of the console */
+static void scissor(int x, int y, int w, int h) {
+    int from = (int)(x * across * scale + 0.5f), to = (int)((x + w) * across * scale + 0.5f);
+    gl_Scissor(from, y * scale, to - from, h * scale);
+}
+
 static void flush(void) {
     if (!count) {
         return;
     }
     glBindFramebuffer(GL_FRAMEBUFFER, target_frame);
-    gl_Viewport(0, 0, 1024 * scale, 512 * scale);
+    gl_Viewport(0, 0, target_wide, 512 * scale);
     gl_Enable(GL_SCISSOR_TEST);
-    gl_Scissor(area[0] * scale, area[1] * scale, (area[2] - area[0] + 1) * scale, (area[3] - area[1] + 1) * scale);
+    scissor(area[0], area[1], area[2] - area[0] + 1, area[3] - area[1] + 1);
     gl_Enable(GL_BLEND);
     glUseProgram(program);
     gl_BindTexture(GL_TEXTURE_2D, memory);
@@ -230,7 +294,7 @@ void render_polygon(const unsigned *w) {
     if (!all) {
         lit = 0;
     }
-    begin(op & 2, page >> 5 & 3, 6);
+    begin(op & 2, page >> 5 & 3, 18);
     c[0].how[0] = (op & 2 ? THROUGH : 0) | (page >> 5 & 3) << 3 | (op & 4 && op & 1 ? RAW : 0) | (lit ? SATURN : 0) | (settings.smooth_pictures && all ? SMOOTH : 0);
     if (op & 4) {
         picture_of(c, page, table);
@@ -268,8 +332,24 @@ void render_polygon(const unsigned *w) {
             }
         }
     }
-    for (i = 0; i < (n == 4 ? 6 : 3); i++) {
-        waiting[count++] = c[order[i]];
+    if (all) {
+        for (i = 0; i < (n == 4 ? 6 : 3); i++) {
+            waiting[count++] = c[order[i]];
+        }
+    } else {
+        float x[4], apart;
+        int times;
+        for (i = 0; i < n; i++) {
+            x[i] = c[i].x;
+        }
+        times = put_flat(w, x, n, op & 4, &apart);
+        for (k = 0; k < times; k++) {
+            float move = times > 1 ? (k - 1) * apart : 0;
+            for (i = 0; i < (n == 4 ? 6 : 3); i++) {
+                waiting[count] = c[order[i]];
+                waiting[count++].x = x[order[i]] + move;
+            }
+        }
     }
     note_drawn();
 }
@@ -306,7 +386,12 @@ void render_rectangle(const unsigned *words, int w, int h) {
         c.how[3] = 0xffff;
         picture_of(&c, gpu_ds.mode, words[2] >> 16);
     }
-    four(&c, c.x, c.y, c.x + w, c.y + h, c.u + w, c.v + h);
+    {
+        float x[2] = {c.x, c.x + w}, apart;
+        if (put_flat(words, x, 2, op & 4, &apart)) {
+            four(&c, x[0], c.y, x[1], c.y + h, c.u + w, c.v + h);
+        }
+    }
     note_drawn();
 }
 
@@ -346,7 +431,7 @@ void render_fill(int x, int y, int w, int h, unsigned color) {
     flush();
     glBindFramebuffer(GL_FRAMEBUFFER, target_frame);
     gl_Enable(GL_SCISSOR_TEST);
-    gl_Scissor(x * scale, y * scale, w * scale, h * scale);
+    scissor(x, y, w, h);
     gl_ClearColor((color & 255) / 255.0f, (color >> 8 & 255) / 255.0f, (color >> 16 & 255) / 255.0f, 1);
     gl_Clear(GL_COLOR_BUFFER_BIT);
 }
@@ -399,8 +484,8 @@ static int wanted_scale(void) {
     int w, h, s = settings.resolution;
     if (!s) {
         SDL_GetWindowSizeInPixels(window, &w, &h);
-        if (h > w * 3 / 4) {
-            h = w * 3 / 4;
+        if (h > w / shape()) {
+            h = (int)(w / shape());
         }
         s = (h + 239) / 240;
     }
@@ -410,6 +495,7 @@ static int wanted_scale(void) {
 /* What the player wants may have changed, or the window's size. Everything of the high resolution can be made again from the console's memory. */
 void render_settings(void) {
     int s;
+    float a;
     if (!works) {
         on = 0;
         return;
@@ -420,21 +506,27 @@ void render_settings(void) {
         return;
     }
     s = wanted_scale();
-    if (on && s == scale) {
+    a = settings.aspect == 5 ? 1 : shape() / OWN;
+    while (s > 1 && 1024 * s * a > most_wide) {
+        s--;
+    }
+    if (on && s == scale && a == across) {
         return;
     }
     flush();
-    if (s != scale) {
+    if (s != scale || a != across) {
         scale = s;
+        across = a;
+        target_wide = (int)(1024 * scale * across + 0.5f);
         if (target) {
             gl_DeleteTextures(1, &target);
         }
         target = texture(1);
-        gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1024 * scale, 512 * scale, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+        gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, target_wide, 512 * scale, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
         glBindFramebuffer(GL_FRAMEBUFFER, target_frame);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target, 0);
         if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-            host_log("no room for a picture of %d x %d", 1024 * scale, 512 * scale);
+            host_log("no room for a picture of %d x %d", target_wide, 512 * scale);
             if (scale > 1) {
                 most_scale = scale - 1;
                 render_settings();
@@ -443,7 +535,7 @@ void render_settings(void) {
             }
             return;
         }
-        host_log("new picture: %d times", scale);
+        host_log("new picture: %d times, %.2f to 1", scale, across * OWN);
     }
     on = 1;
     anything_drawn = 0;
@@ -478,6 +570,7 @@ int render_start(SDL_Window *in) {
     at_from = glGetUniformLocation(show_program, "from");
     gl_GetIntegerv(GL_MAX_TEXTURE_SIZE, &most);
     most_scale = most / 1024 > 9 ? 9 : most / 1024;
+    most_wide = most;
     memory = texture(0);
     gl_TexImage2D(GL_TEXTURE_2D, 0, GL_R16UI, 1024, 512, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT, 0);
     shown_dots = texture(0);
@@ -509,7 +602,8 @@ static void put(GLuint t, float x0, float y0, float x1, float y1) {
 
 void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over) {
     GpuDisplay d;
-    int ww, wh, wide, high, smooth = settings.smooth ? GL_LINEAR : GL_NEAREST;
+    float form, fit;
+    int ww, wh, wide, high, fit_wide, fit_high, smooth = settings.smooth ? GL_LINEAR : GL_NEAREST;
     if (on) {
         flush();
     }
@@ -523,13 +617,18 @@ void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over) {
     gl_Clear(GL_COLOR_BUFFER_BIT);
     glUseProgram(show_program);
     glBindVertexArray(empty_array);
-    wide = ww * 3 > wh * 4 ? wh * 4 / 3 : ww;  /* as on a TV: 4 to 3 */
-    high = wide * 3 / 4;
+    /* The world has the shape that is wanted. A picture as it is (films, titles) keeps square dots and goes into the middle; with 4 to 3 all is as on a TV. */
+    form = settings.aspect == 5 ? 4 / 3.0f : on && wide_shown ? shape() : d.w && d.h ? d.w / (float)d.h : OWN;
+    fit = shape();
+    fit_wide = ww > wh * fit ? (int)(wh * fit + 0.5f) : ww;
+    fit_high = (int)(fit_wide / fit + 0.5f);
+    wide = fit_wide > fit_high * form ? (int)(fit_high * form + 0.5f) : fit_wide;
+    high = (int)(wide / form + 0.5f);
     gl_Viewport((ww - wide) / 2, (wh - high) / 2, wide, high);
     if (on && !d.rgb24) {
         if (d.enabled && d.w && d.h) {
-            float edge = 0.5f / scale;             /* (not into what lies beside it) */
-            put(target, (d.x + edge) / 1024.0f, (d.y + d.h - edge) / 512.0f, (d.x + d.w - edge) / 1024.0f, (d.y + edge) / 512.0f);
+            float edge = 0.5f / scale, side = edge / across;             /* (not into what lies beside it) */
+            put(target, (d.x + side) / 1024.0f, (d.y + d.h - edge) / 512.0f, (d.x + d.w - side) / 1024.0f, (d.y + edge) / 512.0f);
         }
     } else if (dots) {
         gl_BindTexture(GL_TEXTURE_2D, shown_dots);

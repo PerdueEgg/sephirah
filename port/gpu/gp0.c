@@ -432,6 +432,7 @@ void gpu_set_display(int x, int y, int w, int h, int interlace, int rgb24) {
     display.h = h < 0 ? 0 : h > GPU_VRAM_H ? GPU_VRAM_H : h;
     display.interlace = interlace;
     display.rgb24 = rgb24;
+    render_shown();
 }
 
 void gpu_set_display_enabled(int enabled) {

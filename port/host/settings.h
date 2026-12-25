@@ -5,7 +5,8 @@
 #define TRIGGER_LEFT 100                        /* behind SDL's own numbers for a controller's buttons */
 #define TRIGGER_RIGHT 101
 typedef struct {
-    int new_picture, resolution, smooth_pictures, saturn_light;     /* port/render; resolution: how many times the console's, 0 = as the window needs it */
+    int new_picture, resolution, smooth_pictures, saturn_light, aspect;     /* port/render; resolution: how many times the console's, 0 = as the window needs it;
+                                                   aspect: 0 = as the window, 16:10, 16:9, 21:9, 32:9, 5 = 4:3 as on a TV */
     int fullscreen, window, smooth;             /* window: how high, in dots */
     int volume, music, effects;                 /* 0 to 100 */
     int english, skip_films;

@@ -10,6 +10,8 @@ extern const PortProgram port_programs[];        /* the others, by the file that
 int memory_start(void);                         /* the console's memory at the console's addresses */
 #define RAM_START 0x80000000u
 #define RAM_SIZE 0x200000u
+#define MORE_START 0x80800000u                  /* memory of our own that the lists for the graphics chip can point to */
+#define MORE_SIZE 0x100000u
 
 /* patch.c */
 void patch_program(const PortFunction *list);   /* our functions over the originals of a program that was just loaded */
@@ -24,6 +26,7 @@ void disc_loaded(unsigned sector, void *to);                            /* a fil
 
 /* video.c: the window, the picture, the pad and the time */
 int video_start(void);
+int video_window_wide(void);                    /* how wide the window is to be, for its height and the picture's shape */
 void video_apply(void);                         /* the settings have changed */
 void video_blank(void);                         /* one more picture of the console's TV: 59.83 a second */
 unsigned video_blanks(void);
