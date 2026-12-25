@@ -32,3 +32,4 @@ When the game calls one, the program writes its name to `sephirah.log`, returns 
 | `--frames N` | ends after so many pictures |
 | `--shots 60,120` | saves these pictures as `shot_00060.bmp`, … |
 | `--keys FILE` | presses buttons: lines of "picture, buttons in hexadecimal, for how many pictures" |
+| `--watch ADDRESS` | writes to the log who changes the four bytes there |

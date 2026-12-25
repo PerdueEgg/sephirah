@@ -131,6 +131,32 @@ static int low_address_done(CONTEXT *c) {
     return 1;
 }
 
+/* --watch ADDRESS: who writes to these four bytes? For the search for mistakes. */
+static int watched(CONTEXT *c) {
+    static unsigned before, count;
+    unsigned now;
+    if (!options.watch || !(c->Dr6 & 1)) {
+        return 0;
+    }
+    c->Dr6 = 0;
+    now = *(unsigned *)options.watch;
+    if (now != before && count < 200) {
+        count++;
+        host_log("%u: %08x becomes %08x before %08lx", video_blanks(), before, now, c->Eip);
+    }
+    before = now;
+    return 1;
+}
+
+static void watch_start(void) {
+    CONTEXT c;
+    c.ContextFlags = CONTEXT_DEBUG_REGISTERS;
+    GetThreadContext(GetCurrentThread(), &c);
+    c.Dr0 = options.watch;
+    c.Dr7 = 0xd0001;                            /* four bytes, written */
+    SetThreadContext(GetCurrentThread(), &c);
+}
+
 /* Where it went wrong, for the log: which of our functions, by its place in the program. */
 static LONG CALLBACK crashed(EXCEPTION_POINTERS *e) {
     static int once;
@@ -142,6 +168,9 @@ static LONG CALLBACK crashed(EXCEPTION_POINTERS *e) {
         return EXCEPTION_CONTINUE_EXECUTION;
     }
     if ((r->ExceptionCode == STATUS_ACCESS_VIOLATION && low_address(r, e->ContextRecord)) || (r->ExceptionCode == STATUS_SINGLE_STEP && low_address_done(e->ContextRecord))) {
+        return EXCEPTION_CONTINUE_EXECUTION;
+    }
+    if (r->ExceptionCode == STATUS_SINGLE_STEP && watched(e->ContextRecord)) {
         return EXCEPTION_CONTINUE_EXECUTION;
     }
     if ((r->ExceptionCode & 0xf0000000) != 0xc0000000 || once++) {
@@ -216,6 +245,8 @@ int main(int argc, char **argv) {
             options.shots = argv[++i];
         } else if (!strcmp(argv[i], "--keys") && i + 1 < (unsigned)argc) {
             options.keys = argv[++i];
+        } else if (!strcmp(argv[i], "--watch") && i + 1 < (unsigned)argc) {
+            options.watch = strtoul(argv[++i], 0, 16);
         } else if (!strcmp(argv[i], "--fast")) {
             options.fast = 1;
         }
@@ -233,6 +264,9 @@ int main(int argc, char **argv) {
     patch_program(port_functions_main);
     if (!video_start()) {
         host_end("The window cannot be opened.");
+    }
+    if (options.watch) {
+        watch_start();
     }
     n_program_start();
     return 0;

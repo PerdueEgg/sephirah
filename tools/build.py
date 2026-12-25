@@ -48,14 +48,104 @@ def source(path):
     s = re.sub(r'\*\(\(u8 \*\)to\)\+\+ = \*\(\(u8 \*\)from\)\+\+;', '*(*(u8 **)&to)++ = *(*(u8 **)&from)++;', s)
     return '#line 1 "%s"\n' % path.replace('\\', '/') + s
 
-def console(image, n):
+def console(image, n, at):
     """the name under which the console's address of n is linked; two programs can have different things of one name"""
-    return 'c_' + n if image in ('main', 'sdk') or n in MAIN else 'c_%s_%s' % (image, n)
+    return 'c_' + n if image in ('main', 'sdk') or MAIN.get(n) == at else 'c_%s_%s' % (image, n)
+
+def assembly(path):
+    return run([CC, *GAME, '-D__declspec(x)=', '-I' + os.path.join(ROOT, 'port', 'override'), '-I' + os.path.join(ROOT, 'port', 'override', 'sdk'),
+               '-I' + os.path.join(D, 'include'), '-I' + os.path.join(D, 'include', 'sdk'), '-I' + os.path.dirname(path), '-x', 'c', '-S', '-o', '-', '-'], input=source(path))
+
+# ---- the floor files (port/floor_places.tsv, tools/places.py) ----
+
+def floor_units():
+    return [f for d in ('enemy', 'floor') for f in sorted(glob.glob(os.path.join(D, 'src', d, '*.c'))) if not re.match(r'movie|stest|train\.', os.path.basename(f))]
+
+def floor_names():
+    t = {}
+    for n in ('main', 'game', 'overlays', 'scripts', 'floors'): t.update(symbols_all(n))
+    return t
+
+def floor_parts(path, names):
+    """{function of the unit: the names it uses}"""
+    asm = assembly(path); own = global_names(asm); t = {}; fn = None
+    for l in asm.split('\n'):
+        m = re.match(r'_(\w+):', l)
+        if m and m[1] in own and m[1] in names: fn = m[1]; t[fn] = set(); continue
+        if fn and not re.match(r'\s*\.(globl|def|comm|lcomm|ascii|string|file|ident)', l):
+            t[fn] |= {n for n in re.findall(r'(?<![\w.])_([A-Za-z]\w*)', l) if n in names}
+    return t
+
+def floor_places():
+    """{file: ({name: address}, [(function, address, {name: address})])}; the second one is for that function alone"""
+    t = {}
+    for l in open(os.path.join(ROOT, 'port', 'floor_places.tsv')):
+        c = l.rstrip('\n').split('\t')
+        if c[0] == 'file': t[c[1]] = now = ({}, [])
+        elif len(c) == 2: now[0][c[0]] = int(c[1], 16)
+        elif len(c) > 2: now[1].append((c[0], int(c[1], 16), {k: int(v, 16) for k, v in (x.split('=') for x in c[3:])}))
+    return t
+
+def chunks(asm):
+    """[(function or None, is it for this unit alone, lines)]"""
+    t = [(None, False, [])]
+    for l in asm.split('\n'):
+        m = re.match(r'\s*\.globl\s+_(\w+)', l) or re.match(r'\s*\.def\s+_(\w+);\s*\.scl\s+3;', l)
+        if m: t.append((m[1], '.globl' not in l, ['\t.text']))
+        t[-1][2].append(l)
+    # constants (LC...) lie before the function that uses them, and several may use one: all of them go first
+    first = t[0][2]
+    for n, s, lines in t[1:]:
+        i = 0
+        while i < len(lines):
+            if re.match(r'LC\d+:', lines[i]):
+                k = i + 1
+                while k < len(lines) and re.match(r'\s*\.(long|word|short|byte|ascii|string|space)', lines[k]): k += 1
+                first += ['\t.section .rdata,"dr"', '\t.align 4'] + lines[i:k]; del lines[i:k]
+            else: i += 1
+    return t
+
+def floor_file(name, places, parts, names, obj):
+    """One floor file: a copy of every function that it has, each with the addresses of this file. parts: {function: (number of its unit, chunks)}"""
+    first, functions = places; out = []; rows = []; absent = set(); addresses = set(); units = {}
+    for fn, at, _ in functions:
+        if fn in parts: units[parts[fn][0]] = parts[fn][1]
+        else: absent.add(fn)
+    def add(k, lines, own, mine, label):
+        def name_of(m):
+            n = m[1]
+            if n == own: return label
+            if n in statics[k]: return '_s_%s_%d_%s' % (name, k, n)
+            v = mine.get(n, first.get(n, names.get(n)))
+            if v is None and re.match(r'D\d+_8[0-9a-f]{7}$', n): v = int(n[-8:], 16)
+            if v is None: return m[0]
+            if v >= 0x81000000: absent.add(n); v = 0
+            addresses.add(v); return '_a_%08x' % v
+        for l in lines:
+            if re.match(r'\s*\.(ascii|string)', l): out.append(l); continue
+            if re.match(r'\s*\.(file|ident|def)', l): continue
+            l = re.sub(r'(?<![\w.])L([A-Z]*\d+)\b', lambda m: 'L%s_%s' % ('%s_%d' % (name, k) if m[1][0] == 'C' else label, m[1]), l)
+            out.append(re.sub(r'(?<![\w.])_([A-Za-z]\w*)', name_of, l))
+    statics = {k: {n for n, s, _ in c if s} for k, c in units.items()}
+    for k, c in units.items():
+        for n, s, lines in c:
+            if n is None: add(k, lines, None, {}, 'c')
+            if s and n != 'code_before': add(k, lines, None, {}, 's%d_%s' % (k, n))
+    for fn, at, mine in functions:
+        if fn not in parts: continue
+        k, c = parts[fn]; label = '_n_%s_%08x_%s' % (name, at, fn)
+        for n, s, lines in c:
+            if n == fn: add(k, lines, fn, mine, label)
+        rows.append((at, label[3:], fn))
+    s = obj[:-2] + '.s'; open(s, 'w').write('\n'.join(out) + '\n'); run([CC, '-c', '-o', obj, s])
+    return rows, absent, addresses
+
+def global_names(asm):
+    return set(re.findall(r'^_(\w+):', asm, re.M)) & set(re.findall(r'^\s*\.globl\s+_(\w+)', asm, re.M)) - {'code_before'}
 
 def game_unit(path, image, names, obj):
     """compiles one unit whose names are the console's"""
-    asm = run([CC, *GAME, '-D__declspec(x)=', '-I' + os.path.join(ROOT, 'port', 'override'), '-I' + os.path.join(ROOT, 'port', 'override', 'sdk'),
-               '-I' + os.path.join(D, 'include'), '-I' + os.path.join(D, 'include', 'sdk'), '-I' + os.path.dirname(path), '-x', 'c', '-S', '-o', '-', '-'], input=source(path))
+    asm = assembly(path)
     own = set(re.findall(r'^_(\w+):', asm, re.M)) | set(re.findall(r'^\s*\.(?:comm|lcomm)\s+_(\w+)', asm, re.M)); used = set(); defined = set()
     if image == 'game' and 'item_steps' in str(path): asm = asm.replace('_bag_item:', '\t.globl\t_bag_item\n_bag_item:')      # (bag_item.h: this copy is the one with an address)
     plain = own - set(re.findall(r'^\s*\.globl\s+_(\w+)', asm, re.M)) | {'code_before'}       # static: stays as it is
@@ -63,7 +153,7 @@ def game_unit(path, image, names, obj):
     def name(m):
         n = m[1]
         if n in plain or n not in names: return m[0]
-        used.add(n); return '_' + console(image, n)
+        used.add(n); return '_' + console(image, n, names[n])
     out = []
     for l in asm.split('\n'):
         if re.match(r'\s*\.(ascii|string|file|ident)', l): out.append(l); continue
@@ -100,7 +190,7 @@ def main():
     sdk = [(f, 'sdk', os.path.join(o, 'sdk_' + os.path.basename(f)[:-2] + '.o')) for f in sorted(glob.glob(os.path.join(ROOT, 'port', 'sdk', '*.c')))]
     with concurrent.futures.ThreadPoolExecutor() as ex:
         for (f, i, _), (u, d) in zip(jobs + sdk, ex.map(lambda j: game_unit(j[0], j[1], image[j[1]], j[2]), jobs + sdk)):
-            for n in u: used[console(i, n)] = (n, image[i][n], i)
+            for n in u: used[console(i, n, image[i][n])] = (n, image[i][n], i)
             have[i] |= d
     # what is to be written over the original functions once a program is loaded, and what is still missing
     code = {'main': (0x80010000, 0x8005e454), 'game': (0x800cc200, 0x800f35f4), 'bright': (0x8010e000, 0x8010fb20), 'movie': (0x800cc240, 0x800ddf08)}; t = []; decl = set(); missing = []
@@ -117,9 +207,20 @@ def main():
         for n, v, by in sorted(used.values(), key=lambda t: t[1]):
             if (i == 'main' or by == i) and code[i][0] <= v < code[i][1] and v not in ours: ours.add(v); rows.append('    {0x%08x, 0, "%s"},' % (v, n)); missing.append(n)
         t.append('const PortFunction port_functions_%s[] = {\n%s\n    {0, 0, 0}\n};' % (i, '\n'.join(rows)))
+    # the floor files
+    names = floor_names(); places = floor_places(); parts = {}; addresses = set(); floors = []
+    with concurrent.futures.ThreadPoolExecutor() as ex:
+        for k, asm in enumerate(ex.map(assembly, floor_units())):
+            c = chunks(asm); parts.update({n: (k, c) for n, s, _ in c if n and not s})
+        work = {f: ex.submit(floor_file, f, places[f], parts, names, os.path.join(o, 'floor_%s.o' % f)) for f in places}
+        for f in places:
+            rows, absent, a_ = work[f].result(); addresses |= a_; floors.append(os.path.join(o, 'floor_%s.o' % f)); decl |= {l for _, l, _ in rows}
+            if absent: print(f, 'lacks', *sorted(absent))
+            t.append('const PortFunction port_functions_%s[] = {\n%s\n    {0, 0, 0}\n};' % (f, '\n'.join('    {0x%08x, (void *)n_%s, "%s"},' % r for r in rows)))
+    t.append('const PortProgram port_programs[] = {\n%s\n    {0, 0}\n};' % '\n'.join('    {"\\\\%s.BIN;1", port_functions_%s},' % (f.upper(), f) for f in [i for i in PROGRAMS if i != 'main'] + list(places)))
     gen = os.path.join(o, 'functions.c')
     open(gen, 'w').write('/* made by tools/build.py */\n#include "host.h"\n' + ''.join('extern void n_%s(void);\n' % n for n in sorted(decl)) + '\n'.join(t) + '\n')
-    ld = os.path.join(o, 'console.ld'); open(ld, 'w').write(''.join('_%s = 0x%08x;\n' % (k, v[1]) for k, v in sorted(used.items())))
+    ld = os.path.join(o, 'console.ld'); open(ld, 'w').write(''.join('_%s = 0x%08x;\n' % (k, v[1]) for k, v in sorted(used.items())) + ''.join('_a_%08x = 0x%08x;\n' % (v, v) for v in sorted(addresses)))
     host = [f for d in ('host', 'gpu', 'mdec') for f in sorted(glob.glob(os.path.join(ROOT, 'port', d, '*.c')))] + [os.path.join(ROOT, 'port', 'gte', 'gte.c'), os.path.join(ROOT, 'port', 'gte', 'libgte.c'), gen]
     def h(f):
         obj = os.path.join(o, 'host_' + os.path.basename(f)[:-2] + '.o')
@@ -127,7 +228,7 @@ def main():
         run([CC, *HOST, *other, *(['-w'] if f == gen or os.path.basename(os.path.dirname(f))[0] in 'gm' else []), '-I' + os.path.join(ROOT, 'port', 'host'), '-I' + os.path.join(ROOT, 'port', 'gpu'), '-I' + os.path.join(a.sdl, 'include'), '-c', '-o', obj, f]); return obj
     with concurrent.futures.ThreadPoolExecutor() as ex: hosts = list(ex.map(h, host))
     exe = os.path.join(OUT, 'sephirah.exe')
-    run([CC, '-o', exe, *[j[2] for j in jobs + sdk], *hosts, ld, '-L' + os.path.join(a.sdl, 'lib'), '-lSDL3', '-lcomdlg32', '-static-libgcc', '-Wl,--large-address-aware', '-Wl,--allow-multiple-definition',      # item_text (inline in include/item.h) is in several units
+    run([CC, '-o', exe, *[j[2] for j in jobs + sdk], *floors, *hosts, ld, '-L' + os.path.join(a.sdl, 'lib'), '-lSDL3', '-lcomdlg32', '-static-libgcc', '-Wl,--large-address-aware', '-Wl,--allow-multiple-definition',      # item_text (inline in include/item.h) is in several units
           '-Wl,--image-base,0x400000',
          '-Wl,--disable-dynamicbase', '-Wl,--disable-reloc-section', '-Wl,--stack,0x800000', '-mwindows'])
     shutil.copy(os.path.join(a.sdl, 'bin', 'SDL3.dll'), OUT)

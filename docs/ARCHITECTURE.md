@@ -23,6 +23,13 @@ A call goes through the console's address and lands in our code. The game's tabl
 case, and a pointer from a table is equal to the same function's name in the code. Functions that nobody has written yet get a
 stub that says so in the log, once, and returns 0.
 
+## The floor files
+
+65 files hold what is special about each floor. They are loaded to the same place, and share most of their code: the same creature is in up to 33 of them,
+each time at other addresses. The decompilation has it once. `port/floor_places.tsv` lists for every file where its functions are and where the
+things are that they use; the build makes a copy of each function for each file from it, with that file's addresses (5,302 copies of about 1,500 functions).
+`tools/places.py` makes the list from the disc's files, by comparing what the copies' instructions refer to.
+
 ## Sony's part
 
 | | |

@@ -2,7 +2,9 @@
 #define HOST_H
 /* What the program under the game offers. Safe for the game's side too: only plain C types. */
 typedef struct { unsigned at; void *function; const char *name; } PortFunction;
-extern const PortFunction port_functions_main[], port_functions_game[], port_functions_bright[], port_functions_movie[];
+typedef struct { const char *file; const PortFunction *functions; } PortProgram;
+extern const PortFunction port_functions_main[];
+extern const PortProgram port_programs[];        /* the others, by the file that they come from */
 
 /* memory.c */
 int memory_start(void);                         /* the console's memory at the console's addresses */
@@ -39,6 +41,7 @@ int card_store(void);
 typedef struct {
     const char *disc, *shots, *keys;
     int program, frames, fast;                  /* fast: do not wait */
+    unsigned watch;
 } Options;
 extern Options options;
 const char *host_folder(void);                  /* where the program is */

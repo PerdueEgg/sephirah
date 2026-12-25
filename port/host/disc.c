@@ -114,17 +114,14 @@ void disc_read_raw(unsigned sector, unsigned char to[2336]) {
 }
 
 void disc_loaded(unsigned sector, void *to) {
-    static const struct { const char *name; const PortFunction *list; } programs[] = {
-        {"\\GAME.BIN;1", port_functions_game}, {"\\BRIGHT.BIN;1", port_functions_bright}, {"\\MOVIE.BIN;1", port_functions_movie},
-    };
     int i, k;
     for (i = 0; i < file_count; i++) {
         if (files[i].sector == sector) {
             const char *last = strrchr(files[i].name, '\\');
-            for (k = 0; k < 3; k++) {
-                if (!strcmp(last, programs[k].name)) {
+            for (k = 0; port_programs[k].file; k++) {
+                if (!strcmp(last, port_programs[k].file)) {
                     host_log("%s at %p", files[i].name, to);
-                    patch_program(programs[k].list);
+                    patch_program(port_programs[k].functions);
                 }
             }
         }
