@@ -7,11 +7,12 @@ static void (*g_every_blank)(void);
 static u8 *g_pad_data;
 static s32 g_pad_plain;
 
-extern void film_blank(void);
+extern void disc_turns(void);
 
 void blank(void) {
     video_blank();
-    film_blank();
+    disc_turns();
+    audio_blank();
     if (g_pad_data) {                           /* the pad as the console hears it: 0 = it is there, its kind, the buttons (a bit is 0 when held), the sticks */
         u32 held = video_pad(&g_pad_plain, g_pad_data + 4);
         g_pad_data[0] = 0;

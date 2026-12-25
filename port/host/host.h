@@ -29,8 +29,9 @@ unsigned video_blanks(void);
 unsigned video_pad(int *plain, unsigned char sticks[4]);        /* the pad's buttons, a bit is 0 when held */
 
 /* audio.c */
-void audio_film(const short *sound, int count, int rate, int channels);
-void audio_film_stop(void);
+void audio_cd(const short *sound, int count, int rate, int channels);        /* sound that has come from the disc */
+void audio_cd_stop(void);
+void audio_blank(void);                         /* the sound of one picture's time */
 
 /* card.c */
 unsigned char *card_open(void);                 /* 128 KB, or 0 */
@@ -39,7 +40,7 @@ void card_seal(int frame);
 int card_store(void);
 
 typedef struct {
-    const char *disc, *shots, *keys;
+    const char *disc, *shots, *keys, *sound;
     int frames, fast;                  /* fast: do not wait */
     unsigned watch;
     int region;                                 /* a new game begins there, without films; -1 = as it should */

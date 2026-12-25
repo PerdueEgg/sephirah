@@ -22,6 +22,6 @@ SOFTWARE.
 
 ---
 
-port/gpu, port/gte and port/mdec are from zeptar (https://github.com/verdite-project/zeptar), used under the MIT
+port/gpu, port/gte, port/mdec and port/spu are from zeptar (https://github.com/verdite-project/zeptar), used under the MIT
 License: see third_party/zeptar-LICENSE. SDL3, which the program loads, is under
 the zlib license.

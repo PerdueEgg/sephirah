@@ -260,6 +260,8 @@ int main(int argc, char **argv) {
             options.shots = argv[++i];
         } else if (!strcmp(argv[i], "--keys") && i + 1 < (unsigned)argc) {
             options.keys = argv[++i];
+        } else if (!strcmp(argv[i], "--sound") && i + 1 < (unsigned)argc) {
+            options.sound = argv[++i];
         } else if (!strcmp(argv[i], "--watch") && i + 1 < (unsigned)argc) {
             options.watch = strtoul(argv[++i], 0, 16);
         } else if (!strcmp(argv[i], "--fast")) {

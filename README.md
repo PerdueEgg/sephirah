@@ -18,7 +18,7 @@ This is an early stage. The program starts, reads the disc, and runs the game's 
 | Title screen, name, settings, ranking, lists of what has been seen | work |
 | Memory card | works: `baroque.mcd` beside the program, in the form that emulators use too |
 | Town, tower, creatures, items | playable; every floor of the tower starts and runs, little of it is checked closely yet |
-| Music and the other sounds | not yet |
+| Music and sound effects | work |
 | New renderer, high resolution, the Saturn's light | not yet: the picture is drawn as the console draws it |
 
 ## Playing

@@ -34,14 +34,23 @@ things are that they use; the build makes a copy of each function for each file 
 
 | | |
 |---|---|
-| `port/sdk` | what the game calls of Sony's libraries, written anew: graphics, geometry, disc, controllers, films, the memory card, sound (silent so far) |
+| `port/sdk` | what the game calls of Sony's libraries, written anew: graphics, geometry, disc, controllers, films, the memory card, sound |
 | `port/gte` | the geometry processor, from Zeptar |
 | `port/mdec` | the picture processor and the films' sound, from Zeptar |
+| `port/spu` | the sound chip, from Zeptar |
 | `port/gpu` | the graphics processor in software, from Zeptar |
 | `port/host` | the PC's side: memory, disc image, window, keyboard and controllers, speakers, the memory card's file |
 
 `port/override/sdk/gte.h` stands in for the decompilation's header of the same name, whose instructions only the original
 compiler knows.
+
+## Sound
+
+The game has four voices of the sound chip for samples of its own, leaves 17 to Sony's sound library, which plays short pieces of notes on them, and has
+its music on the disc between other data. `port/sdk/sound.c` is the library: 240 times a second it goes on in the pieces and sets the chip's registers.
+It was compared with the library on the disc, running in an emulator: all 184 pieces of the game, alone and several at once, set every register to the same
+values at the same moments. `port/sdk/cd.c` reads the music as the disc turns, and `port/host/audio.c` lets the chip run along with the pictures and gives
+its sound to the PC.
 
 ## Two habits of the console
 

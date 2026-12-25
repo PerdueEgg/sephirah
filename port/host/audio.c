@@ -1,33 +1,164 @@
-/* The speakers. So far only the films' sound. */
+/* The speakers: runs the sound chip (port/spu) along with the game, and gives what it makes to the PC. */
 #include <SDL3/SDL.h>
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include "../spu/spu.h"
 #include "host.h"
 
-static SDL_AudioStream *film;
-static int film_rate, film_channels;
+#define RATE 44100
+#define BLANKS 59.826
+#define TICKS 240                               /* so often a second the game's sound library goes on (port/sdk/sound.c) */
+extern void sound_tick(void);
 
-void audio_film(const short *sound, int count, int rate, int channels) {
-    SDL_AudioSpec is = {SDL_AUDIO_S16, channels, rate};
-    if (options.fast) {
-        return;
-    }
-    if (!film) {
-        static const short nothing[4096];
-        if (!SDL_InitSubSystem(SDL_INIT_AUDIO) || !(film = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &is, 0, 0))) {
-            return;
-        }
-        SDL_PutAudioStreamData(film, nothing, sizeof nothing);          /* a little in hand, for when a picture comes late */
-        SDL_ResumeAudioStreamDevice(film);
-    } else if (rate != film_rate || channels != film_channels) {
-        SDL_SetAudioStreamFormat(film, &is, 0);
-    }
-    film_rate = rate;
-    film_channels = channels;
-    SDL_PutAudioStreamData(film, sound, count * channels * 2);
+/* ---- sound from the disc: 37,800 or 18,900 samples a second become 44,100 ---- */
+
+#define HELD 32768                              /* samples that wait for the chip */
+#define TAPS 16
+static short waiting[HELD][2];
+static unsigned from, to;
+static int flows;                               /* enough has come to begin */
+static short last[TAPS][2];                     /* the last ones before, for the next sector */
+static double place;
+
+void audio_cd_stop(void) {
+    from = to = 0;
+    flows = 0;
+    place = 0;
+    memset(last, 0, sizeof last);
 }
 
-void audio_film_stop(void) {
-    if (film) {
-        SDL_DestroyAudioStream(film);
-        film = 0;
+void audio_cd(const short *sound, int count, int rate, int channels) {
+    static float weights[64][TAPS];
+    static short all[TAPS + 18 * 224][2];
+    double step = (double)rate / RATE;
+    int i, k;
+    if (weights[0][TAPS / 2 - 1] == 0) {        /* a low pass: sin(x)/x under a bell */
+        for (i = 0; i < 64; i++) {
+            double sum = 0;
+            for (k = 0; k < TAPS; k++) {
+                double x = k - (TAPS / 2 - 1) - i / 64.0, w = x / (TAPS / 2);
+                double y = fabs(x) < 1e-9 ? 1 : sin(M_PI * x) / (M_PI * x);
+                weights[i][k] = fabs(w) >= 1 ? 0 : y * (0.5 + 0.5 * cos(M_PI * w));
+                sum += weights[i][k];
+            }
+            for (k = 0; k < TAPS; k++) {
+                weights[i][k] /= sum;
+            }
+        }
+    }
+    memcpy(all, last, sizeof last);
+    for (i = 0; i < count; i++) {
+        all[TAPS + i][0] = sound[i * channels];
+        all[TAPS + i][1] = sound[i * channels + channels - 1];
+    }
+    for (; place < count; place += step) {
+        int at = (int)place, c;
+        const float *w = weights[(int)((place - at) * 64)];
+        if (to - from >= HELD) {
+            from++;
+        }
+        for (c = 0; c < 2; c++) {
+            float r = 0;
+            for (k = 0; k < TAPS; k++) {
+                r += w[k] * all[at + k + 1][c];
+            }
+            waiting[to % HELD][c] = r > 32767 ? 32767 : r < -32768 ? -32768 : (short)lrintf(r);
+        }
+        to++;
+    }
+    place -= count;
+    memcpy(last, all + count, sizeof last);
+}
+
+/* The chip asks for one sample at a time. A sector comes every 53 thousandths of a second, more or less: it begins when a second one is there. */
+static void cd_sample(spu_s16 *left, spu_s16 *right, spu_s16 *heard_left, spu_s16 *heard_right) {
+    if (!flows && to - from >= 3500) {
+        flows = 1;
+    }
+    if (flows && from == to) {
+        flows = 0;
+    }
+    *left = *right = 0;
+    if (flows) {
+        *left = waiting[from % HELD][0];
+        *right = waiting[from++ % HELD][1];
+    }
+    *heard_left = *left;
+    *heard_right = *right;
+}
+
+/* ---- the PC ---- */
+
+static SDL_AudioStream *speakers;
+
+static void speakers_open(void) {
+    static int tried;
+    SDL_AudioSpec is = {SDL_AUDIO_S16, 2, RATE};
+    if (tried) {
+        return;
+    }
+    tried = 1;
+    spu_set_cd_source(cd_sample);
+    if (!SDL_InitSubSystem(SDL_INIT_AUDIO) || !(speakers = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &is, 0, 0))) {
+        host_log("no sound: %s", SDL_GetError());
+        return;
+    }
+    SDL_ResumeAudioStreamDevice(speakers);
+}
+
+/* The PC's sound runs by another clock than the game's pictures, so what waits to be played slowly grows or shrinks. It is played a little faster or slower
+ * (half a percent at most) to keep it at a twentieth of a second. (Zeptar's way, port/audio/rate.c there.) */
+static void speakers_play(const short *sound, int count) {
+    static const short nothing[RATE / 20 * 2];
+    static double average;
+    const double aim = RATE / 20.0;
+    double queued, off;
+    if (!speakers || options.fast) {
+        return;
+    }
+    queued = SDL_GetAudioStreamQueued(speakers) / 4.0;
+    if (queued <= 0) {
+        SDL_PutAudioStreamData(speakers, nothing, sizeof nothing);
+        average = aim;
+    } else if (queued > RATE / 4) {
+        return;
+    } else {
+        average += (queued - average) / 32;
+    }
+    off = (average - aim) / aim;
+    SDL_SetAudioStreamFrequencyRatio(speakers, (float)(1 + 0.005 * (off > 1 ? 1 : off < -1 ? -1 : off)));
+    SDL_PutAudioStreamData(speakers, sound, count * 4);
+}
+
+void audio_blank(void) {
+    static short sound[2048 * 2];
+    static double samples, until_tick;
+    int left, done = 0;
+    speakers_open();
+    samples += RATE / BLANKS;
+    left = (int)samples;
+    samples -= left;
+    while (left > 0) {
+        int n;
+        if (until_tick < 1) {
+            sound_tick();
+            until_tick += (double)RATE / TICKS;
+        }
+        n = (int)until_tick < left ? (int)until_tick : left;
+        spu_render(sound + done * 2, n);
+        until_tick -= n;
+        done += n;
+        left -= n;
+    }
+    speakers_play(sound, done);
+    if (options.sound) {                        /* --sound FILE: everything that is to be heard, for tests */
+        static FILE *file;
+        if (!file) {
+            file = fopen(options.sound, "wb");
+        }
+        if (file) {
+            fwrite(sound, 4, done, file);
+        }
     }
 }

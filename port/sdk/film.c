@@ -2,40 +2,22 @@
 #include "sdk/psx.h"
 #include "../host/host.h"
 #include "../mdec/mdec.h"
-#include "../mdec/xa_adpcm.h"
 /* Films: Sony's libraries for reading pictures from the running disc (the St functions of libcd) and for the picture processor (libpress), on
  * Zeptar's decoder (port/mdec). The game's film player follows Sony's example program: it takes a packed picture from a ring of sectors, unpacks it, and is
  * called back for every strip that is done.
  *
- * The disc turns with the TV's pictures: 150 sectors a second. A sector with sound goes to the speakers, one with a part of a picture to the ring. */
+ * Sectors with a part of a picture come from cd.c. */
 
 typedef struct { u16 id, type, part, parts; u32 number; s32 bytes; u16 width, height; u32 rest[3]; } Header;     /* the first 32 bytes of a sector */
 #define DATA 2016
-#define SECTORS_A_BLANK (150 / 59.826)
 #define ROOM 4                                  /* so many pictures wait at most */
 #define PARTS 24
 
 extern void blank(void);
+extern s32 disc_turning(void);
 typedef struct { s32 state; u32 order; s32 got; Header head; u8 data[PARTS * DATA]; } Picture;        /* 0 free, 1 on its way, 2 whole, 3 with the game */
 static Picture pictures[ROOM];
-static u32 orders, from_picture, next_sector;
-static s32 turning;
-static double behind;
-static XaDecoder voice;
-
-void film_stop(void) {
-    if (turning) {
-        audio_film_stop();
-    }
-    turning = 0;
-}
-
-void film_start(u32 sector) {
-    next_sector = sector;
-    behind = 0;
-    turning = 1;
-    xa_reset(&voice);
-}
+static u32 orders, from_picture;
 
 static void picture_part(u8 *from) {
     Header *h = (Header *)from;
@@ -68,22 +50,10 @@ static void picture_part(u8 *from) {
     }
 }
 
-/* once for every picture of the TV */
-void film_blank(void) {
-    static u8 sector[2336];
-    static s16 sound[18 * 224 * 2];
-    s32 rate, channels, count;
-    if (!turning) {
-        return;
-    }
-    for (behind += SECTORS_A_BLANK; behind >= 1; behind--) {
-        disc_read_raw(next_sector++, sector);   /* 8 bytes say what it is: file, channel, kind, coding, and again */
-        if (sector[2] & 4) {
-            count = xa_decode_sector(&voice, sector + 8, sector[3], sound, &rate, &channels);
-            audio_film(sound, count, rate, channels);
-        } else {
-            picture_part(sector + 8);
-        }
+/* A sector that has come from the disc, without its first 16 bytes; 8 bytes say what it is: file, channel, kind, coding, and again. */
+void film_sector(u8 *sector) {
+    if (!(sector[2] & 4)) {
+        picture_part(sector + 8);
     }
 }
 
@@ -109,7 +79,7 @@ u32 StGetNext(u32 **data, u32 **header) {
         }
     }
     if (!p) {
-        if (turning) {
+        if (disc_turning()) {
             blank();
         }
         return 1;

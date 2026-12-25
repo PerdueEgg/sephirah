@@ -221,11 +221,11 @@ def main():
     gen = os.path.join(o, 'functions.c')
     open(gen, 'w').write('/* made by tools/build.py */\n#include "host.h"\n' + ''.join('extern void n_%s(void);\n' % n for n in sorted(decl)) + '\n'.join(t) + '\n')
     ld = os.path.join(o, 'console.ld'); open(ld, 'w').write(''.join('_%s = 0x%08x;\n' % (k, v[1]) for k, v in sorted(used.items())) + ''.join('_a_%08x = 0x%08x;\n' % (v, v) for v in sorted(addresses)))
-    host = [f for d in ('host', 'gpu', 'mdec') for f in sorted(glob.glob(os.path.join(ROOT, 'port', d, '*.c')))] + [os.path.join(ROOT, 'port', 'gte', 'gte.c'), os.path.join(ROOT, 'port', 'gte', 'libgte.c'), gen]
+    host = [f for d in ('host', 'gpu', 'mdec', 'spu') for f in sorted(glob.glob(os.path.join(ROOT, 'port', d, '*.c')))] + [os.path.join(ROOT, 'port', 'gte', 'gte.c'), os.path.join(ROOT, 'port', 'gte', 'libgte.c'), gen]
     def h(f):
         obj = os.path.join(o, 'host_' + os.path.basename(f)[:-2] + '.o')
         other = ['-D%s=stgte_%s' % (n, n) for n in 'rsin rcos ratan2 SquareRoot0 InitGeom MulMatrix TransposeMatrix ApplyMatrix RotMatrix SetTransMatrix'.split()] if f.endswith('libgte.c') else []
-        run([CC, *HOST, *other, *(['-w'] if f == gen or os.path.basename(os.path.dirname(f))[0] in 'gm' else []), '-I' + os.path.join(ROOT, 'port', 'host'), '-I' + os.path.join(ROOT, 'port', 'gpu'), '-I' + os.path.join(a.sdl, 'include'), '-c', '-o', obj, f]); return obj
+        run([CC, *HOST, *other, *(['-w'] if f == gen or os.path.basename(os.path.dirname(f))[0] in 'gms' else []), '-I' + os.path.join(ROOT, 'port', 'host'), '-I' + os.path.join(ROOT, 'port', 'gpu'), '-I' + os.path.join(a.sdl, 'include'), '-c', '-o', obj, f]); return obj
     with concurrent.futures.ThreadPoolExecutor() as ex: hosts = list(ex.map(h, host))
     exe = os.path.join(OUT, 'sephirah.exe')
     run([CC, '-o', exe, *[j[2] for j in jobs + sdk], *floors, *hosts, ld, '-L' + os.path.join(a.sdl, 'lib'), '-lSDL3', '-lcomdlg32', '-static-libgcc', '-Wl,--large-address-aware', '-Wl,--allow-multiple-definition',      # item_text (inline in include/item.h) is in several units
