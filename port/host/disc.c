@@ -43,6 +43,9 @@ static void folder(unsigned sector, unsigned size, const char *at) {
 
 int disc_find(const char *name, unsigned *sector, unsigned *size) {
     int i;
+    if (options.region >= 0 && strstr(name, ".STR")) {
+        return 0;
+    }
     for (i = 0; i < file_count; i++) {
         if (!_stricmp(files[i].name, name)) {
             *sector = files[i].sector;
@@ -122,6 +125,9 @@ void disc_loaded(unsigned sector, void *to) {
                 if (!strcmp(last, port_programs[k].file)) {
                     host_log("%s at %p", files[i].name, to);
                     patch_program(port_programs[k].functions);
+                    if (to != (void *)0x800cc200) {
+                        options.region = -1;    /* a floor */
+                    }
                 }
             }
         }

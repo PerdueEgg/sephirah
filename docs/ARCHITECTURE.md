@@ -2,8 +2,8 @@
 
 ## The console's memory at the console's addresses
 
-The program is a 32-bit one, and the first thing it does is to take 2 MB at `0x80000000`, where the console has its memory, and
-1 KB at `0x1f800000`, the fast memory. The game's program files and data are loaded from the disc to where the console loads
+The program is a 32-bit one, and the first thing it does is to take 2 MB at `0x80000000`, where the console has its memory
+(followed by three more views of the same 2 MB, as on the console), and 1 KB at `0x1f800000`, the fast memory. The game's program files and data are loaded from the disc to where the console loads
 them. So every pointer in the game's data is right as it is, and tables, models and scripts can be used straight from the disc.
 
 A 64-bit version needs the pointers in the data taken apart; that comes later, when everything works.

@@ -44,14 +44,14 @@ unsigned video_blanks(void) { return blanks; }
 
 /* For tests: a file with lines "picture, buttons in hexadecimal, how many pictures". */
 static unsigned keys_from_file(void) {
-    static struct { unsigned from, buttons, count; } list[256];
+    static struct { unsigned from, buttons, count; } list[4096];
     static int used = -1;
     unsigned r = 0;
     int i;
     if (used < 0) {
         FILE *f = fopen(options.keys, "r");
         used = 0;
-        while (f && used < 256 && fscanf(f, "%u %x %u", &list[used].from, &list[used].buttons, &list[used].count) == 3) {
+        while (f && used < 4096 && fscanf(f, "%u %x %u", &list[used].from, &list[used].buttons, &list[used].count) == 3) {
             used++;
         }
         if (f) {
@@ -113,6 +113,17 @@ static void events(void) {
     }
 }
 
+static int wanted(void) {                       /* is this picture one for a file? */
+    const char *p = options.shots;
+    while (p && *p) {
+        if ((unsigned)strtoul(p, (char **)&p, 10) == blanks) {
+            return 1;
+        }
+        p += *p == ',';
+    }
+    return 0;
+}
+
 /* --shots 60,120: the pictures with these numbers as files */
 static void shot(int w, int h) {
     const char *p = options.shots;
@@ -162,7 +173,9 @@ void video_blank(void) {
     Uint64 now;
     blanks++;
     events();
-    show();
+    if (!options.fast || blanks % 256 == 0 || wanted()) {       /* (in a hurry: shows only some) */
+        show();
+    }
     if (options.frames && blanks >= (unsigned)options.frames) {
         host_end(0);
     }

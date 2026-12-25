@@ -12,7 +12,7 @@ import argparse, concurrent.futures, glob, os, re, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D = os.path.join(ROOT, 'decomp'); OUT = os.path.join(ROOT, 'build')
 CC = os.environ.get('SEPHIRAH_CC') or shutil.which('i686-w64-mingw32-gcc') or 'gcc'
 NM = CC[:-3] + 'nm' if CC.endswith('gcc') else 'nm'
-GAME = ('-std=gnu99 -fgnu89-inline -w -O2 -g0 -fno-strict-aliasing -fwrapv -fno-builtin -fno-common -fno-inline -fno-ipa-cp -fno-ipa-sra -fno-ipa-ra -fno-ipa-icf -fno-ipa-pure-const '
+GAME = ('-DPORT -std=gnu99 -fgnu89-inline -w -O2 -g0 -fno-strict-aliasing -fwrapv -fno-builtin -fno-common -fno-inline -fno-ipa-cp -fno-ipa-sra -fno-ipa-ra -fno-ipa-icf -fno-ipa-pure-const '
         '-fno-ipa-reference -fno-ipa-modref -fno-ipa-vrp -fno-optimize-sibling-calls -fno-tree-loop-distribute-patterns -fno-delete-null-pointer-checks -fno-toplevel-reorder '
         '-mno-ms-bitfields -mstackrealign -fno-asynchronous-unwind-tables').split()
 HOST = '-std=gnu99 -Wall -O2 -g0'.split()

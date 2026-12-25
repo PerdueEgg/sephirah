@@ -10,11 +10,10 @@
 
 extern void n_program_start(void);     /* src/main/game.c */
 
-Options options = {0, 0, 0, 1, 0, 0};
+Options options = {.region = -1};
 static FILE *log_file;
 static char folder[MAX_PATH];
 
-int port_program(void) { return options.program; }
 
 void host_log(const char *format, ...) {
     va_list a;
@@ -188,6 +187,20 @@ static LONG CALLBACK crashed(EXCEPTION_POINTERS *e) {
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
+/* --region 105: the game's own number of the region and floor is set just before it chooses the first floor. */
+extern void *n_floor_choose(void);              /* src/main/floors.c */
+static void *choose_region(void) {
+    *(unsigned short *)0x800bf698 = options.region;
+    return n_floor_choose();
+}
+
+static void test_region(void) {
+    static PortFunction list[2];
+    list[0].at = 0x80029f68;
+    list[0].function = choose_region;
+    patch_program(list);
+}
+
 const char *host_folder(void) { return folder; }
 
 /* The disc is asked for once and remembered in sephirah.ini beside the program. */
@@ -237,8 +250,8 @@ int main(int argc, char **argv) {
     for (i = 1; i < (unsigned)argc; i++) {
         if (!strcmp(argv[i], "--disc") && i + 1 < (unsigned)argc) {
             options.disc = argv[++i];
-        } else if (!strcmp(argv[i], "--program") && i + 1 < (unsigned)argc) {
-            options.program = atoi(argv[++i]);
+        } else if (!strcmp(argv[i], "--region") && i + 1 < (unsigned)argc) {
+            options.region = strtoul(argv[++i], 0, 16);
         } else if (!strcmp(argv[i], "--frames") && i + 1 < (unsigned)argc) {
             options.frames = atoi(argv[++i]);
         } else if (!strcmp(argv[i], "--shots") && i + 1 < (unsigned)argc) {
@@ -262,6 +275,9 @@ int main(int argc, char **argv) {
     disc_read(sector + 1, (size - 1) / 2048, (void *)head[6]);
     memset((void *)head[10], 0, head[11]);
     patch_program(port_functions_main);
+    if (options.region >= 0) {
+        test_region();
+    }
     if (!video_start()) {
         host_end("The window cannot be opened.");
     }

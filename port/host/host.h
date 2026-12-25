@@ -40,8 +40,9 @@ int card_store(void);
 
 typedef struct {
     const char *disc, *shots, *keys;
-    int program, frames, fast;                  /* fast: do not wait */
+    int frames, fast;                  /* fast: do not wait */
     unsigned watch;
+    int region;                                 /* a new game begins there, without films; -1 = as it should */
 } Options;
 extern Options options;
 const char *host_folder(void);                  /* where the program is */

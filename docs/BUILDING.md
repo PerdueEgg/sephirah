@@ -33,3 +33,4 @@ When the game calls one, the program writes its name to `sephirah.log`, returns 
 | `--shots 60,120` | saves these pictures as `shot_00060.bmp`, … |
 | `--keys FILE` | presses buttons: lines of "picture, buttons in hexadecimal, for how many pictures" |
 | `--watch ADDRESS` | writes to the log who changes the four bytes there |
+| `--region 104` | a new game begins on this floor (0 = town, 1nn = tower, 2nn = below, hexadecimal), without the films |

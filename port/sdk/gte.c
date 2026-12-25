@@ -10,6 +10,7 @@ void InitGeom() { stgte_InitGeom(); }
 s32 rsin(s32 angle) { return stgte_rsin(angle); }
 s32 rcos(s32 angle) { return stgte_rcos(angle); }
 s32 catan(s32 value) { return stgte_catan(value); }
+
 void SetGeomOffset(s32 x, s32 y) { gte_SetGeomOffset(x, y); }
 void SetGeomScreen(s32 h) { gte_SetGeomScreen(h); }
 void SetFarColor(s32 r, s32 g, s32 b) { gte_SetFarColor(r, g, b); }
