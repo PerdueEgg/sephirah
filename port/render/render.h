@@ -5,6 +5,9 @@ int render_on(void);                            /* the player sees this picture,
 
 /* the shape of the picture (port/sdk/render.c) */
 int render_squeeze(void);                       /* 0x1000 = the console's 384 dots are all; less = they hold more of the world */
+float render_view_by(void);                     /* how much larger the world is drawn than the game does: less than 1 = a wider view */
+float render_reach(void);                       /* how far it is drawn, 16 = a unit */
+float render_darkness(float z);                 /* 1 = nothing is left of the light at this distance */
 void render_wide(int on);                       /* what is drawn and shown from now on is the world, not a picture as it is */
 /* Where something flat belongs. SHADE = in the middle, but what is at the edge goes on to the edge; FAR = part of the world, by its angle; NOT = it is not
  * to be seen. */

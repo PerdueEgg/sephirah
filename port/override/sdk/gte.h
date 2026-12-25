@@ -14,6 +14,7 @@
 /* what the high resolution needs goes along (port/render/exact.h) */
 #include "../../render/exact.h"
 #undef gte_rtps
+#undef gte_nclip
 #undef gte_rtpt
 #undef gte_dpcl
 #undef gte_stsxy
@@ -27,6 +28,7 @@
 #define gte_rtps() exact_project(0)
 #define gte_rtpt() exact_project(1)
 #define gte_dpcl() exact_light()
+#define gte_nclip() exact_nclip()
 #define gte_stsxy(r) exact_store(14, (void *)(r))
 #define gte_strgb(r) exact_store(22, (void *)(r))
 #define gte_strgb3_g4(p) exact_three(20, p, 4, 12, 20)

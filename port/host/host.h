@@ -11,7 +11,7 @@ int memory_start(void);                         /* the console's memory at the c
 #define RAM_START 0x80000000u
 #define RAM_SIZE 0x200000u
 #define MORE_START 0x80800000u                  /* memory of our own that the lists for the graphics chip can point to */
-#define MORE_SIZE 0x100000u
+#define MORE_SIZE 0x400000u
 
 /* patch.c */
 void patch_program(const PortFunction *list);   /* our functions over the originals of a program that was just loaded */

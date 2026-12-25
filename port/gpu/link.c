@@ -4,7 +4,7 @@
 void gpu_link_begin(const void *here) { (void)here; }
 const uint32_t *gpu_link_resolve(uint32_t link, const void *from) {
     (void)from;
-    if (link & 3 || link >= 0x200000 && link - 0x800000 >= 0x100000) {
+    if (link & 3 || link >= 0x200000 && link - 0x800000 >= 0x400000) {
         gpu_stats.bad_links++;
         return 0;
     }

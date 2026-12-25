@@ -4,8 +4,10 @@
 #include "scene.h"
 #include "math3d.h"
 #include "frame.h"
+#include "rooms.h"
 #include "sdk/psx.h"
 #include "../host/settings.h"
+extern void host_log(const char *format, ...);
 #include "../render/exact.h"
 #include "../render/render.h"
 /* The new picture's part inside the game's own way of drawing: functions that stand in for the game's (port/host/patch.c), so that nothing is lost that the
@@ -119,14 +121,53 @@ extern __declspec(data) DrawJob g_view;
 extern __declspec(data) Matrix g_model_turn;
 extern __declspec(data) s32 g_game_flags;
 extern __declspec(data) Vec3 g_square_at;
-extern s32 g_square_distance;
+extern s32 g_square_distance, g_parts_far;
+extern __declspec(data) s32 g_light_table[256];
+extern u16 g_model_colors;
+extern __declspec(data) SVec3 g_square_angle;
+extern void n_game_floor_draw(Vec3 *pos, SVec3 *angle);
+extern void colors_done_clear(void);
+extern void *square_colors(s32 *square, s32 changed);
+extern void square_draw(FloorModels *models, void *unused, Vec3 *pos, s32 turned, void *colors);
+extern DrawJob *model_draw_tiled(DrawJob *view, FloorModels *model, SVec3 *turn, Vec3 *pos, Vec3 *scale, s16 picture, s16 page, s32 *colors);
+extern s32 n_actor_is_near_camera(Actor *actor);
+extern s32 n_position_is_near_camera(Vec3 *pos);
 extern DepthNode *g_depth_node;
 #define BAG_OPEN 0x20
-#define MORE_FRAMES 9
+#define MORE_FRAMES 38
+#define MORE_JOBS 4000
 static s32 g_more_used;                         /* (see render_part_draw) */
 static s32 g_scene_drawn;                       /* the world is behind what is flat */
 
+static float g_view_by = 1;                     /* more or less than 53 degrees wide: the world is drawn smaller or larger */
+static DrawJob *g_first_more;
+static s32 g_reach;                             /* how far the world is drawn: 0x10000 = a unit; a square has 8 */
+static s32 g_fog_was, g_parts_was;
+
+/* How much of the light is gone at a distance (16 = a unit), on the PlayStation. 1 = all. */
+float render_darkness(float z) {
+    float at = z * 100 / settings.fog / 4;
+    s32 n = at < 0 ? 0 : (s32)at;
+    return n >= 255 ? 1 : (g_light_table[n] + (g_light_table[n + 1] - g_light_table[n]) * (at < 0 ? 0 : at - n)) / 4096;
+}
+
+float render_view_by(void) { return g_view_by; }
+float render_reach(void) { return g_reach / 4096.0f; }
+
+static void reach_find(void) {
+    s32 n;
+    g_reach = (s32)((long long)(g_fog_far + g_screen_z) * settings.fog / 100);
+    if (settings.reach) {                       /* until nothing is to be seen any more. The Saturn's light never ends: 16 squares */
+        for (n = 0; n < 255 && g_light_table[n] < 0x1000; n++) {
+        }
+        n = settings.saturn_light && !settings.dark_now ? 2048 : n * 4 * settings.fog / 100;
+        n = n < 2048 ? n : 2048;
+        g_reach = g_reach > n << 12 ? g_reach : n << 12;
+    }
+}
+
 void render_scene_begin(void) {
+    static DrawJob jobs[MORE_JOBS];
     s32 n, by = render_squeeze();
     static DepthNode nodes[(MORE_FRAMES + 1) * 1020];
     g_more_used = 0;
@@ -134,37 +175,80 @@ void render_scene_begin(void) {
     n_game_scene_begin();
     if (render_on()) {
         g_depth_node = nodes;                   /* the game's own are for 1,020 faces */
-    }
-    if (by != 0x1000) {
-        for (n = 0; n < 3; n++) {
-            g_view.m.m[0][n] = g_view.m.m[0][n] * by + 0x800 >> 12;
+        g_next_job = g_first_more = jobs;                      /* and for 192 models */
+        g_view_by = settings.view == 53 ? 1 : 0.5f / tanf(settings.view * 3.14159265f / 360);
+        if (!exact_open) {
+            reach_find();
         }
-        g_view.m.t[0] = (s32)((long long)g_view.m.t[0] * by >> 12);
+        if (!exact_open) {
+            g_fog_was = g_fog_far;
+            g_parts_was = g_parts_far;
+        }
+        g_fog_far = g_parts_far = g_reach - g_screen_z;
+        exact_open = 1;
+        for (n = 0; n < 3; n++) {
+            g_view.m.m[0][n] = (s32)floorf(g_view.m.m[0][n] * by / 4096.0f * g_view_by + 0.5f);
+            g_view.m.m[1][n] = (s32)floorf(g_view.m.m[1][n] * g_view_by + 0.5f);
+        }
+        g_view.m.t[0] = (s32)(g_view.m.t[0] * (double)by / 4096 * g_view_by);
+        g_view.m.t[1] = (s32)(g_view.m.t[1] * (double)g_view_by);
     }
 }
 
 /* Is a ball in the picture? Its place as the camera has it, with what is across pressed together. */
 static s32 in_picture(float x, float y, float z, float size) {
-    float by = render_squeeze() / 4096.0f, wide = 0.5f / by;                /* 192 dots to the side, 120 down, 384 to the plane */
+    float by = render_squeeze() / 4096.0f * g_view_by, wide = 0.5f / by, high = 0.3125f / g_view_by;      /* 192 dots to the side, 120 down, 384 to the plane */
     x = fabsf(x) / by;
-    y = fabsf(y);
-    return z > -size && x - z * wide < size * sqrtf(1 + wide * wide) && y - z * 0.3125f < size * 1.05f;
+    y = fabsf(y) / g_view_by;
+    return z > -size && x - z * wide < size * sqrtf(1 + wide * wide) && y - z * high < size * sqrtf(1 + high * high);
 }
 
-/* The square that comes next (g_square_at). The game asks only how far its middle is from straight ahead, which leaves holes at the sides, in a wide
- * picture more than in the console's. */
-s32 render_square_ahead(VECTOR *a, VECTOR *b) {
-    VECTOR at;
+/* The floor: every square that may be in the picture. The game looks at five squares around the player, and asks only how far the middle of a square is from
+ * straight ahead, which leaves holes at the sides. */
+void render_floor_draw(Vec3 *pos, SVec3 *angle) {
+    s32 x, y, around = g_reach / 0x80000 + 2;
     if (!render_on()) {
-        return n_vector_dot_short(a, b);
+        n_game_floor_draw(pos, angle);
+        return;
     }
-    point_transform((VECTOR *)&g_square_at, &g_view.m, &at);
-    g_square_distance = at.vz;                  /* the game looks at this next: not farther than 51 */
-    return in_picture(at.vx, 0, at.vz, 9 * 65536.0f) ? 0x1000 : 0;          /* 5.7 to its corner; things stand out of it */
+    colors_done_clear();
+    for (y = 0; y < 64; y++) {
+        for (x = 0; x < 64; x++) {
+            Vec3 at = {x * 0x80000 - 0xfc0000, 0, 0xfc0000 - y * 0x80000};
+            s32 *square = &g_map_objects[(y << 6) + x], what = *square, model = what & 0xff;
+            VECTOR is;
+            if (model == 0xff || abs(at.x - pos->x) > around * 0x80000 || abs(at.z - pos->z) > around * 0x80000) {
+                continue;
+            }
+            point_transform((VECTOR *)&at, &g_view.m, &is);
+            if (is.vz > g_reach + 0x80000 || !in_picture(is.vx, 0, is.vz, 9 * 65536.0f)) {        /* 5.7 to its corner; things stand out of it */
+                continue;
+            }
+            if (model < 0xec) {
+                square_draw(&g_floor->models_a[model], 0, &at, what & 0xc000, square_colors(square, g_model_colors & 0x8000));
+                if ((what & 0xf00) == 0x100) {
+                    square_draw(&g_floor->models_b[19], 0, &at, (what & 0x3000) << 2, 0);
+                }
+            } else {
+                model_draw_tiled(0, &g_floor->models_b[model - 0xec], &g_square_angle, &at, 0, 0x299, 0x85, 0);
+            }
+        }
+    }
 }
 
-/* The console has room for 1,020 faces and 192 models in a picture. With more of the world to be seen that is not enough: what the floor is made of gets
- * room of its own, and gives its place in the list of models back. */
+/* May a thing be seen? Nearly all who ask want to know whether to draw it. The game's answer is too narrow for a wide picture, and ends at 40 units. */
+static s32 may_be_seen(s32 x, s32 z) {
+    Vec3 at = {x, 0, z};
+    VECTOR is;
+    point_transform((VECTOR *)&at, &g_view.m, &is);
+    return is.vz < g_reach + 0x40000 && in_picture(is.vx, 0, is.vz, 5 * 65536.0f);
+}
+
+s32 render_actor_near(Actor *actor) { return render_on() && exact_open ? may_be_seen(actor->x, actor->z) : n_actor_is_near_camera(actor); }
+s32 render_position_near(Vec3 *pos) { return render_on() && exact_open ? may_be_seen(pos->x, pos->z) : n_position_is_near_camera(pos); }
+
+/* The console has room for 1,020 faces and 192 models in a picture. With more of the world to be seen that is not enough: the world's faces get room of their
+ * own (render_job_run), and the list of models is another one (render_scene_begin). */
 static s32 enough_seen(TexturedModel *model, VECTOR *at, Vec3 *scale, s32 *distance) {
     VECTOR way;
     float larger = 1;
@@ -196,7 +280,6 @@ static void job_fill(DrawJob *job, TexturedModel *model, Vec3 *scale, s16 pictur
 /* A part of what the floor is made of. */
 DrawJob *render_part_draw(DrawJob *view, TexturedModel *model, Matrix *m, Vec3 *scale, s16 picture, u32 page, s32 colors, u16 mode) {
     static DrawJob job;
-    Frame *frame = g_frame, *more;
     VECTOR at = {0, 0, 0};
     s32 distance;
     if (!render_on()) {
@@ -220,15 +303,7 @@ DrawJob *render_part_draw(DrawJob *view, TexturedModel *model, Matrix *m, Vec3 *
         job.cut = distance < g_cut_once / 2;
     }
     job_fill(&job, model, scale, picture, page, colors, mode);
-    more = (Frame *)0x80800000 + g_frame_index * MORE_FRAMES + g_more_used;
-    if (more->used > 500 && g_more_used < MORE_FRAMES - 1) {
-        g_more_used++;
-        more++;
-        more->used = 0;
-    }
-    g_frame = more;
     job_run(&job, m);
-    g_frame = frame;
     return &job;
 }
 
@@ -243,13 +318,36 @@ s32 render_model_draw(DrawJob *view, TexturedModel *model, SVec3 *turn, Vec3 *po
 }
 
 void render_job_run(DrawJob *job, Matrix *m) {
+    Frame *frame = g_frame, *more = (Frame *)0x80800000 + g_frame_index * MORE_FRAMES + g_more_used;
+    if (!exact_open) {
+        n_game_job_run(job, m);
+        return;
+    }
     if (g_faces_camera && job->model) {
-        s32 n, by = render_squeeze();
+        s32 n;
+        float by = render_squeeze() / 4096.0f * g_view_by;
         for (n = 0; n < 3; n++) {
-            job->m.m[0][n] = job->m.m[0][n] * by + 0x800 >> 12;
+            job->m.m[0][n] = (s32)floorf(job->m.m[0][n] * by + 0.5f);
+            job->m.m[1][n] = (s32)floorf(job->m.m[1][n] * g_view_by + 0.5f);
         }
     }
+    if (g_job_count > 150 && g_next_job < g_first_more + MORE_JOBS - 200) {
+        g_job_count = 0;                        /* the game counts to 192 */
+    }
+    if (more->used > 500 && g_more_used < MORE_FRAMES - 1) {
+        static s32 most;
+        if (++g_more_used > most) {
+            most = g_more_used;
+            if (most % 6 == 5) {
+                host_log("the world needs %d lists of %d", most + 1, MORE_FRAMES);
+            }
+        }
+        more++;
+        more->used = 0;
+    }
+    g_frame = more;
     n_game_job_run(job, m);
+    g_frame = frame;
 }
 
 /* A model in the world. */
@@ -288,6 +386,11 @@ s32 render_model_show(DrawJob *view, TexturedModel *model, SVec3 *turn, Vec3 *po
 }
 
 void render_scene_end(void) {
+    if (exact_open) {
+        exact_open = 0;
+        g_fog_far = g_fog_was;
+        g_parts_far = g_parts_was;
+    }
     g_scene_drawn = 1;
     n_game_scene_end();
 }

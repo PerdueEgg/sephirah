@@ -9,7 +9,7 @@
 /* Everything is laid out on 480 x 270 dots, and drawn as large as the window allows. */
 #define WIDE 480
 #define HIGH 270
-enum { SECTIONS = 4, ROWS = 20, LEFT = 118, TOP = 44, STEP = 17, FIT = 10 };
+enum { SECTIONS = 6, CONTROLS = 5, ROWS = 20, LEFT = 118, TOP = 44, STEP = 17, FIT = 10 };
 
 typedef struct {
     const char *name, *help;
@@ -17,9 +17,9 @@ typedef struct {
     int low, high, step;
     const char *const *names;
 } Row;
-enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED };
+enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED };
 
-static const char *const on_off[] = {"Off", "On"}, *const pictures[] = {"Sharp dots", "Smooth"}, *const looks[] = {"PlayStation's own", "New"}, *const lights[] = {"PlayStation", "Saturn"},
+static const char *const on_off[] = {"Off", "On"}, *const pictures[] = {"Sharp dots", "Smooth", "Soft-edged dots"}, *const televisions[] = {"Off", "Subtle", "Strong"}, *const looks[] = {"PlayStation's own", "New"}, *const lights[] = {"PlayStation", "Saturn"},
     *const shapes[] = {"As the window", "16:10", "16:9", "21:9", "32:9", "4:3 TV"}, *const sizes[] = {"As the window", "1 x", "2 x", "3 x", "4 x", "5 x", "6 x", "7 x", "8 x", "9 x"}, *const languages[] = {"Japanese", "English"};
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 
@@ -27,11 +27,27 @@ static const Row display[] = {
     {"Picture", "New: drawn by the graphics card in a high resolution, with straight edges and without grain. PlayStation's own: dot by dot as the console did.", &settings.new_picture, SWITCH, 0, 1, 1, looks},
     {"Shape", "16:10 is the PlayStation's picture with nothing bent. Wider ones show more of the world at the sides. 4:3 TV presses it together, as a television did.", &settings.aspect, NAMED, 0, 5, 1, shapes},
     {"Resolution", "For the new picture: how many times the PlayStation's 384 x 240. More than the window needs makes edges softer.", &settings.resolution, NAMED, 0, 9, 1, sizes},
-    {"Textures", "For the new picture: walls and creatures with sharp dots as they were drawn, or smooth.", &settings.smooth_pictures, SWITCH, 0, 1, 1, pictures},
+    {"Textures", "For the new picture: walls and creatures with sharp dots as they were drawn, smooth, or dots whose edges do not flicker.", &settings.smooth_pictures, NAMED, 0, 2, 1, pictures},
+    {"Anti-aliasing", "For the new picture: the edges of walls and creatures without steps.", &settings.samples, DOUBLED, 1, 8},
+    {"Anisotropic filtering", "For the new picture: floors and walls seen from the side stay clear and do not shimmer.", &settings.finer, DOUBLED, 1, 16},
     {"Light", "For the new picture. Saturn: the light of the Saturn version, with deeper black and stronger colors, and less dark in the distance.", &settings.saturn_light, SWITCH, 0, 1, 1, lights},
     {"Full screen", "The whole screen, or a window. F11 and Alt+Enter change it too.", &settings.fullscreen, SWITCH, 0, 1, 1, on_off},
     {"Window size", "How large the window is. You can also drag its edges.", &settings.window, CHOICE},
     {"Old picture's dots", "For the PlayStation's own picture and the films: every dot as it is, or softened.", &settings.smooth, SWITCH, 0, 1, 1, pictures},
+};
+static const Row view[] = {
+    {"Field of view", "How much of the world is in the picture, in degrees across. 53 is the game's own. Wider shapes of the picture add to it.", &settings.view, PERCENT, 40, 100, 1},
+    {"Draw everything", "Walls, creatures and things are drawn as far as anything can be seen, so nothing appears out of nowhere. The dark in the distance stays as it is.", &settings.reach, SWITCH, 0, 1, 1, on_off},
+    {"Darkness distance", "How far away the dark begins, in percent. 100 is the game's own; more lets you see farther.", &settings.fog, PERCENT, 50, 400, 10},
+};
+static const Row effects[] = {
+    {"Ambient occlusion", "Soft shadows in corners and where things meet the floor.", &settings.corners, PERCENT, 0, 100, 5},
+    {"Vignette", "The picture gets darker toward its corners.", &settings.edges, PERCENT, 0, 100, 5},
+    {"Film grain", "A fine, moving grain, as on film.", &settings.grain, PERCENT, 0, 100, 5},
+    {"Chromatic aberration", "Red and blue drift apart toward the edges, as through a cheap lens.", &settings.colors_apart, PERCENT, 0, 100, 5},
+    {"Deeper shadows", "Makes dark places darker still, and leaves the bright ones as they are.", &settings.deeper, PERCENT, 0, 100, 5},
+    {"Brightness", "Of the world, not of texts and gauges. 100 is as it is; more brings out what is in the dark.", &settings.bright, PERCENT, 50, 200, 5},
+    {"Television", "The picture as on an old television: lines, a mask of colors, and with Strong a curved screen.", &settings.television, NAMED, 0, 2, 1, televisions},
 };
 static const Row sound[] = {
     {"Volume", "Everything together.", &settings.volume, PERCENT, 0, 100, 5},
@@ -47,7 +63,7 @@ static const Row play[] = {
 };
 static Row controls[BUTTONS + 1];
 static const struct { const char *name; const Row *rows; int count; } sections[SECTIONS] = {
-    {"Game", play, 4}, {"Display", display, 8}, {"Sound", sound, 3}, {"Controls", controls, BUTTONS + 1},
+    {"Game", play, 4}, {"Display", display, 10}, {"View", view, 3}, {"Effects", effects, 7}, {"Sound", sound, 3}, {"Controls", controls, BUTTONS + 1},
 };
 
 static int open, section, row, first, in_rows, waiting, sure, mouse_x, mouse_y;     /* waiting: for a key or button for this row; sure: asks once more */
@@ -81,6 +97,9 @@ static void change(const Row *r, int by, int round) {
     } else if (r->kind == PERCENT) {
         *r->at += by * r->step;
         *r->at = *r->at < r->low ? r->low : *r->at > r->high ? r->high : *r->at;
+    } else if (r->kind == DOUBLED) {
+        i = by > 0 ? *r->at * 2 : *r->at / 2;
+        *r->at = i < r->low ? r->low : i > r->high ? (round ? r->low : r->high) : i;
     } else if (r->kind == NAMED) {
         i = *r->at + by;
         *r->at = i < r->low ? r->low : i > r->high ? (round ? r->low : r->high) : i;
@@ -179,8 +198,10 @@ static void pointed(int click) {
             row = first + i;
             in_rows = 1;
             if (click && now()->kind == PERCENT) {
-                int v = (mouse_x - 330) * 100 / 100;
-                *now()->at = v < 0 ? 0 : v > 100 ? 100 : (v + 2) / 5 * 5;
+                const Row *r = now();
+                int v = mouse_x < 330 ? 0 : (mouse_x - 330) * (r->high - r->low) / 100;
+                v = r->low + (v + r->step / 2) / r->step * r->step;
+                *r->at = v > r->high ? r->high : v;
                 video_apply();
             } else if (click) {
                 choose();
@@ -394,7 +415,7 @@ void menu_draw(SDL_Renderer *to) {
         }
         text(to, 18, TOP + i * STEP, sections[i].name, i == section ? PALE : DIM);
     }
-    if (section == 3) {
+    if (section == CONTROLS) {
         text(to, 230, 28, "Keyboard", DIM);
         text(to, 345, 28, "Controller", DIM);
     }
@@ -411,9 +432,12 @@ void menu_draw(SDL_Renderer *to) {
         } else if (r->kind == CHOICE) {
             snprintf(say, sizeof say, "%d x %d", video_window_wide(), *r->at);
             text(to, 330, y, say, color);
+        } else if (r->kind == DOUBLED) {
+            snprintf(say, sizeof say, *r->at > 1 ? "%d x" : "Off", *r->at);
+            text(to, 330, y, say, color);
         } else if (r->kind == PERCENT) {
             box(to, 330, y + 7, 100, 3, 0x000000ff);
-            box(to, 330, y + 7, *r->at, 3, LIT);
+            box(to, 330, y + 7, (*r->at - r->low) * 100 / (r->high - r->low), 3, LIT);
             snprintf(say, sizeof say, "%d", *r->at);
             text(to, 440, y, say, color);
         } else if (r->kind == KEY) {
@@ -434,7 +458,7 @@ void menu_draw(SDL_Renderer *to) {
         text(to, WIDE - 40, TOP + FIT * STEP - 4, "more", DIM);
     }
     text_in_lines(to, 16, HIGH - 42, WIDE - 34, in_rows ? now()->help : "Up and down: section.  Right or Enter: its settings.  Escape or F1: back to the game.", DIM);
-    if (section == 3 && !in_rows) {
+    if (section == CONTROLS && !in_rows) {
         text(to, 16, HIGH - 28, "This menu itself always uses the arrow keys, Enter and Escape, or the controller's cross and A / B.", DIM);
     }
 }

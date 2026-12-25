@@ -5,15 +5,19 @@
 typedef struct {
     unsigned word, stamp;                       /* what the console's own word was, and in which picture */
     union {
-        struct { float x, y, z; } point;        /* on the screen, and how far away */
+        struct { float x, y, z; } point;        /* on the screen, times how far away; and how far away: so it can lie behind the camera too */
         struct { unsigned raw; short light[3], dark; } color;          /* before the light: the corner's own color, the light, 0x1000 = nothing is left of it */
         struct { float u, v; unsigned char least_u, least_v, most_u, most_v; } dot;      /* in the picture; and where this picture begins and ends */
     } is;
 } Exact;
 
+/* 1 = the world's faces are not thrown away for what the geometry processor cannot hold: corners behind the camera, or more than 64 units away */
+extern int exact_open;
+
 /* the game's side (port/override/sdk/gte.h, port/sdk/render.c) */
 void exact_project(int three);
 void exact_light(void);
+void exact_nclip(void);
 void exact_store(unsigned reg, void *at);
 Exact *exact_new(const void *at, unsigned word);
 

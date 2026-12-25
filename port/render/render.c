@@ -23,7 +23,10 @@
     F(PFNGLVERTEXATTRIBPOINTERPROC, glVertexAttribPointer) F(PFNGLVERTEXATTRIBIPOINTERPROC, glVertexAttribIPointer) \
     F(PFNGLENABLEVERTEXATTRIBARRAYPROC, glEnableVertexAttribArray) F(PFNGLGENFRAMEBUFFERSPROC, glGenFramebuffers) \
     F(PFNGLBINDFRAMEBUFFERPROC, glBindFramebuffer) F(PFNGLFRAMEBUFFERTEXTURE2DPROC, glFramebufferTexture2D) \
-    F(PFNGLCHECKFRAMEBUFFERSTATUSPROC, glCheckFramebufferStatus) F(PFNGLBLENDEQUATIONPROC, glBlendEquation)
+    F(PFNGLCHECKFRAMEBUFFERSTATUSPROC, glCheckFramebufferStatus) F(PFNGLBLITFRAMEBUFFERPROC, glBlitFramebuffer) \
+    F(PFNGLGENRENDERBUFFERSPROC, glGenRenderbuffers) F(PFNGLDELETERENDERBUFFERSPROC, glDeleteRenderbuffers) F(PFNGLBINDRENDERBUFFERPROC, glBindRenderbuffer) \
+    F(PFNGLRENDERBUFFERSTORAGEMULTISAMPLEPROC, glRenderbufferStorageMultisample) F(PFNGLFRAMEBUFFERRENDERBUFFERPROC, glFramebufferRenderbuffer) \
+    F(PFNGLUNIFORM3IPROC, glUniform3i) F(PFNGLUNIFORM2FPROC, glUniform2f) F(PFNGLBLENDEQUATIONPROC, glBlendEquation)
 #define DECLARE(type, name) static type name;
 FUNCTIONS(DECLARE)
 /* the old ones, which opengl32.dll has: found in the same way, so that nothing has to be linked */
@@ -36,8 +39,10 @@ FUNCTIONS(DECLARE)
     F(void, BlendFunc, (GLenum, GLenum)) F(void, ClearColor, (GLfloat, GLfloat, GLfloat, GLfloat)) F(void, Clear, (GLbitfield)) \
     F(void, DrawArrays, (GLenum, GLint, GLsizei)) F(void, ReadPixels, (GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void *)) \
     F(void, GetIntegerv, (GLenum, GLint *)) F(const GLubyte *, GetString, (GLenum))
+#define MORE_OLD(F) F(void, DepthFunc, (GLenum)) F(void, DepthMask, (GLboolean)) F(void, ClearDepth, (GLdouble)) F(GLenum, GetError, (void))
 #define DECLARE_OLD(type, name, parameters) static type (APIENTRY *gl_##name) parameters;
 OLD(DECLARE_OLD)
+MORE_OLD(DECLARE_OLD)
 
 typedef struct {
     float x, y, z;
@@ -49,15 +54,16 @@ typedef struct {
     float light[4];
 } Corner;
 
-enum { TEXTURED = 1, RAW = 2, THROUGH = 4, SATURN = 32, SMOOTH = 64, COPY = 128 };
+enum { TEXTURED = 1, RAW = 2, THROUGH = 4, SATURN = 32, COPY = 128, WORLD = 1024 };
 #define MOST 24000
 static Corner waiting[MOST];
 static int count, darkens, area[4];            /* what waits to be drawn, all in one way: does it take away light? where may it draw? */
+static PFNGLACTIVETEXTUREPROC found_active;
 static SDL_Window *window;
 static GLuint program, show_program, memory, target, target_frame, corners, corners_array, empty_array, shown_dots, shown_menu;
-static GLint at_part, at_from;
+static GLint at_part, at_from, at_finer, at_far, home_from;
 static float across = 1;                       /* the new picture's dots across, for one of its dots down: more for a wide one */
-static int wide_now, wide_shown;
+static int wide_now, wide_shown, world_here, world_finished;      /* the world is in this picture; the effects are too */
 static int works, on, scale, most_scale, most_wide, drawn[4], anything_drawn;       /* drawn: where the console's picture has changed by drawing, and memory has not */
 
 int render_on(void) { return on; }
@@ -66,6 +72,7 @@ int render_on(void) { return on; }
 
 #define OWN 1.6f                                /* 384 x 240 */
 
+static void flush(void), scene_close(void);
 static float shape(void) {                      /* across / down */
     static const float shapes[] = {0, OWN, 16 / 9.0f, 21 / 9.0f, 32 / 9.0f, 4 / 3.0f};
     int w, h;
@@ -80,7 +87,14 @@ static float shape(void) {                      /* across / down */
 
 static float squeeze(void) { return on ? 1 / across : 1; }
 int render_squeeze(void) { return (int)(squeeze() * 4096 + 0.5f); }
-void render_wide(int is) { wide_now = is; }
+void render_wide(int is) {
+    if (on) {
+        flush();
+        scene_close();
+    }
+    wide_now = is;
+    world_here = world_finished = 0;
+}
 void render_shown(void) { wide_shown = wide_now; }
 
 /* Something flat in a wide picture: x0 and x1 are where it is across. Returns how often it has to be drawn, 512 dots apart (the sky goes round). */
@@ -163,19 +177,158 @@ static GLuint texture(int smooth) {
 /* ---- drawing ---- */
 
 static int target_wide;                         /* 1,024 dots of the console */
-static void scissor(int x, int y, int w, int h) {
+static void scissor(int x, int y, int w, int h, int left) {
     int from = (int)(x * across * scale + 0.5f), to = (int)((x + w) * across * scale + 0.5f);
-    gl_Scissor(from, y * scale, to - from, h * scale);
+    gl_Scissor(from - (int)(left * across * scale + 0.5f), y * scale, to - from, h * scale);
+}
+
+/* ---- the scene ----
+ *
+ * A picture of the game (384 x 240, in one of two places of video memory) is drawn into a place of its own, with several samples for a dot, more steps of
+ * color, and the distance of what is seen. When the world is finished and the first of what lies flat over it comes, the effects are worked in; when the
+ * picture is needed, it goes to where the console has it. */
+
+static GLuint scene_frame, scene_buffers[2], copy_frame, copy_color, copy_depth, shade_frame, shade, corners_program, world_program, home_program, television_program;
+static int scene_is = -1, scene_wide, samples, most_samples, pictures;       /* scene_is: 0 or 384 = the place that is being drawn; -1 = none */
+static void put(GLuint t, float x0, float y0, float x1, float y1);
+static void flush(void);
+
+static void one_way(GLuint frame, int w, int h) {
+    glBindFramebuffer(GL_FRAMEBUFFER, frame);
+    gl_Viewport(0, 0, w, h);
+    gl_Disable(GL_SCISSOR_TEST);
+    gl_Disable(GL_BLEND);
+    gl_Disable(GL_DEPTH_TEST);
+    gl_Disable(GL_SAMPLE_ALPHA_TO_COVERAGE);
+    glBindVertexArray(empty_array);
+}
+
+/* The scene as it is, one sample for a dot. */
+static void scene_copy(int depth) {
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, scene_frame);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, copy_frame);
+    gl_Disable(GL_SCISSOR_TEST);
+    glBlitFramebuffer(0, 0, scene_wide, 240 * scale, 0, 0, scene_wide, 240 * scale, GL_COLOR_BUFFER_BIT | (depth ? GL_DEPTH_BUFFER_BIT : 0), GL_NEAREST);
+}
+
+static void with(int unit, GLuint t) {
+    found_active(GL_TEXTURE0 + unit);
+    gl_BindTexture(GL_TEXTURE_2D, t);
+    found_active(GL_TEXTURE0);
+}
+
+static void draw_waiting(void);
+
+/* The effects, over what has been drawn of the world. */
+static void world_effects(void) {
+    int corners_dark = settings.corners;
+    if (scene_is < 0 || !world_here || world_finished) {
+        return;
+    }
+    world_finished = 1;
+    if (!corners_dark && !settings.edges && !settings.grain && !settings.deeper && settings.bright == 100 && !settings.colors_apart) {
+        return;
+    }
+    scene_copy(corners_dark);
+    if (corners_dark) {
+        one_way(shade_frame, (scene_wide + 1) / 2, (240 * scale + 1) / 2);
+        glUseProgram(corners_program);
+        glUniform4f(glGetUniformLocation(corners_program, "lens"), 1.0f / scale, 1.0f / scale, scene_wide / 2.0f / scale, 384 * render_view_by());
+        glUniform2f(glGetUniformLocation(corners_program, "reach"), 52, scale);
+        gl_BindTexture(GL_TEXTURE_2D, copy_depth);
+        gl_DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    }
+    one_way(scene_frame, scene_wide, 240 * scale);
+    glUseProgram(world_program);
+    with(1, copy_depth);
+    with(2, shade);
+    glUniform4f(glGetUniformLocation(world_program, "looks"), corners_dark / 100.0f, settings.edges / 100.0f, settings.grain / 100.0f, settings.deeper / 100.0f);
+    glUniform4f(glGetUniformLocation(world_program, "more"), settings.colors_apart / 100.0f, scale, settings.bright / 100.0f, 0);
+    glUniform1i(glGetUniformLocation(world_program, "seed"), ++pictures);
+    gl_BindTexture(GL_TEXTURE_2D, copy_color);
+    gl_DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+}
+
+static void world_done(void) {
+    if (world_here && !world_finished) {
+        flush();
+        world_effects();
+    }
+}
+
+/* The scene goes where the console has it. */
+static void scene_close(void) {
+    int at;
+    if (scene_is < 0) {
+        return;
+    }
+    world_effects();
+    at = scene_is;
+    scene_is = -1;
+    scene_copy(0);
+    one_way(target_frame, 0, 0);
+    gl_Viewport(at / 384 * scene_wide, 0, scene_wide, 240 * scale);
+    glUseProgram(home_program);
+    glUniform4f(home_from, 0, 0, 1, 1);
+    gl_BindTexture(GL_TEXTURE_2D, copy_color);
+    gl_DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+}
+
+static void scene_open(int at) {
+    if (scene_is == at) {
+        return;
+    }
+    scene_close();
+    scene_is = at;
+    one_way(scene_frame, scene_wide, 240 * scale);
+    gl_ClearDepth(0);
+    gl_DepthMask(1);
+    gl_Clear(GL_DEPTH_BUFFER_BIT);
+    glUseProgram(show_program);
+    put(target, at / 1024.0f, 0, (at + 384) / 1024.0f, 240 / 512.0f);
+}
+
+static void scene_close_for(int x, int y, int w, int h) {      /* something else is done to this part of the memory */
+    if (scene_is >= 0 && x < scene_is + 384 && x + w > scene_is && y < 240 && y + h > 0) {
+        scene_close();
+    }
 }
 
 static void flush(void) {
+    int left = area[0] < 384 ? 0 : 384;
     if (!count) {
         return;
     }
-    glBindFramebuffer(GL_FRAMEBUFFER, target_frame);
-    gl_Viewport(0, 0, target_wide, 512 * scale);
+    if (area[2] == 1023) {                      /* only loaded pictures: render_loaded has seen to the scene */
+    } else if (area[0] <= area[2] && area[2] < left + 384 && area[1] >= 0 && area[3] < 240) {
+        scene_open(left);
+    } else {
+        scene_close_for(area[0], area[1], area[2] - area[0] + 1, area[3] - area[1] + 1);
+    }
+    draw_waiting();
+}
+
+static void draw_waiting(void) {
+    int left = scene_is >= 0 && area[0] >= scene_is && area[2] < scene_is + 384 && area[3] < 240 ? scene_is : -1;
+    if (!count) {
+        return;
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, left < 0 ? target_frame : scene_frame);
+    gl_Viewport(left < 0 ? 0 : -left / 384 * scene_wide, 0, target_wide, 512 * scale);
     gl_Enable(GL_SCISSOR_TEST);
-    scissor(area[0], area[1], area[2] - area[0] + 1, area[3] - area[1] + 1);
+    scissor(area[0], area[1], area[2] - area[0] + 1, area[3] - area[1] + 1, left < 0 ? 0 : left);
+    if (left < 0) {
+        gl_Disable(GL_DEPTH_TEST);
+    } else {
+        gl_Enable(GL_DEPTH_TEST);               /* the order of drawing decides, as on the console: the distance is only written down */
+        gl_DepthFunc(GL_ALWAYS);
+        gl_DepthMask(1);
+    }
+    if (left >= 0 && samples > 1) {
+        gl_Enable(GL_SAMPLE_ALPHA_TO_COVERAGE);
+    } else {
+        gl_Disable(GL_SAMPLE_ALPHA_TO_COVERAGE);
+    }
     gl_Enable(GL_BLEND);
     glUseProgram(program);
     gl_BindTexture(GL_TEXTURE_2D, memory);
@@ -185,6 +338,11 @@ static void flush(void) {
     glBlendEquation(GL_FUNC_ADD);
     gl_BlendFunc(GL_ONE, GL_SRC1_COLOR);
     glUniform1i(at_part, darkens ? 1 : 0);
+    glUniform3i(at_finer, settings.finer, left >= 0 && samples > 1, settings.smooth_pictures);
+    {
+        float fog = settings.fog / 100.0f, reach = settings.reach && !settings.dark_now ? render_reach() : 1e6f;
+        glUniform4f(at_far, fog, 1 / reach, 5, 0);      /* the Saturn's light never ends: over the last fifth it does */
+    }
     gl_DrawArrays(GL_TRIANGLES, 0, count);
     if (darkens) {
         glBlendEquation(GL_FUNC_REVERSE_SUBTRACT);
@@ -294,8 +452,12 @@ void render_polygon(const unsigned *w) {
     if (!all) {
         lit = 0;
     }
+    if (!all) {
+        world_done();
+    }
     begin(op & 2, page >> 5 & 3, 18);
-    c[0].how[0] = (op & 2 ? THROUGH : 0) | (page >> 5 & 3) << 3 | (op & 4 && op & 1 ? RAW : 0) | (lit ? SATURN : 0) | (settings.smooth_pictures && all ? SMOOTH : 0);
+    world_here |= all && wide_now;
+    c[0].how[0] = (op & 2 ? THROUGH : 0) | (page >> 5 & 3) << 3 | (op & 4 && op & 1 ? RAW : 0) | (lit ? SATURN : 0) | (all ? WORLD : 0);
     if (op & 4) {
         picture_of(c, page, table);
     }
@@ -305,9 +467,16 @@ void render_polygon(const unsigned *w) {
         c[i].how[0] = c[0].how[0];
         c[i].how[1] = c[0].how[1];
         if (all) {
-            c[i].x = exact[i]->is.point.x + gpu_ds.ofs_x;
-            c[i].y = exact[i]->is.point.y + gpu_ds.ofs_y;
             c[i].z = exact[i]->is.point.z / 64;
+            c[i].x = exact[i]->is.point.x / 64 + gpu_ds.ofs_x * c[i].z;
+            c[i].y = exact[i]->is.point.y / 64 + gpu_ds.ofs_y * c[i].z;
+            if (!lit && color[i] && (settings.fog != 100 || settings.reach) && wide_now) {        /* the PlayStation's light, worked out for the real distance */
+                float left = 1 - render_darkness(c[i].z);
+                for (k = 0; k < 3; k++) {
+                    float v = (color[i]->is.color.raw >> k * 8 & 255) * color[i]->is.color.light[k] / 4096.0f * left;
+                    c[i].color[k] = v < 0 ? 0 : v > 255 ? 255 : (int)(v + 0.5f);
+                }
+            }
         }
         if (lit) {
             memcpy(c[i].raw, &color[i]->is.color.raw, 3);
@@ -378,6 +547,7 @@ void render_rectangle(const unsigned *words, int w, int h) {
     c.x = signed11(signed11(words[1] & 0xffff) + gpu_ds.ofs_x);
     c.y = signed11(signed11(words[1] >> 16) + gpu_ds.ofs_y);
     c.z = 1;
+    world_done();
     begin(op & 2, gpu_ds.mode >> 5 & 3, 6);
     c.how[0] = (op & 2 ? THROUGH : 0) | (gpu_ds.mode >> 5 & 3) << 3 | (op & 4 && op & 1 ? RAW : 0);
     if (op & 4) {
@@ -429,9 +599,10 @@ void render_fill(int x, int y, int w, int h, unsigned color) {
         return;
     }
     flush();
+    scene_close_for(x, y, w, h);
     glBindFramebuffer(GL_FRAMEBUFFER, target_frame);
     gl_Enable(GL_SCISSOR_TEST);
-    scissor(x, y, w, h);
+    scissor(x, y, w, h, 0);
     gl_ClearColor((color & 255) / 255.0f, (color >> 8 & 255) / 255.0f, (color >> 16 & 255) / 255.0f, 1);
     gl_Clear(GL_COLOR_BUFFER_BIT);
 }
@@ -452,6 +623,12 @@ void render_loaded(int x, int y, int w, int h) {
         return;
     }
     bring(x, y, w, h);
+    if (scene_is >= 0 && x < scene_is + 384 && x + w > scene_is && y < 240) {
+        flush();
+        scene_close();
+    } else if (memcmp(area, everywhere, sizeof area)) {
+        flush();
+    }
     memcpy(area, everywhere, sizeof area);
     darkens = 0;
     for (row = 0; row < h; row += 256) {       /* a page is 256 x 256 */
@@ -492,9 +669,45 @@ static int wanted_scale(void) {
     return s < 1 ? 1 : s > most_scale ? most_scale : s;
 }
 
+/* Room for the scene (see there). */
+static int scene_make(void) {
+    int high = 240 * scale, good;
+    scene_wide = (int)(384 * across * scale + 0.5f);
+    if (copy_color) {
+        GLuint old[3] = {copy_color, copy_depth, shade};
+        gl_DeleteTextures(3, old);
+        glDeleteRenderbuffers(2, scene_buffers);
+    }
+    while (gl_GetError() != GL_NO_ERROR) {
+    }
+    glGenRenderbuffers(2, scene_buffers);
+    glBindFramebuffer(GL_FRAMEBUFFER, scene_frame);
+    glBindRenderbuffer(GL_RENDERBUFFER, scene_buffers[0]);
+    glRenderbufferStorageMultisample(GL_RENDERBUFFER, samples > 1 ? samples : 0, GL_RGB10_A2, scene_wide, high);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, scene_buffers[0]);
+    glBindRenderbuffer(GL_RENDERBUFFER, scene_buffers[1]);
+    glRenderbufferStorageMultisample(GL_RENDERBUFFER, samples > 1 ? samples : 0, GL_DEPTH_COMPONENT32F, scene_wide, high);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, scene_buffers[1]);
+    good = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    copy_color = texture(0);
+    gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGB10_A2, scene_wide, high, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+    copy_depth = texture(0);
+    gl_TexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT32F, scene_wide, high, 0, GL_DEPTH_COMPONENT, GL_FLOAT, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, copy_frame);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, copy_color, 0);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, copy_depth, 0);
+    good &= glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    shade = texture(0);
+    gl_TexImage2D(GL_TEXTURE_2D, 0, GL_R8, (scene_wide + 1) / 2, (high + 1) / 2, 0, GL_RED, GL_UNSIGNED_BYTE, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, shade_frame);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, shade, 0);
+    good &= glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    return good && gl_GetError() == GL_NO_ERROR;
+}
+
 /* What the player wants may have changed, or the window's size. Everything of the high resolution can be made again from the console's memory. */
 void render_settings(void) {
-    int s;
+    int s, n;
     float a;
     if (!works) {
         on = 0;
@@ -513,12 +726,17 @@ void render_settings(void) {
     /* The game draws in turn at 0 and at 384: both have to begin at a whole dot, or every other picture is a part of a dot beside the last one. By 6: the
      * middle (192) and the whole memory (1,024) come out even too. */
     a = (int)(384 * s * a / 6 + 0.5f) * 6 / (384.0f * s);
-    if (on && s == scale && a == across) {
+    n = settings.samples > most_samples ? most_samples : settings.samples < 1 ? 1 : settings.samples;
+    if (on && s == scale && a == across && n == samples) {
         return;
     }
-    flush();
-    if (s != scale || a != across) {
+    if (on) {
+        flush();
+        scene_close();
+    }
+    if (s != scale || a != across || n != samples) {
         scale = s;
+        samples = n;
         across = a;
         target_wide = (int)(1024 * scale * across + 0.5f);
         if (target) {
@@ -528,9 +746,12 @@ void render_settings(void) {
         gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, target_wide, 512 * scale, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
         glBindFramebuffer(GL_FRAMEBUFFER, target_frame);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target, 0);
-        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-            host_log("no room for a picture of %d x %d", target_wide, 512 * scale);
-            if (scale > 1) {
+        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE || !scene_make()) {
+            host_log("no room for a picture of %d x %d, %d samples", target_wide, 512 * scale, samples);
+            if (samples > 1) {
+                most_samples = samples / 2;
+                render_settings();
+            } else if (scale > 1) {
                 most_scale = scale - 1;
                 render_settings();
             } else {
@@ -538,7 +759,7 @@ void render_settings(void) {
             }
             return;
         }
-        host_log("new picture: %d times, %.2f to 1", scale, across * OWN);
+        host_log("new picture: %d times, %.2f to 1, %d samples", scale, across * OWN, samples);
     }
     on = 1;
     anything_drawn = 0;
@@ -562,14 +783,33 @@ int render_start(SDL_Window *in) {
     FUNCTIONS(FIND)
 #define FIND_OLD(type, name, parameters) if (!(*(void **)&gl_##name = (void *)SDL_GL_GetProcAddress("gl" #name))) { host_log("OpenGL has no gl%s", #name); return 0; }
     OLD(FIND_OLD)
+    MORE_OLD(FIND_OLD)
+    if (!(found_active = (PFNGLACTIVETEXTUREPROC)SDL_GL_GetProcAddress("glActiveTexture"))) { return 0; }
     host_log("OpenGL: %s, %s", gl_GetString(GL_VERSION), gl_GetString(GL_RENDERER));
     works = 1;
     program = make_program(vertex_shader, fragment_shader);
     show_program = make_program(show_vertex, show_fragment);
+    corners_program = make_program(show_vertex, corners_fragment);
+    world_program = make_program(show_vertex, world_fragment);
+    home_program = make_program(show_vertex, home_fragment);
+    television_program = make_program(show_vertex, television_fragment);
     if (!works) {
         return 0;
     }
+    home_from = glGetUniformLocation(home_program, "from");
+    glUseProgram(world_program);
+    glUniform1i(glGetUniformLocation(world_program, "depth"), 1);
+    glUniform1i(glGetUniformLocation(world_program, "shade"), 2);
+    glUniform4f(glGetUniformLocation(world_program, "from"), 0, 0, 1, 1);
+    glUseProgram(corners_program);
+    glUniform4f(glGetUniformLocation(corners_program, "from"), 0, 0, 1, 1);
+    gl_GetIntegerv(GL_MAX_SAMPLES, &most_samples);
+    glGenFramebuffers(1, &scene_frame);
+    glGenFramebuffers(1, &copy_frame);
+    glGenFramebuffers(1, &shade_frame);
     at_part = glGetUniformLocation(program, "part");
+    at_finer = glGetUniformLocation(program, "finer");
+    at_far = glGetUniformLocation(program, "far");
     at_from = glGetUniformLocation(show_program, "from");
     gl_GetIntegerv(GL_MAX_TEXTURE_SIZE, &most);
     most_scale = most / 1024 > 9 ? 9 : most / 1024;
@@ -603,18 +843,39 @@ static void put(GLuint t, float x0, float y0, float x1, float y1) {
     gl_DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 
+/* The finished picture into the window, as a television shows it if the player wants. */
+static void television(GLuint t, float x0, float y0, float x1, float y1, int x, int y, int w, int h) {
+    static const float kinds[2][8] = {{0.45f, 0.20f, 0, 0.12f, 0, 0.20f}, {0.85f, 0.45f, 0.5f, 0.25f, 1, 0.40f}};     /* lines, mask, curve, glow, kind of mask, dark edges */
+    const float *k = kinds[settings.television > 1];
+    if (!settings.television) {
+        put(t, x0, y0, x1, y1);
+        return;
+    }
+    glUseProgram(television_program);
+    glUniform4f(glGetUniformLocation(television_program, "from"), x0, y0, x1, y1);
+    glUniform4f(glGetUniformLocation(television_program, "CRT_A"), k[0], k[1], k[2], k[3]);
+    glUniform4f(glGetUniformLocation(television_program, "CRT_B"), k[4], k[5], settings.television > 1 ? 0.45f : 0.3f, h >= 1800 ? 2 : 1);
+    glUniform4f(glGetUniformLocation(television_program, "screen"), x, y, w, h);
+    glUniform2f(glGetUniformLocation(television_program, "CRT_GRID"), 240.0f * w / h, 240);
+    gl_BindTexture(GL_TEXTURE_2D, t);
+    gl_DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+}
+
 void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over) {
     GpuDisplay d;
     float form, fit;
     int ww, wh, wide, high, fit_wide, fit_high, smooth = settings.smooth ? GL_LINEAR : GL_NEAREST;
     if (on) {
         flush();
+        scene_close();
     }
     gpu_get_display(&d);
     SDL_GetWindowSizeInPixels(window, &ww, &wh);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     gl_Disable(GL_SCISSOR_TEST);
     gl_Disable(GL_BLEND);
+    gl_Disable(GL_DEPTH_TEST);
+    gl_Disable(GL_SAMPLE_ALPHA_TO_COVERAGE);
     gl_Viewport(0, 0, ww, wh);
     gl_ClearColor(0, 0, 0, 1);
     gl_Clear(GL_COLOR_BUFFER_BIT);
@@ -631,7 +892,7 @@ void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over) {
     if (on && !d.rgb24) {
         if (d.enabled && d.w && d.h) {
             float edge = 0.5f / scale, side = edge / across;             /* (not into what lies beside it) */
-            put(target, (d.x + side) / 1024.0f, (d.y + d.h - edge) / 512.0f, (d.x + d.w - side) / 1024.0f, (d.y + edge) / 512.0f);
+            television(target, (d.x + side) / 1024.0f, (d.y + d.h - edge) / 512.0f, (d.x + d.w - side) / 1024.0f, (d.y + edge) / 512.0f, (ww - wide) / 2, (wh - high) / 2, wide, high);
         }
     } else if (dots) {
         gl_BindTexture(GL_TEXTURE_2D, shown_dots);
@@ -639,8 +900,9 @@ void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over) {
         gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, dots);
         gl_TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, on ? GL_LINEAR : smooth);
         gl_TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, on ? GL_LINEAR : smooth);
-        put(shown_dots, 0, 1, 1, 0);
+        television(shown_dots, 0, 1, 1, 0, (ww - wide) / 2, (wh - high) / 2, wide, high);
     }
+    glUseProgram(show_program);
     if (over) {
         gl_Viewport(0, 0, ww, wh);
         gl_Enable(GL_BLEND);

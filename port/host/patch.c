@@ -24,11 +24,11 @@ static unsigned __cdecl not_there(const PortFunction *f) {
 
 /* functions that stand in for the game's own ones (port/sdk/language.c, render.c); they call those if they need them */
 extern const struct { const char *name; void *function; } port_instead[];
-extern void render_quad_add_16(void), render_quad_add_4(void), render_picture_split(void), render_scene_begin(void), render_scene_end(void), render_square_ahead(void), render_part_draw(void), render_model_show(void), render_model_draw(void), render_job_run(void), render_frame_draw(void);
+extern void render_quad_add_16(void), render_quad_add_4(void), render_picture_split(void), render_scene_begin(void), render_scene_end(void), render_floor_draw(void), render_actor_near(void), render_position_near(void), render_part_draw(void), render_model_show(void), render_model_draw(void), render_job_run(void), render_frame_draw(void);
 static void *instead(const char *name) {
     static const struct { const char *name; void *function; } drawing[] = {
         {"quad_add_16", render_quad_add_16}, {"quad_add_4", render_quad_add_4}, {"picture_split", render_picture_split},
-        {"scene_begin", render_scene_begin}, {"scene_end", render_scene_end}, {"vector_dot_short", render_square_ahead},
+        {"scene_begin", render_scene_begin}, {"scene_end", render_scene_end}, {"floor_draw", render_floor_draw}, {"actor_is_near_camera", render_actor_near}, {"position_is_near_camera", render_position_near},
         {"part_draw", render_part_draw}, {"model_show", render_model_show}, {"model_draw", render_model_draw}, {"job_run", render_job_run}, {"frame_draw", render_frame_draw}, {0, 0},
     };
     int i;

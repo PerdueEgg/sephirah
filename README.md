@@ -23,6 +23,8 @@ This is an early stage. The program starts, reads the disc, and runs the game's 
 | Settings menu (F1) | works |
 | New picture | works: high resolution, straight edges, smooth colors; the Saturn's light as an option. The PlayStation's own picture stays selectable |
 | Shape of the picture | 16:10 is the console's picture with nothing bent (a television pressed it into 4:3); 16:9, 21:9, 32:9 or any window show more of the world at the sides. Gauges stay in their corner, films and menus in the middle |
+| View | field of view; the world drawn as far as anything can be seen, so nothing pops up; how far the dark is |
+| Effects | anti-aliasing, anisotropic filtering, ambient occlusion, vignette, film grain, chromatic aberration, deeper shadows, brightness, television |
 | More pictures a second | not yet |
 
 ## Playing

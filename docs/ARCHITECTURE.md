@@ -69,8 +69,19 @@ the renderer's picture has more dots across and pulls it apart again. Creatures 
 What is flat is pressed around the left edge (gauges), the middle (text, menus, map) or repeated (the sky); `render_group` tells them apart by the layer they are in.
 Films, the title and its menus are shown with square dots in the middle.
 
-More of the world needs more room: `render_part_draw` puts the faces of the floor into memory behind the console's (`MORE_START`), which the drawing lists can
-still point to, and decides itself what is to be seen: the console leaves holes at the sides now and then. None of this happens with the PlayStation's own picture.
+More of the world needs more room: the faces of the world go into memory behind the console's (`MORE_START`), which the drawing lists can still point to, and
+the list of models is another one (`render_scene_begin`, `render_job_run`).
+
+**What is drawn.** With the new picture `port/sdk/render.c` decides what is to be seen: `render_floor_draw` goes through all squares of the floor, `enough_seen`
+and `may_be_seen` ask whether a model or a thing is in the picture and nearer than `g_reach`. With "Draw everything" that is where the light table reaches black,
+or 16 squares with the Saturn's light, which never ends. `exact_open` lets the geometry processor keep faces it would give up (a corner behind the camera or more
+than 64 units away): corners are handed on undivided, and the graphics card cuts at the camera. Farther than 30 units the depths in the drawing order get closer
+together, as there are only 1,023. The field of view makes the view's rows smaller or larger, like the wide picture. The dark can be moved: for the PlayStation's
+light the color is worked out again from the exact distance (`render_darkness`). None of this happens with the PlayStation's own picture.
+
+**The effects.** The game's 384 x 240 are drawn into a scene of their own (`scene_open` in render.c) with several samples, 10 bits a color and the distance.
+When the first flat thing after the world comes, `world_effects` works the effects in, so gauges and texts stay clean; `scene_close` puts the picture where the
+console has it. The television is put on when the picture goes into the window. Several of the shaders are written after Zeptar's (shaders.h says which).
 
 The order of drawing is the console's; there is no depth buffer.
 
