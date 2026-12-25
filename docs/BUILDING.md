@@ -35,4 +35,6 @@ When the game calls one, the program writes its name to `sephirah.log`, returns 
 | `--watch ADDRESS` | writes to the log who changes the four bytes there |
 | `--items 101,712` | these things are in the bag at the beginning (the numbers in the decompilation's `src/game/data_items.c`), for use with `--region` |
 | `--region 104` | a new game begins on this floor (0 = town, 1nn = tower, 2nn = below, hexadecimal), without the films |
+| `--fan FILE`, `--remake FILE` | the discs with English conversations; tests with `--frames` do not look for them |
+| `--say 2758,1a9` | shows these texts one after the other, by their place in `ETC/ALLMSG.MSB` |
 | `--sound FILE` | writes what is to be heard: 44,100 samples a second, two channels of 16 bits |

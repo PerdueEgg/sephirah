@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "host.h"
+#include "../text/text.h"
 #include "settings.h"
 #include "../text/text.h"
 
@@ -254,6 +255,112 @@ static void disc_choose(void) {
     WritePrivateProfileStringA("sephirah", "disc", path, ini);
 }
 
+/* ---- the discs with English conversations (port/text/dialogue.c): looked for once near the program and the game's disc, or chosen in the menu ---- */
+
+static const char *const other_names[] = {"fan_disc", "remake_disc"};
+
+static void other_keep(int which) {
+    char ini[MAX_PATH + 16];
+    if (!options.frames) {
+        snprintf(ini, sizeof ini, "%s\\sephirah.ini", folder);
+        WritePrivateProfileStringA("sephirah", other_names[which - 1], dialogue_where(which), ini);
+    }
+}
+
+static void look_in(const char *place, int deeper) {
+    char name[1100];
+    WIN32_FIND_DATAA f;
+    HANDLE h;
+    int which;
+    snprintf(name, sizeof name, "%s\\*", place);
+    h = FindFirstFileA(name, &f);
+    if (h == INVALID_HANDLE_VALUE) {
+        return;
+    }
+    do {
+        const char *end = strrchr(f.cFileName, '.');
+        snprintf(name, sizeof name, "%s\\%s", place, f.cFileName);
+        if (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            if (deeper && f.cFileName[0] != '.') {
+                look_in(name, 0);
+            }
+        } else if (end && (!_stricmp(end, ".bin") || !_stricmp(end, ".iso") || !_stricmp(end, ".img")) && (f.nFileSizeHigh || f.nFileSizeLow > 100 << 20)) {
+            for (which = 1; which <= 2; which++) {
+                if (!dialogue_have(which) && dialogue_open(which, name) > 0) {
+                    other_keep(which);
+                    break;
+                }
+            }
+        }
+    } while ((!dialogue_have(1) || !dialogue_have(2)) && FindNextFileA(h, &f));
+    FindClose(h);
+}
+
+static void others_find(void) {
+    char ini[MAX_PATH + 16], path[1024], place[1024];
+    int which;
+    char *cut;
+    snprintf(ini, sizeof ini, "%s\\sephirah.ini", folder);
+    for (which = 1; which <= 2; which++) {
+        if (options.other[which - 1]) {
+            dialogue_open(which, options.other[which - 1]);
+            continue;
+        }
+        GetPrivateProfileStringA("sephirah", other_names[which - 1], "", path, sizeof path, ini);
+        if (path[0]) {
+            dialogue_open(which, path);
+        }
+    }
+    if (options.frames || dialogue_have(1) && dialogue_have(2)) {
+        return;
+    }
+    snprintf(place, sizeof place, "%s", folder);
+    look_in(place, 0);
+    cut = strrchr(place, '\\');
+    if (cut && cut > place + 2) {               /* not a whole drive */
+        *cut = 0;
+        look_in(place, 1);
+    }
+    GetPrivateProfileStringA("sephirah", "disc", "", place, sizeof place, ini);
+    cut = strrchr(place, '\\');
+    if (cut && cut > place + 2) {
+        *cut = 0;
+        look_in(place, 0);
+        cut = strrchr(place, '\\');
+        if (cut && cut > place + 2) {
+            *cut = 0;
+            look_in(place, 1);
+        }
+    }
+}
+
+/* The player chooses one: 1 = it can be used. */
+int host_choose_other(int which) {
+    static char path[1024];
+    OPENFILENAMEA o;
+    int ok;
+    memset(&o, 0, sizeof o);
+    path[0] = 0;
+    o.lStructSize = sizeof o;
+    o.lpstrFilter = which == 1 ? "Disc image (*.bin)\0*.bin;*.img\0" : "Disc image (*.iso)\0*.iso;*.bin\0";
+    o.lpstrFile = path;
+    o.nMaxFile = sizeof path;
+    o.lpstrTitle = which == 1 ? "Choose the disc image with the fan translation patch 1.0.2 (Track 1)" : "Choose your disc image of Baroque for the PlayStation 2 (USA)";
+    o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY;
+    if (!GetOpenFileNameA(&o)) {
+        return 0;
+    }
+    ok = dialogue_open(which, path);
+    if (ok > 0) {
+        other_keep(which);
+        return 1;
+    }
+    MessageBoxA(0, which == 1 ? (ok ? "This disc has another version of the fan translation. Sephirah knows version 1.0.2 for the disc SLPM-86328."
+        : "This is not a disc image with the fan translation. Choose the .bin of Track 1 after the patch (1.0.2) was applied to it.")
+        : "This is not a disc image of the American PlayStation 2 game.", "Sephirah", MB_OK | MB_ICONWARNING);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     char name[MAX_PATH + 16];
     unsigned sector, size, i;
@@ -284,6 +391,12 @@ int main(int argc, char **argv) {
         } else if (!strcmp(argv[i], "--items") && i + 1 < (unsigned)argc) {
             options.items = argv[++i];
             options.items_from = 750;
+        } else if (!strcmp(argv[i], "--say") && i + 1 < (unsigned)argc) {
+            options.say = argv[++i];
+        } else if (!strcmp(argv[i], "--fan") && i + 1 < (unsigned)argc) {
+            options.other[0] = argv[++i];
+        } else if (!strcmp(argv[i], "--remake") && i + 1 < (unsigned)argc) {
+            options.other[1] = argv[++i];
         } else if (!strcmp(argv[i], "--fast")) {
             options.fast = 1;
         }
@@ -294,6 +407,7 @@ int main(int argc, char **argv) {
     }
     settings_load();
     disc_choose();
+    others_find();
     disc_find("\\SLPM_863.41;1", &sector, &size);
     disc_read(sector, 1, first);
     head = (unsigned *)first;                   /* Sony's header: 0x18 where to, 0x1c how much, 0x28 and 0x2c what is to be cleared */

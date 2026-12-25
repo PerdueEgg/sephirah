@@ -17,10 +17,10 @@ typedef struct {
     int low, high, step;
     const char *const *names;
 } Row;
-enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED };
+enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC };
 
 static const char *const on_off[] = {"Off", "On"}, *const pictures[] = {"Sharp dots", "Smooth", "Soft-edged dots"}, *const depths[] = {"PlayStation", "Exact"}, *const televisions[] = {"Off", "Subtle", "Strong"}, *const looks[] = {"PlayStation's own", "New"}, *const lights[] = {"PlayStation", "Saturn"},
-    *const shapes[] = {"As the window", "16:10", "16:9", "21:9", "32:9", "4:3 TV"}, *const sizes[] = {"As the window", "1 x", "2 x", "3 x", "4 x", "5 x", "6 x", "7 x", "8 x", "9 x"}, *const languages[] = {"Japanese", "English"};
+    *const shapes[] = {"As the window", "16:10", "16:9", "21:9", "32:9", "4:3 TV"}, *const sizes[] = {"As the window", "1 x", "2 x", "3 x", "4 x", "5 x", "6 x", "7 x", "8 x", "9 x"}, *const languages[] = {"Japanese", "English"}, *const talks[] = {"Japanese", "Fan translation", "Official (remake)"}, *const films[] = {"Japanese", "English subtitles"};
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 
 static const Row display[] = {
@@ -57,15 +57,20 @@ static const Row sound[] = {
     {"Sound effects", "Steps, swords, creatures, menus.", &settings.effects, PERCENT, 0, 100, 5},
 };
 static const Row play[] = {
-    {"Language", "English covers the menus, the items and the messages. The conversations are still Japanese. Texts change the next time the game writes them.",
+    {"Language", "Of the menus, the items and the messages. Texts change the next time the game writes them.",
      &settings.english, SWITCH, 0, 1, 1, languages},
+    {"Conversations", "Fan translation: from The Nerve Tower (nervetower.neocities.org). Official: from the PlayStation 2 remake. Each needs its disc, below; one fills the other's gaps.",
+     &settings.dialogue, NAMED, 0, 2, 1, talks},
+    {"Films", "The films with the fan translation's subtitles, if its disc is there.", &settings.film_words, SWITCH, 0, 1, 1, films},
+    {"Fan translation's disc", "Track 1 (.bin) of the PlayStation disc after the fan patch 1.0.2 by Plissken was applied to it. Enter chooses another file.", 0, ENGLISH_DISC, 1},
+    {"Remake's disc", "The .iso of the American PlayStation 2 disc. Enter chooses another file.", 0, ENGLISH_DISC, 2},
     {"Skip films", "Start ends any film. Without this the game allows it only for films that you have seen before.", &settings.skip_films, SWITCH, 0, 1, 1, on_off},
     {"Choose another disc", "Forgets the disc image. The program starts again and asks for one. What you have not saved is lost.", 0, OTHER_DISC},
     {"Quit the game", "Closes the program. What you have not saved is lost.", 0, QUIT},
 };
 static Row controls[BUTTONS + 1];
 static const struct { const char *name; const Row *rows; int count; } sections[SECTIONS] = {
-    {"Game", play, 4}, {"Display", display, 10}, {"View", view, 5}, {"Effects", effects, 7}, {"Sound", sound, 3}, {"Controls", controls, BUTTONS + 1},
+    {"Game", play, 8}, {"Display", display, 10}, {"View", view, 5}, {"Effects", effects, 7}, {"Sound", sound, 3}, {"Controls", controls, BUTTONS + 1},
 };
 
 static int open, section, row, first, in_rows, waiting, sure, mouse_x, mouse_y;     /* waiting: for a key or button for this row; sure: asks once more */
@@ -121,6 +126,8 @@ static void choose(void) {
         waiting = 1;
     } else if (r->kind == AGAIN_KEYS) {
         settings_default_controls();
+    } else if (r->kind == ENGLISH_DISC) {
+        host_choose_other(r->low);
     } else if (r->kind == QUIT || r->kind == OTHER_DISC) {
         if (!sure) {
             sure = 1;
@@ -449,6 +456,8 @@ void menu_draw(SDL_Renderer *to) {
                 text(to, 230, y, settings.keys[r->low] > 0 ? SDL_GetScancodeName(settings.keys[r->low]) : "-", color);
                 text(to, 345, y, settings_pad_name(settings.pad[r->low]), color);
             }
+        } else if (r->kind == ENGLISH_DISC) {
+            text(to, 330, y, dialogue_have(r->low) ? "Found" : "Not there yet", dialogue_have(r->low) ? color : LIT);
         } else if (is && sure) {
             text(to, 330, y, "Sure? Once more.", LIT);
         }

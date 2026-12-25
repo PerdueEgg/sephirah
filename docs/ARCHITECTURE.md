@@ -106,6 +106,15 @@ runs, and no Japanese text has to be in this repository.
 English needs narrower letters: a line is laid out dot by dot (`port/text/letters.c`) and then cut into pieces of 8 x 16 dots, which take the places of tiles.
 Messages that the game puts together from pieces ("Junk Sword" + "obtained") become one line first, because the words come in another order.
 
+**Conversations** (`port/text/dialogue.c`): `port/text/dialogue.txt` has only numbers: for the Japanese text's number, the place of the English one in a file of the fan-patched disc, and which of the
+remake's files it is, or which piece of one. The fan patch moved the texts and changed the pointers to them, but not the size of the programs, so the pairs were found by comparing the same word of a
+program on both discs: the old value is the place of the Japanese text, the new one that of the English. (The patch splits its texts over four files; each program uses one of them.) The remake's
+Japanese was compared with the PlayStation's. The five text files of the patch are checked by a sum, since another version would have other places.
+
+The game writes a conversation letter by letter (`text_start`, `text_write`). Ours lets the game set everything up for the Japanese text and leaves its pointer at the beginning until the English one is
+all there, in the time the Japanese one would have taken; then it goes to the end, and the game does the rest: how long the text stays, the button, and what the conversation changes.
+Films with subtitles are the same size at the same place on the patched disc, so a sector of a film is simply read from there (`disc_read_raw`).
+
 ## The settings
 
 `port/host/menu.c` draws them over the finished picture, and `port/host/video.c` keeps the game waiting inside the blank of a picture until they are closed: the

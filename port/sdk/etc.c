@@ -8,12 +8,15 @@ static u8 *g_pad_data;
 static s32 g_pad_plain;
 
 extern void disc_turns(void);
-extern void test_items(void);
+extern void test_items(void), test_say(void);
 extern s32 film_runs(void);
 
 void blank(void) {
     video_blank();
     disc_turns();
+    if (options.say && video_blanks() > 750) {
+        test_say();
+    }
     if (options.items && video_blanks() > options.items_from) {
         test_items();
     }

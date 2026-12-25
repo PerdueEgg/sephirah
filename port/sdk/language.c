@@ -10,7 +10,7 @@
  *
  * The letters are narrow ones, laid out dot by dot and then cut into pieces of 8 x 16 dots for the game's map of tiles. */
 
-extern u16 g_text_tile, g_text_blank, g_text_x, g_text_y, g_text_left, g_text_speed, g_text_color, g_glyph_tile, g_digits;
+extern u16 g_text_tile, g_text_blank, g_text_x, g_text_y, g_text_left, g_text_speed, g_text_wait, g_text_color, g_glyph_tile, g_digits;
 extern u8 *g_text;
 extern s32 g_text_number, g_glyph;
 extern s16 g_letter_x, g_letter_y, g_letter_left;
@@ -26,7 +26,7 @@ extern u8 *n_movie_text_show_line(s32 font, u8 *text, u8 shade);
 extern u8 *n_movie_text_write_line(u16 *font, u8 *text, u8 *layer, u16 line_size, u8 shade);
 
 #define ROOM 384
-#define LINES 10
+#define LINES 12
 static char lines[LINES][200];
 static char message[256];                       /* a text of our own: it is what it says */
 static u8 dots[16 * ROOM];
@@ -151,6 +151,9 @@ static void tiles_draw(const char *line, u16 *map, s32 x, s32 y) {
     }
 }
 
+/* What a text says where it stands alone; "<A ~B" is a habit of english.txt. */
+static const char *says(const Translation *t) { return t->from ? t->text : alone(t->text); }
+
 static u16 language_text_draw(u8 *text, s16 x, s16 y, s32 color, u16 flags) {
     const Translation *t = 0;
     const char *say;
@@ -174,7 +177,7 @@ static u16 language_text_draw(u8 *text, s16 x, s16 y, s32 color, u16 flags) {
     g_text_tile = 2;
     g_text_speed = 0;
     g_text = 0;
-    say = t ? alone(t->text) : message;
+    say = t ? says(t) : message;
     count = lay_out(say, t ? t->room : 0);
     for (n = 0; n < count; n++) {
         if (n) {
@@ -192,7 +195,7 @@ static u16 language_text_draw(u8 *text, s16 x, s16 y, s32 color, u16 flags) {
         tiles = japanese / 8;
     }
     n = strlen(say);
-    if (t && n > 8 && !strcmp(say + n - 8, "Parasite")) {
+    if (t && (n > 8 && !strcmp(say + n - 8, "Parasite") || n > 5 && !strcmp(say + n - 5, " Worm"))) {
         tiles += 2;                             /* (the game takes the last letter of this name away for the next) */
     }
     g_text_x += tiles;
@@ -244,7 +247,7 @@ static void language_message_show(void *text, s32 number, s32 name) {
             }
             say = t->text;
         }
-        if (*say == '<') {
+        if (*say == '<' && t && !t->from) {
             char front[128], *f = put(front, front + 127, say + 1), *rest = put(message, message + sizeof message - 1, before);
             for (f = front; *f && *f != '~'; f++) {
             }
@@ -329,7 +332,7 @@ static u8 *language_text_show_line(s32 font, u8 *text, u8 shade) {
         return n_movie_text_show_line(font, text, shade);
     }
     japanese = japanese_wide(text, &n);
-    count = lay_out(alone(t->text), t->room);
+    count = lay_out(says(t), t->room);
     for (n = 0; n < count; n++) {
         s32 wide = text_wide(lines[n]);
         right = wide > right ? wide : right;
@@ -369,7 +372,7 @@ static u8 *language_text_write_line(u16 *font, u8 *text, u8 *layer, u16 line_siz
     if (!t) {
         return n_movie_text_write_line(font, text, layer, line_size, shade);
     }
-    count = lay_out(alone(t->text), t->room);
+    count = lay_out(says(t), t->room);
     for (n = 0; n < count; n++) {
         s32 wide = text_wide(lines[n]);
         right = wide > right ? wide : right;
@@ -399,7 +402,189 @@ static u8 *language_text_write_line(u16 *font, u8 *text, u8 *layer, u16 line_siz
     return 0;
 }
 
+/* ---- the conversations: tiles, letter by letter ---- */
+
+/* The game's text_start sets everything up for the Japanese text; g_text stays at its beginning until the English one is all there, then goes to its end, and
+ * the game's text_update does the rest (the time to read it, the button, what the conversation changes). */
+#define ACROSS 48                               /* tiles in a line of the picture */
+#define DOWN 30
+static struct {
+    u8 *text;                                   /* the Japanese one; 0 = nothing of ours is being written */
+    s32 count, letters, japanese, steps, shown, grid;
+    struct { char say[200]; s32 x, y, letters, wide, done; u16 glyph[ACROSS], tile[ACROSS]; u8 dots[16 * ROOM]; } line[LINES];
+} talk;
+extern void n_text_start(u8 *text, u16 x, u16 y, u16 mode, s32 window, u16 speed, u16 pause);
+extern void n_text_write(s32 flags);
+
+static u8 *end_of(u8 *text, s32 *letters) {
+    *letters = 0;
+    for (; *text != 0xff; text++) {
+        *letters += *text != 0xfe;
+        if ((*text & 0xf8) == 0xf8 && *text < 0xfe) {
+            text++;
+        }
+    }
+    return text;
+}
+
+/* A picture made of letters (the signs in the box of the Coffin Man's cellar and the like) needs letters of one width. */
+static s32 grid_line(const char *line, u8 *to) {
+    static u8 one[16 * 16];
+    s32 n, row, i;
+    memset(to, 0, 16 * ROOM);
+    for (n = 0; line[n] && n * 8 + 16 <= ROOM; n++) {
+        char letter[2] = {line[n], 0};
+        s32 w = text_line(letter, one, 16), shift = w < 9 ? (9 - w) / 2 : 0;
+        if (line[n] == ' ') {
+            continue;
+        }
+        for (row = 0; row < 16; row++) {
+            for (i = 0; i < w; i++) {
+                if (one[row * 16 + i] && to[row * ROOM + n * 8 + shift + i] != 1) {
+                    to[row * ROOM + n * 8 + shift + i] = one[row * 16 + i];
+                }
+            }
+        }
+    }
+    return n * 8 + 1;
+}
+
+static void language_text_start(u8 *text, u16 x, u16 y, u16 mode, s32 window, u16 speed, u16 pause) {
+    const Translation *t = text_find(text);
+    s32 n, wide = 0, left, top, room, grid;
+    n_text_start(text, x, y, mode, window, speed, pause);
+    talk.text = 0;
+    if (options.frames) {
+        host_log("text %05x x %x y %x mode %x window %x speed %d: %s", (u32)text - 0x801b6800, x, y, mode, window, speed, t ? t->text : "-");
+    }
+    if (!t) {
+        return;
+    }
+    end_of(text, &talk.japanese);
+    room = t->from == 1 ? 0 : 336;              /* the fans have broken it into lines for this screen, the others not */
+    grid = strstr(says(t), "   ") || strstr(says(t), "|  ");
+    talk.count = lay_out(says(t), room);
+    for (n = 0; n < talk.count && !grid; n++) {
+        if (text_wide(lines[n]) > ACROSS * 8 - 16) {
+            talk.count = lay_out(says(t), ACROSS * 8 - 16);
+            break;
+        }
+    }
+    while (talk.count > 1 && !lines[talk.count - 1][0]) {
+        talk.count--;
+    }
+    for (n = 0; n < talk.count && grid; n++) {  /* a frame: its right side belongs under the end of its first line */
+        char *gap = strstr(lines[n], "   "), *dots_ = strstr(lines[n], "..."), end[8];
+        if (gap && gap > lines[n] && lines[n][0] != ' ') {
+            if (dots_ > gap) {
+                put(gap + strspn(gap, " "), gap + 100, ":");
+            } else if (dots_ == lines[n]) {
+                lines[n][0] = ':';
+                memmove(lines[n] + 1, lines[n] + 3, strlen(lines[n] + 3) + 1);
+                gap = lines[n] + 1;
+            }
+            put(end, end + 7, gap + strspn(gap, " "));
+            while (strlen(gap) && strlen(lines[n]) < strlen(lines[0])) {
+                put(gap + strspn(gap, " ") + 1, gap + 100, end);
+                gap[strspn(gap, " ")] = ' ';
+            }
+        }
+    }
+    for (n = 0; n < talk.count; n++) {
+        s32 w = grid ? strlen(lines[n]) * 8 + 1 : text_wide(lines[n]);
+        wide = w > wide ? w : wide;
+    }
+    left = x == 0xffff ? (ACROSS - (wide + 7) / 8) / 2 : (s16)x;
+    if (mode & 4 && x != 0xffff) {              /* a column of Japanese: the English stands across it */
+        left = (s16)x + 1 - (wide + 7) / 16;
+    }
+    left = left + (wide + 7) / 8 > ACROSS - 1 ? ACROSS - 1 - (wide + 7) / 8 : left;
+    left = left < 1 ? 1 : left;
+    top = y == 0xffff ? DOWN / 2 - talk.count : (s16)y;
+    top = top + talk.count * 2 > DOWN - 1 ? DOWN - 1 - talk.count * 2 : top;
+    top = top < 0 ? 0 : top;
+    talk.letters = 0;
+    for (n = 0; n < talk.count; n++) {
+        put(talk.line[n].say, talk.line[n].say + sizeof talk.line[n].say - 1, lines[n]);
+        talk.line[n].x = left;
+        talk.line[n].y = top + n * 2;
+        talk.line[n].letters = strlen(lines[n]);
+        talk.line[n].wide = grid ? grid_line(lines[n], talk.line[n].dots) : text_line(lines[n], talk.line[n].dots, ROOM);
+        talk.line[n].done = 0;
+        talk.letters += talk.line[n].letters;
+    }
+    talk.steps = talk.shown = 0;
+    talk.grid = grid;
+    talk.text = text;
+}
+
+/* draws a line's dots from `done` up to `to` */
+static void talk_line(s32 n, s32 to) {
+    u16 *map = (u16 *)TILE_MAP;
+    s32 column, row, i, from = talk.line[n].done / 8;
+    for (column = from; column * 8 < to && column < ACROSS; column++) {
+        u8 cell[32], full = 0;
+        s32 x = talk.line[n].x + column;
+        for (row = 0; row < 16; row++) {
+            for (i = 0; i < 8; i++) {
+                full |= talk.line[n].dots[row * ROOM + column * 8 + i];
+            }
+        }
+        if (column > from || talk.line[n].done % 8 == 0) {
+            talk.line[n].glyph[column] = g_glyph;
+            talk.line[n].tile[column] = g_glyph_tile;
+            if (full) {
+                g_glyph += 2;
+                g_glyph_tile += 2;
+            }
+        }
+        if (full) {
+            for (row = 0; row < 16; row++) {
+                for (i = 0; i < 2; i++) {
+                    u8 *d = talk.line[n].dots + row * ROOM + column * 8 + i * 4;
+                    s32 k = column * 8 + i * 4;
+                    cell[row * 2 + i] = (k < to ? d[0] << 6 : 0) | (k + 1 < to ? d[1] << 4 : 0) | (k + 2 < to ? d[2] << 2 : 0) | (k + 3 < to ? d[3] : 0);
+                }
+            }
+            glyphs_unpack(talk.line[n].glyph[column], (u16 *)cell, g_text_color, 2);
+            if (x >= 0 && x < 64) {
+                map[(talk.line[n].y << 6) + x] = talk.line[n].tile[column];
+                map[(talk.line[n].y + 1 << 6) + x] = talk.line[n].tile[column] + 1;
+            }
+        }
+    }
+    talk.line[n].done = to > talk.line[n].done ? to : talk.line[n].done;
+}
+
+static void language_text_write(s32 flags) {
+    s32 n, until, none;
+    if (!talk.text || g_text != talk.text || g_text_number != (s32)talk.text || flags & 0x40) {
+        n_text_write(flags);
+        return;
+    }
+    talk.steps++;
+    /* it takes as long as the Japanese one */
+    until = g_text_speed == 0 || talk.steps >= talk.japanese ? talk.letters : talk.letters * talk.steps / talk.japanese;
+    talk.shown = until > talk.shown ? until : talk.shown;
+    until = talk.shown;
+    for (n = 0; n < talk.count && until > 0; n++) {
+        if (until >= talk.line[n].letters) {
+            talk_line(n, talk.line[n].wide);
+        } else {
+            char part[200];
+            put(part, part + until, talk.line[n].say);
+            talk_line(n, talk.grid ? until * 8 : text_wide(part) - 1);
+        }
+        until -= talk.line[n].letters;
+    }
+    if (talk.shown >= talk.letters) {
+        g_text = end_of(talk.text, &none);
+        talk.text = 0;
+    }
+}
+
 const struct { const char *name; void *function; } port_instead[] = {
+    {"text_start", language_text_start}, {"text_write", language_text_write},
     {"text_draw", language_text_draw}, {"message_show", language_message_show}, {"item_name_draw", language_item_name_draw},
     {"text_show_line", language_text_show_line}, {"text_write_line", language_text_write_line}, {"name_screen", language_name_screen},
     {0, 0},
@@ -423,4 +608,18 @@ void test_items(void) {
         bag_add(&item);
         p += *p == ',';
     }
+}
+
+/* --say 2758,1a9: these texts one after the other, by their place in ETC/ALLMSG.MSB. For tests. */
+void test_say(void) {
+    static const char *p;
+    char *next;
+    if (!p) {
+        p = options.say;
+    }
+    if (g_text || g_text_wait || !*p) {
+        return;
+    }
+    language_text_start((u8 *)0x801b6800 + strtoul(p, &next, 16), 0xffff, 0x13, 2, 0, 1, 90);
+    p = *next == ',' ? next + 1 : next;
 }

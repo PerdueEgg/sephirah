@@ -15,6 +15,7 @@ typedef struct {
     int fullscreen, window, smooth;             /* window: how high, in dots */
     int volume, music, effects;                 /* 0 to 100 */
     int english, skip_films;
+    int dialogue, film_words;                   /* conversations: 0 = Japanese, 1 = the fans' translation, 2 = the remake's; films with the fans' subtitles */
     int keys[BUTTONS], pad[BUTTONS];            /* SDL's numbers; -1 = none */
     int dark_now;                               /* not chosen: the player is in darkness (for the Saturn's light) */
 } Settings;

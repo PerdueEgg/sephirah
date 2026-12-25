@@ -8,7 +8,7 @@
 #include "host.h"
 #include "settings.h"
 
-Settings settings = {.new_picture = 1, .window = 720, .samples = 4, .finer = 4, .view = 53, .reach = 1, .fog = 100, .bright = 100, .motion = 1, .depth = 1, .volume = 100, .music = 100, .effects = 100, .english = 1, .skip_films = 1};
+Settings settings = {.new_picture = 1, .window = 720, .samples = 4, .finer = 4, .view = 53, .reach = 1, .fog = 100, .bright = 100, .motion = 1, .depth = 1, .volume = 100, .music = 100, .effects = 100, .english = 1, .skip_films = 1, .dialogue = 1, .film_words = 1};
 const char *const button_names[BUTTONS] = {"Up", "Down", "Left", "Right", "Circle", "Cross", "Square", "Triangle", "L1", "R1", "L2", "R2", "Start", "Select"};
 const unsigned button_bits[BUTTONS] = {0x1000, 0x4000, 0x8000, 0x2000, 0x20, 0x40, 0x80, 0x10, 4, 8, 1, 2, 0x0800, 0x0100};
 
@@ -20,6 +20,7 @@ static const struct { const char *name; int *at, low, high; } numbers[] = {
     {"colors_apart", &settings.colors_apart, 0, 100}, {"television", &settings.television, 0, 2},
     {"volume", &settings.volume, 0, 100}, {"music", &settings.music, 0, 100}, {"effects", &settings.effects, 0, 100},
     {"english", &settings.english, 0, 1}, {"skip_films", &settings.skip_films, 0, 1},
+    {"dialogue", &settings.dialogue, 0, 2}, {"film_words", &settings.film_words, 0, 1},
 };
 
 void settings_default_controls(void) {

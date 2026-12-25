@@ -19,7 +19,7 @@ This is an early stage. The program starts, reads the disc, and runs the game's 
 | Memory card | works: `baroque.mcd` beside the program, in the form that emulators use too |
 | Town, tower, creatures, items | playable; every floor of the tower starts and runs, little of it is checked closely yet |
 | Music and sound effects | work |
-| English | menus, items, messages; the conversations are still in Japanese |
+| English | menus, items, messages; the conversations from a fan-translated disc or the PlayStation 2 remake's, if you have one of them (below) |
 | Settings menu (F1) | works |
 | New picture | works: high resolution, straight edges, smooth colors; the Saturn's light as an option. The PlayStation's own picture stays selectable |
 | Shape of the picture | 16:10 is the console's picture with nothing bent (a television pressed it into 4:3); 16:9, 21:9, 32:9 or any window show more of the world at the sides. Gauges stay in their corner, films and menus in the middle |
@@ -53,6 +53,15 @@ They are kept in `sephirah.ini` beside the program. **Start** (Enter) ends any f
 
 The translation of the menus, items and messages is this project's own, with the official English names of items and creatures. It is one text file,
 [port/text/english.txt](port/text/english.txt), which explains itself in its first lines. Put a changed copy of it beside `sephirah.exe` to try something out.
+
+**The conversations** are not part of this project. Sephirah reads them from a disc image of yours, and you can change between them at any time (F1, Game, Conversations):
+
+- *Fan translation*: the PlayStation disc with the English patch 1.0.2 applied to it. The translation is by [The Nerve Tower](https://nervetower.neocities.org/), whose site also has
+  notes on the game's story and words; the patch is by Plissken. The names of things follow it too, and the films get its subtitles.
+- *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about four of five of the lines; where the remake says something else, the fan translation fills the gap.
+
+You still need the unchanged Japanese disc for the game itself. Sephirah looks for the other two in its own folder, the folder above and the folders beside it, and beside the game's disc;
+if it does not find them, choose them in the same menu. Without either, the conversations stay in Japanese.
 
 ## More
 

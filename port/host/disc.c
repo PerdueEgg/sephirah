@@ -3,6 +3,7 @@
 #include <string.h>
 #include <ctype.h>
 #include "host.h"
+#include "../text/text.h"
 
 static FILE *disc;
 
@@ -110,7 +111,20 @@ void disc_read(unsigned sector, unsigned count, void *to) {
     }
 }
 
+static int in_film(unsigned sector) {
+    int i;
+    for (i = 0; i < file_count; i++) {
+        if (sector >= files[i].sector && sector < files[i].sector + (files[i].size + 2047) / 2048) {
+            return strstr(files[i].name, ".STR") != 0;
+        }
+    }
+    return 0;
+}
+
 void disc_read_raw(unsigned sector, unsigned char to[2336]) {
+    if (in_film(sector) && dialogue_film_sector(sector, to)) {
+        return;
+    }
     if (_fseeki64(disc, (long long)sector * 2352 + 16, SEEK_SET) || fread(to, 1, 2336, disc) != 2336) {
         memset(to, 0, 2336);
     }

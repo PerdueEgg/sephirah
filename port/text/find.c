@@ -48,6 +48,7 @@ static void read(void) {
             list = realloc(list, (room = room * 2 + 512) * sizeof *list);
         }
         list[count].number = strtoul(line, &end, 16);
+        list[count].from = 0;
         list[count].room = *end == '=' ? strtol(end + 1, &end, 10) : 0;
         if (*end == ' ') {
             list[count++].text = end + 1;
@@ -77,5 +78,5 @@ const Translation *text_find(const unsigned char *text) {
         n = (n ^ *text++) * 0x01000193;
     }
     want.number = n;
-    return bsearch(&want, list, count, sizeof *list, by_number);
+    return dialogue_find(n, bsearch(&want, list, count, sizeof *list, by_number));
 }
