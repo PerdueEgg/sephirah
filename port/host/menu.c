@@ -9,7 +9,7 @@
 /* Everything is laid out on 480 x 270 dots, and drawn as large as the window allows. */
 #define WIDE 480
 #define HIGH 270
-enum { SECTIONS = 6, CONTROLS = 5, ROWS = 20, LEFT = 118, TOP = 44, STEP = 17, FIT = 10 };
+enum { SECTIONS = 7, CONTROLS = 6, ROWS = 20, LEFT = 118, TOP = 44, STEP = 17, FIT = 10 };
 
 typedef struct {
     const char *name, *help;
@@ -17,10 +17,10 @@ typedef struct {
     int low, high, step;
     const char *const *names;
 } Row;
-enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC };
+enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS };
 
 static const char *const on_off[] = {"Off", "On"}, *const pictures[] = {"Sharp dots", "Smooth", "Soft-edged dots"}, *const depths[] = {"PlayStation", "Exact"}, *const televisions[] = {"Off", "Subtle", "Strong"}, *const looks[] = {"PlayStation's own", "New"}, *const lights[] = {"PlayStation", "Saturn"},
-    *const shapes[] = {"As the window", "16:10", "16:9", "21:9", "32:9", "4:3 TV"}, *const sizes[] = {"As the window", "1 x", "2 x", "3 x", "4 x", "5 x", "6 x", "7 x", "8 x", "9 x"}, *const languages[] = {"Japanese", "English"}, *const talks[] = {"Japanese", "Fan translation", "Official (remake)"}, *const films[] = {"Japanese", "English subtitles"};
+    *const shapes[] = {"As the window", "16:10", "16:9", "21:9", "32:9", "4:3 TV"}, *const sizes[] = {"As the window", "1 x", "2 x", "3 x", "4 x", "5 x", "6 x", "7 x", "8 x", "9 x"}, *const languages[] = {"Japanese", "English"}, *const ways[] = {"PlayStation", "Modern"}, *const rounds[] = {"Normal", "Inverted"}, *const talks[] = {"Japanese", "Fan translation", "Official (remake)"}, *const films[] = {"Japanese", "English subtitles"};
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 
 static const Row display[] = {
@@ -68,9 +68,18 @@ static const Row play[] = {
     {"Choose another disc", "Forgets the disc image. The program starts again and asks for one. What you have not saved is lost.", 0, OTHER_DISC},
     {"Quit the game", "Closes the program. What you have not saved is lost.", 0, QUIT},
 };
-static Row controls[BUTTONS + 1];
+static const Row handling[] = {
+    {"Controls", "Modern: mouse and keyboard, or two sticks: one walks, the other looks. PlayStation: as on the console, with the d-pad. Changing this resets the keys.", &settings.modern, OTHER_KEYS, 0, 1, 1, ways},
+    {"Look up and down", "With Modern and the new picture. Off: straight ahead only, and the sky of the PlayStation.", &settings.look, SWITCH, 0, 1, 1, on_off},
+    {"Mouse speed", "In percent. 0 leaves the mouse alone.", &settings.mouse_speed, PERCENT, 0, 300, 5},
+    {"Mouse up and down", "Inverted: the mouse pulled toward you looks up.", &settings.mouse_invert, SWITCH, 0, 1, 1, rounds},
+    {"Stick speed", "How fast the right stick looks around, in percent.", &settings.stick_speed, PERCENT, 20, 300, 5},
+    {"Stick up and down", "Inverted: the stick pulled toward you looks up.", &settings.stick_invert, SWITCH, 0, 1, 1, rounds},
+    {"Dead zone", "How far a stick moves before it counts, in percent. More, if you walk or turn without touching it.", &settings.dead_zone, PERCENT, 0, 60, 1},
+};
+static Row controls[ACTIONS + 1];
 static const struct { const char *name; const Row *rows; int count; } sections[SECTIONS] = {
-    {"Game", play, 8}, {"Display", display, 10}, {"View", view, 5}, {"Effects", effects, 7}, {"Sound", sound, 3}, {"Controls", controls, BUTTONS + 1},
+    {"Game", play, 8}, {"Display", display, 10}, {"View", view, 5}, {"Effects", effects, 7}, {"Sound", sound, 3}, {"Controls", handling, 7}, {"Keys", controls, ACTIONS + 1},
 };
 
 static int open, section, row, first, in_rows, waiting, sure, mouse_x, mouse_y;     /* waiting: for a key or button for this row; sure: asks once more */
@@ -82,9 +91,9 @@ int menu_open(void) { return open; }
 
 void menu_toggle(void) {
     int i;
-    for (i = 0; i <= BUTTONS; i++) {
-        Row r = {i < BUTTONS ? button_names[i] : "Back to the first ones", i < BUTTONS ? "Enter or a click, then press the new key, or the new button of the controller. "
-                 "Delete takes the key away." : "All keys and buttons as they were in the beginning.", 0, i < BUTTONS ? KEY : AGAIN_KEYS, i};
+    for (i = 0; i <= ACTIONS; i++) {
+        Row r = {i < ACTIONS ? action_names[i] : "Back to the first ones", i < ACTIONS ? "Enter or a click, then the new key, mouse button or button of the controller. Each keeps the last "
+                 "two. Delete takes them all away. Escape is always back or pause." : "All keys and buttons as they were in the beginning.", 0, i < ACTIONS ? KEY : AGAIN_KEYS, i};
         controls[i] = r;
     }
     open = !open;
@@ -99,8 +108,11 @@ static const Row *now(void) { return &sections[section].rows[row]; }
 
 static void change(const Row *r, int by, int round) {
     int i, n = sizeof windows / sizeof *windows;
-    if (r->kind == SWITCH) {
+    if (r->kind == SWITCH || r->kind == OTHER_KEYS) {
         *r->at = !*r->at;
+        if (r->kind == OTHER_KEYS) {
+            settings_default_controls();
+        }
     } else if (r->kind == PERCENT) {
         *r->at += by * r->step;
         *r->at = *r->at < r->low ? r->low : *r->at > r->high ? r->high : *r->at;
@@ -178,14 +190,27 @@ static void back(void) {
     }
 }
 
-static void bind(int *table, int value) {
-    int i;
-    for (i = 0; i < BUTTONS; i++) {             /* one key does one thing: the other one gets what this one had */
-        if (value >= 0 && table[i] == value) {
-            table[i] = table[now()->low];
+/* A new key goes in front, the one that was there behind it. One key does one thing. */
+static void bind(int first, int value) {
+    int i, *b = settings.binds[now()->low] + first;
+    if (value < 0) {
+        for (i = 0; i < SLOTS; i++) {
+            settings.binds[now()->low][i] = -1;
         }
+    } else if (b[0] != value) {
+        for (i = 0; i < ACTIONS; i++) {
+            int *o = settings.binds[i] + first;
+            if (o[1] == value) {
+                o[1] = -1;
+            }
+            if (o[0] == value) {
+                o[0] = o[1];
+                o[1] = -1;
+            }
+        }
+        b[1] = b[0];
+        b[0] = value;
     }
-    table[now()->low] = value;
     waiting = 0;
     held_before = ~0u;
 }
@@ -234,9 +259,9 @@ int menu_event(const SDL_Event *e) {
             if (k == SDL_SCANCODE_ESCAPE) {
                 waiting = 0;
             } else if (k == SDL_SCANCODE_DELETE) {
-                bind(settings.keys, -1);
+                bind(0, -1);
             } else if (!e->key.repeat && k != SDL_SCANCODE_F11) {
-                bind(settings.keys, k);
+                bind(0, k);
             }
             return 1;
         }
@@ -261,18 +286,20 @@ int menu_event(const SDL_Event *e) {
         return 1;
     }
     if (waiting && e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
-        bind(settings.pad, e->gbutton.button);
+        bind(2, e->gbutton.button);
         return 1;
     }
     if (waiting && e->type == SDL_EVENT_GAMEPAD_AXIS_MOTION && e->gaxis.value > 16000 && (e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || e->gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) {
-        bind(settings.pad, e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? TRIGGER_LEFT : TRIGGER_RIGHT);
+        bind(2, e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? TRIGGER_LEFT : TRIGGER_RIGHT);
         return 1;
     }
     if (scale > 0 && (e->type == SDL_EVENT_MOUSE_MOTION || e->type == SDL_EVENT_MOUSE_BUTTON_DOWN)) {
         mouse_x = (int)(((e->type == SDL_EVENT_MOUSE_MOTION ? e->motion.x : e->button.x) - off_x) / scale);
         mouse_y = (int)(((e->type == SDL_EVENT_MOUSE_MOTION ? e->motion.y : e->button.y) - off_y) / scale);
         if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN && waiting) {
-            waiting = 0;
+            if (e->button.button <= 5) {
+                bind(0, MOUSE_FIRST + e->button.button);
+            }
         } else {
             pointed(e->type == SDL_EVENT_MOUSE_BUTTON_DOWN);
         }
@@ -425,8 +452,8 @@ void menu_draw(SDL_Renderer *to) {
         text(to, 18, TOP + i * STEP, sections[i].name, i == section ? PALE : DIM);
     }
     if (section == CONTROLS) {
-        text(to, 230, 28, "Keyboard", DIM);
-        text(to, 345, 28, "Controller", DIM);
+        text(to, 215, 28, "Keys and mouse", DIM);
+        text(to, 356, 28, "Controller", DIM);
     }
     for (i = 0; i < FIT && first + i < sections[section].count; i++) {
         int y = TOP + i * STEP, is = in_rows && first + i == row;
@@ -436,7 +463,7 @@ void menu_draw(SDL_Renderer *to) {
             box(to, LEFT - 4, y, WIDE - LEFT - 8, STEP - 1, RUST);
         }
         text(to, LEFT + 2, y, r->name, color);
-        if (r->kind == SWITCH || r->kind == NAMED) {
+        if (r->kind == SWITCH || r->kind == NAMED || r->kind == OTHER_KEYS) {
             text(to, 330, y, r->names[*r->at], color);
         } else if (r->kind == CHOICE) {
             snprintf(say, sizeof say, "%d x %d", video_window_wide(), *r->at);
@@ -453,8 +480,12 @@ void menu_draw(SDL_Renderer *to) {
             if (is && waiting) {
                 text(to, 230, y, "Press a key or a button ...", LIT);
             } else {
-                text(to, 230, y, settings.keys[r->low] > 0 ? SDL_GetScancodeName(settings.keys[r->low]) : "-", color);
-                text(to, 345, y, settings_pad_name(settings.pad[r->low]), color);
+                static const int places[SLOTS] = {215, 285, 356, 420};
+                int k;
+                for (k = 0; k < SLOTS; k++) {
+                    const char *name = settings_bind_name(k, settings.binds[r->low][k], 0);
+                    text(to, places[k], y, k % 2 && !strcmp(name, "-") ? "" : name, color);
+                }
             }
         } else if (r->kind == ENGLISH_DISC) {
             text(to, 330, y, dialogue_have(r->low) ? "Found" : "Not there yet", dialogue_have(r->low) ? color : LIT);

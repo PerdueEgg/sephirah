@@ -3,11 +3,13 @@
  * pattern of dots, and corners are where they would be if the console did not round (exact.c). */
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_opengl.h>
+#include <math.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 #include "../gpu/gpu_internal.h"
 #include "../host/host.h"
+#include "../host/controls.h"
 #include "../host/settings.h"
 #include "between.h"
 #include "exact.h"
@@ -241,7 +243,7 @@ static void with(int unit, GLuint t) {
 /* A picture of the game is written down when it is drawn, so that it can be drawn again (between.c). */
 typedef struct { int kind, first, count, darkens, solid, area[4]; unsigned color; } Step;
 enum { DRAW, EFFECTS, FILL };
-typedef struct { Corner *corners; Step *steps; int count, room, step_count, step_room, half, there; Moment moment; GLuint memory; } Record;
+typedef struct { Corner *corners; Step *steps; int count, room, step_count, step_room, half, there; Moment moment; GLuint memory; int sky, figure; float figure_at; } Record;
 static Record records[2];
 static int record_now, paired;      /* records[record_now]: the last one, or the one that is being written */
 static double clock_now;                        /* in the console's pictures */
@@ -260,6 +262,7 @@ static Step *step(int kind) {
 }
 
 static void draw_waiting(void);
+static int signed11(int v);
 
 /* The effects, over what has been drawn of the world. */
 static void world_effects(void) {
@@ -431,6 +434,106 @@ static void draw_waiting(void) {
     }
 }
 
+/* ---- the town's sky ----
+ *
+ * The game has a band of clouds, 512 x 64 dots, that goes once around the player, and the tower as another flat picture that moves with the camera. With looking
+ * up both have to stand in the world. The band goes around five times: so its dots are as large as they were when one looks at it. Above it the same clouds go
+ * on overhead, as on a ceiling. The tower is far away in its own direction. */
+static unsigned char sky_dots[64][512][4], figure_dots[128][80][4];
+static GLuint sky_texture, figure_texture, sky_program, figure_program;
+
+static void tile_dots(const unsigned *quad, unsigned char *to, int step) {      /* 8 x 8 dots with 256 colors */
+    const unsigned char *b = (const unsigned char *)(quad + 1);
+    int u = b[8], v = b[9], table = quad[3] >> 16, page = quad[5] >> 16, x, y, k, raw = b[3] & 1;
+    for (y = 0; y < 8; y++) {
+        for (x = 0; x < 8; x++) {
+            int at = gpu_vram[((page >> 4 & 1) * 256 + (v + y & 255)) * 1024 + ((page & 15) * 64 + ((u + x & 255) >> 1) & 1023)] >> ((u + x) & 1) * 8 & 255;
+            unsigned c = gpu_vram[(table >> 6 & 511) * 1024 + ((table & 63) * 16 + at & 1023)];
+            unsigned char *d = to + y * step + x * 4;
+            for (k = 0; k < 3; k++) {
+                int light = (c >> k * 5 & 31) * 255 / 31 * (raw ? 128 : b[k]) / 128;
+                d[k] = light > 255 ? 255 : light;
+            }
+            d[3] = c ? 255 : 0;
+        }
+    }
+}
+
+static void sky_take(Record *r) {
+    const Sky *sky = render_sky_there();
+    int i;
+    r->sky = sky->there;
+    r->figure = sky->there && sky->figure;
+    r->figure_at = sky->figure_at;
+    if (!r->sky) {
+        return;
+    }
+    for (i = 0; i < 512; i++) {
+        const unsigned *quad = sky->tiles + i * 10;
+        int x = (signed11(quad[2] & 0xffff) + sky->scroll) & 511, y = i / 64 * 8, k;
+        unsigned char eight[8][8][4];
+        tile_dots(quad, eight[0][0], 32);
+        for (k = 0; k < 64; k++) {
+            memcpy(sky_dots[y + k / 8][x + k % 8 & 511], eight[k / 8][k % 8], 4);
+        }
+    }
+    for (i = 0; i < 160 && r->figure; i++) {
+        tile_dots(sky->figure + i * 10, figure_dots[i / 10 * 8][i % 10 * 8], sizeof figure_dots[0]);
+    }
+    gl_PixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    if (!sky_texture) {
+        sky_texture = texture(1);
+        gl_TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        figure_texture = texture(1);
+    }
+    gl_BindTexture(GL_TEXTURE_2D, sky_texture);
+    gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 512, 64, 0, GL_RGBA, GL_UNSIGNED_BYTE, sky_dots);
+    if (r->figure) {
+        gl_BindTexture(GL_TEXTURE_2D, figure_texture);
+        gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 80, 128, 0, GL_RGBA, GL_UNSIGNED_BYTE, figure_dots);
+    }
+}
+
+static void sky_draw(const Record *r, const Eye *eye) {
+    int smooth = settings.smooth_pictures ? GL_LINEAR : GL_NEAREST;
+    float d, back[9], a = r->figure_at / 57.29578f;
+    const float (*m)[3] = eye->m;
+    int i, k;
+    GLuint p;
+    d = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    if (!d) {
+        return;
+    }
+    for (i = 0; i < 3; i++) {                   /* from the camera to the world */
+        for (k = 0; k < 3; k++) {
+            int q = (k + 1) % 3, w = (k + 2) % 3, e = (i + 1) % 3, f = (i + 2) % 3;
+            back[i * 3 + k] = (m[q][e] * m[w][f] - m[q][f] * m[w][e]) / d;
+        }
+    }
+    one_way(scene_frame, scene_wide, 240 * scale);
+    for (i = 0; i < 1 + r->figure; i++) {
+        p = i ? figure_program : sky_program;
+        glUseProgram(p);
+        glUniform4f(glGetUniformLocation(p, "from"), 0, 0, 1, 1);
+        for (k = 0; k < 3; k++) {
+            static const char *const names[] = {"back0", "back1", "back2"};
+            glUniform4f(glGetUniformLocation(p, names[k]), back[k * 3], back[k * 3 + 1], back[k * 3 + 2], 0);
+        }
+        glUniform4f(glGetUniformLocation(p, "lens"), across * scale, scale, 192 , 120);
+        glUniform4f(glGetUniformLocation(p, "tower"), sinf(a), cosf(a), 0, 0);
+        gl_BindTexture(GL_TEXTURE_2D, i ? figure_texture : sky_texture);
+        gl_TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, i ? smooth : GL_LINEAR);
+        gl_TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, i ? smooth : GL_LINEAR);
+        if (i) {
+            gl_Enable(GL_BLEND);
+            glBlendEquation(GL_FUNC_ADD);
+            gl_BlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        }
+        gl_DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    }
+    gl_Disable(GL_BLEND);
+}
+
 static void records_forget(void) { records[0].there = records[1].there = 0; }
 
 static void record_begin(void) {
@@ -458,6 +561,7 @@ static void record_end(void) {
     gl_PixelStorei(GL_UNPACK_ALIGNMENT, 2);
     gl_TexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, 512, GL_RED_INTEGER, GL_UNSIGNED_SHORT, gpu_vram);
     moment_take(&r->moment, video_blanks() + 1);
+    sky_take(r);
     r->there = 1;
 }
 
@@ -531,7 +635,9 @@ static void draw_again(void) {
     Record *r = &records[record_now], *was = &records[!record_now];
     double long_one = r->moment.at - was->moment.at;
     float part = !settings.motion || !was->there || long_one <= 0 || long_one > 8 ? 1 : (float)((clock_now - r->moment.at) / long_one), sky[2], by = squeeze();
-    int i, ofs = r->half;
+    Lead lead = {0, 0, 0, walk_steepest()};
+    Eye seen = r->moment.eye;
+    int i, ofs = r->half, sky_drawn = !r->sky;
     part = part < 0 ? 0 : part > 1 ? 1 : part;
     if (room < r->count) {
         room = r->room;
@@ -541,13 +647,21 @@ static void draw_again(void) {
         way_room = r->moment.count + 1000;
         ways = SDL_realloc(ways, way_room * sizeof *ways);
     }
-    if (part < 1 && !paired) {
+    if (settings.motion && r->moment.eye.is) {
+        float turned, looked;
+        controls_mouse(&turned, &looked);
+        walk_mouse(&lead.turned, &lead.looked);
+        lead.turned += turned;
+        lead.looked += looked;
+        lead.is = lead.turned != r->moment.eye.turned || lead.looked != r->moment.eye.looked || part < 1;
+    }
+    if ((part < 1 || lead.is) && !paired) {
         moment_pair(&was->moment, &r->moment);
         paired = 1;
     }
     memcpy(moved, r->corners, r->count * sizeof *moved);
-    if (part < 1) {
-        moment_between(&was->moment, &r->moment, part, ways, sky);
+    if (part < 1 || lead.is) {
+        moment_between(&was->moment, &r->moment, part, &lead, ways, sky, &seen);
         for (i = 0; i < r->count; i++) {
             Corner *c = &moved[i];
             if (c->job >= SKY_FIGURE) {
@@ -571,6 +685,10 @@ static void draw_again(void) {
     }
     for (i = 0; i < r->step_count; i++) {
         const Step *s = &r->steps[i];
+        if (s->kind == DRAW && s->solid && !sky_drawn) {
+            sky_drawn = 1;
+            sky_draw(r, &seen);
+        }
         if (s->kind == DRAW && s->solid && settings.depth) {
             /* The world: all that is solid first, whatever the game's order, then what one can see through. */
             int k, end = i;
@@ -1054,6 +1172,8 @@ int render_start(SDL_Window *in) {
     corners_program = make_program(show_vertex, corners_fragment);
     world_program = make_program(show_vertex, world_fragment);
     home_program = make_program(show_vertex, home_fragment);
+    sky_program = make_program(show_vertex, sky_fragment);
+    figure_program = make_program(show_vertex, figure_fragment);
     television_program = make_program(show_vertex, television_fragment);
     if (!works) {
         return 0;

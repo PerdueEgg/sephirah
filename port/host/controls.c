@@ -1,0 +1,223 @@
+/* Keyboard, mouse and controller. The game knows the console's fourteen buttons and two sticks; what is new (walking in any direction, looking around) goes to
+ * port/sdk/walk.c directly. The speeds, the dead zone and the curve of the sticks are zeptar's (port/platform/sticks.c, MIT License). */
+#include <SDL3/SDL.h>
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+#include "controls.h"
+#include "controls_host.h"
+#include "host.h"
+#include "settings.h"
+
+static SDL_Window *window;
+static SDL_Gamepad *pad;
+static unsigned mouse_down, wheel[2], wheel_since[2];          /* a bit for each of the mouse's buttons; the wheel: up, down: how many notches wait */
+static float mouse_turn, mouse_look;                            /* degrees that the game does not know yet */
+static int captured, stage_there;
+static unsigned doing_at[3], yes_button = 0x20, back_button = 0x40, moves_at;
+static unsigned not_yet, was;                                   /* held when something else began: counts again once it has been let go */
+static unsigned escape_is, start_is;
+static int what_before;
+
+int controls_captured(void) { return captured; }
+
+/* ---- what the game is doing ---- */
+
+void controls_doing(int what, unsigned yes, unsigned back) {
+    doing_at[what] = video_blanks() + 1;
+    yes_button = yes;
+    back_button = back;
+    stage_there = 1;
+}
+
+void controls_left(void) {
+    stage_there = 0;
+    memset(doing_at, 0, sizeof doing_at);
+}
+
+static int lately(int what) { return doing_at[what] && video_blanks() + 1 - doing_at[what] < 8; }
+static int doing(void) { return lately(DOING_PLAY) ? DOING_PLAY : lately(DOING_MENU) ? DOING_MENU : DOING_OTHER; }
+
+/* ---- keys ---- */
+
+static float axis(SDL_GamepadAxis a) {
+    float v = pad ? SDL_GetGamepadAxis(pad, a) / 32767.0f : 0;
+    return v < -1 ? -1 : v;
+}
+
+static int down(int key) {
+    if (key >= MOUSE_FIRST) {
+        return mouse_down >> (key - MOUSE_FIRST) & 1;
+    }
+    if (key == SDL_SCANCODE_RETURN && (SDL_GetModState() & SDL_KMOD_ALT)) {
+        return 0;
+    }
+    return key > 0 && SDL_GetKeyboardState(0)[key];
+}
+
+static int pad_down(int button) {
+    return !pad || button < 0 ? 0 : button == TRIGGER_LEFT ? axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 0.25f : button == TRIGGER_RIGHT ? axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 0.25f
+           : SDL_GetGamepadButton(pad, button);
+}
+
+static int does(int action) {
+    const int *b = settings.binds[action];
+    return down(b[0]) || down(b[1]) || pad_down(b[2]) || pad_down(b[3]);
+}
+
+/* 0 in the dead zone, then 0 to 1 */
+static void stick(float *x, float *y, float curve) {
+    float dead = settings.dead_zone / 100.0f, length = sqrtf(*x * *x + *y * *y), by;
+    if (length <= dead) {
+        *x = *y = 0;
+        return;
+    }
+    by = (length - dead) / (1 - dead);
+    by = powf(by > 1 ? 1 : by, curve) / length;
+    *x *= by;
+    *y *= by;
+}
+
+unsigned controls_pad(int *plain, unsigned char sticks[4]) {
+    static const unsigned arrows[4] = {0x1000, 0x4000, 0x8000, 0x2000};
+    unsigned held = 0, now = video_blanks(), test = controls_test() & 0xffff;
+    int i, what = doing(), focus = SDL_GetKeyboardFocus() == window;
+    for (i = 0; i < BUTTONS; i++) {
+        held |= does(FIRST_BUTTON + i) ? button_bits[i] : 0;
+    }
+    *plain = !pad;
+    sticks[0] = sticks[1] = sticks[2] = sticks[3] = 0x80;
+    if (pad && !(settings.modern && what == DOING_PLAY)) {
+        static const SDL_GamepadAxis axes[4] = {SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY};
+        for (i = 0; i < 4; i++) {
+            sticks[i] = (unsigned char)((SDL_GetGamepadAxis(pad, axes[i]) + 32768) >> 8);
+        }
+    }
+    if (settings.modern && what != DOING_PLAY) {
+        for (i = 0; i < 4; i++) {               /* the keys to walk with choose in a menu */
+            held |= does(i) ? arrows[i] : 0;
+        }
+        for (i = 0; i < 2; i++) {               /* a notch of the wheel: held for three pictures, then let go for three */
+            if (wheel[i] && now - wheel_since[i] >= 6) {
+                wheel[i]--;
+                wheel_since[i] = now;
+            }
+            held |= now - wheel_since[i] < 3 ? arrows[i] : 0;
+        }
+    }
+    if (focus && SDL_GetKeyboardState(0)[SDL_SCANCODE_ESCAPE]) {        /* always: back, or the game's pause. What it is when it is pressed, it stays. */
+        escape_is = escape_is ? escape_is : what == DOING_MENU ? back_button : stage_there ? 0x800 : 0x840;
+        held |= escape_is;
+    } else {
+        escape_is = 0;
+    }
+    if (settings.modern && held & 0x800 && !(escape_is & 0x800)) {      /* Enter chooses in the bag, where Start would stop the game */
+        start_is = start_is ? start_is : what == DOING_MENU ? yes_button : 0x800;
+        held = (held & ~0x800) | start_is;
+    } else {
+        start_is = 0;
+    }
+    if (what != what_before) {
+        if (what != DOING_PLAY) {
+            not_yet |= was | (held & 0xf000);
+        }
+        what_before = what;
+    }
+    was = held;
+    not_yet &= held;
+    held &= ~not_yet;
+    return ~(held | test) & 0xffff;
+}
+
+void controls_let_go(void) { not_yet = 0xffff; }
+
+/* ---- walking and looking ---- */
+
+void controls_moves(Moves *m) {
+    unsigned now = video_blanks(), test = controls_test();
+    float time = (now - moves_at) / 59.826f, x = axis(SDL_GAMEPAD_AXIS_LEFTX), y = axis(SDL_GAMEPAD_AXIS_LEFTY), fast = 200 * settings.stick_speed / 100.0f;
+    time = time > 0.1f ? 0.05f : time;
+    moves_at = now;
+    memset(m, 0, sizeof *m);
+    stick(&x, &y, 1);
+    m->ahead = does(MOVE_AHEAD) - does(MOVE_BACK) - y + !!(test & 0x20000) - !!(test & 0x40000);
+    m->side = does(MOVE_RIGHT) - does(MOVE_LEFT) + x + !!(test & 0x100000) - !!(test & 0x80000);
+    m->ahead = m->ahead < -1 ? -1 : m->ahead > 1 ? 1 : m->ahead;
+    m->side = m->side < -1 ? -1 : m->side > 1 ? 1 : m->side;
+    x = axis(SDL_GAMEPAD_AXIS_RIGHTX);
+    y = axis(SDL_GAMEPAD_AXIS_RIGHTY);
+    stick(&x, &y, 1.6f);
+    m->turn = x * fast * time;
+    m->look = (settings.stick_invert ? y : -y) * fast * 0.6f * time + (does(LOOK_UP) - does(LOOK_DOWN) + !!(test & 0x200000) - !!(test & 0x400000)) * 90 * time;
+    m->level = does(LOOK_LEVEL);
+    m->mouse_turn = mouse_turn;
+    m->mouse_look = mouse_look;
+    mouse_turn = mouse_look = 0;
+}
+
+void controls_mouse(float *turn, float *look) {
+    int is = doing() == DOING_PLAY;
+    *turn = is ? mouse_turn : 0;
+    *look = is ? mouse_look : 0;
+}
+
+/* ---- the mouse ---- */
+
+void controls_event(const SDL_Event *e) {
+    if (e->type == SDL_EVENT_MOUSE_MOTION && captured && settings.modern) {
+        float by = 0.15f * settings.mouse_speed / 100;
+        if (doing() == DOING_PLAY) {
+            mouse_turn += e->motion.xrel * by;
+            mouse_look += (settings.mouse_invert ? e->motion.yrel : -e->motion.yrel) * by;
+        }
+    } else if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN && settings.modern && e->button.button < 32) {
+        mouse_down |= 1u << e->button.button;
+    } else if (e->type == SDL_EVENT_MOUSE_BUTTON_UP && e->button.button < 32) {
+        mouse_down &= ~(1u << e->button.button);
+    } else if (e->type == SDL_EVENT_MOUSE_WHEEL && doing() != DOING_PLAY) {
+        int i = e->wheel.y < 0, n = abs((int)e->wheel.y);
+        wheel[i] = wheel[i] + n > 5 ? 5 : wheel[i] + n;
+    } else if (e->type == SDL_EVENT_WINDOW_FOCUS_LOST) {
+        mouse_down = wheel[0] = wheel[1] = 0;
+    } else if (e->type == SDL_EVENT_GAMEPAD_ADDED && !pad) {
+        pad = SDL_OpenGamepad(e->gdevice.which);
+    } else if (e->type == SDL_EVENT_GAMEPAD_REMOVED && pad && e->gdevice.which == SDL_GetGamepadID(pad)) {
+        SDL_CloseGamepad(pad);
+        pad = 0;
+    }
+}
+
+/* Every picture: is the mouse the game's? While the player walks or looks into the bag; not in the pause, in the settings, or in another window. */
+void controls_tick(SDL_Window *in, int menu) {
+    static float x_was, y_was;
+    static unsigned moved_at;
+    static int hidden;
+    float x, y;
+    int want, hide;
+    window = in;
+    if (options.keys && !menu) {                /* tests: a mouse that moves evenly */
+        mouse_turn += controls_test() & 0x800000 ? 1.5f : 0;
+        mouse_look += controls_test() & 0x1000000 ? 1 : 0;
+    }
+    want = settings.modern && settings.mouse_speed && !menu && stage_there && (doing() != DOING_OTHER || (captured && video_blanks() + 1 - doing_at[DOING_PLAY] < 40))
+           && (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) && !options.keys;
+    if (want != captured) {
+        captured = want;
+        SDL_SetWindowRelativeMouseMode(window, want);
+        mouse_turn = mouse_look = 0;
+        moved_at = video_blanks();
+    }
+    SDL_GetMouseState(&x, &y);
+    if (x != x_was || y != y_was || menu) {
+        moved_at = video_blanks();
+        x_was = x;
+        y_was = y;
+    }
+    hide = !menu && video_blanks() - moved_at > 90;
+    if (hide != hidden) {
+        hidden = hide;
+        (hide ? SDL_HideCursor : SDL_ShowCursor)();
+    }
+}
+
+SDL_Gamepad *controls_gamepad(void) { return pad; }

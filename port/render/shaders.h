@@ -100,6 +100,30 @@ static const char *const show_fragment = "#version 330 core\n"
 "uniform sampler2D picture; in vec2 t; out vec4 o;\n"
 "void main() { o = texture(picture, t); }\n";
 
+/* The town's sky (render.c, sky_draw). A dot's direction in the world: its place on the screen, taken back through the camera. lens: dots of the picture for one
+ * of the console's, across and down; the middle of the screen. */
+#define DIRECTION "uniform sampler2D picture; uniform vec4 back0, back1, back2, lens, tower; out vec4 o;\n" \
+"vec3 way() { vec3 e = vec3((gl_FragCoord.xy / lens.xy - lens.zw) / 384.0, 1.0); return vec3(dot(back0.xyz, e), dot(back1.xyz, e), dot(back2.xyz, e)); }\n"
+static const char *const sky_fragment = "#version 330 core\n" DIRECTION
+"void main() {\n"
+"    vec3 d = normalize(way()); float flat_ = max(length(d.xz), 0.0001), row = 120.0 + d.y / flat_ * 384.0, up = -d.y;\n"
+"    float round_ = atan(d.x, d.z) * 512.0 * 5.0 / 6.2831853;\n"
+"    vec3 band = row > 63.5 ? vec3(0.0) : textureLod(picture, vec2((round_ + 192.0) / 512.0, (abs(row) + 0.5) / 64.0), 0.0).rgb;\n"
+"    if (up > 0.25) {\n"                      /* overhead: the same clouds on a ceiling, broader than they are, so that they do not look like rays where they lead away */
+"        vec2 q = d.xz / up; q += 0.12 * sin(q.yx * 2.1 + vec2(0.7, 2.0)); float v = abs(fract(q.y * 0.21 + 0.13) * 2.0 - 1.0) * 46.0 + 1.0;\n"
+"        vec3 over = textureLod(picture, vec2(q.x * 0.3 + 0.2, v / 64.0), 0.0).rgb;\n"
+"        band = mix(band, over, smoothstep(0.28, 0.42, up));\n"
+"    }\n"
+"    o = vec4(band, 1.0);\n"
+"}\n";
+static const char *const figure_fragment = "#version 330 core\n" DIRECTION
+"void main() {\n"
+"    vec3 d = way(); float ahead = dot(d.xz, tower.xy); if (ahead <= 0.0) discard;\n"
+"    vec2 at = vec2(dot(d.xz, vec2(tower.y, -tower.x)) * 384.0 / ahead + 192.0 - 136.0, d.y * 384.0 / ahead + 120.0 - 10.0);\n"
+"    if (at.x < 0.0 || at.y < 0.0 || at.x >= 80.0 || at.y >= 128.0) discard;\n"
+"    o = textureLod(picture, at / vec2(80.0, 128.0), 0.0);\n"
+"}\n";
+
 /* What is done to the world when it is drawn, before the gauges and texts come over it. The light in corners, the edges' darkness, the grain, the deeper shadows
  * and the television are written after zeptar's port/render/vk/shaders (ao_main.glsl, ao_apply.frag, look.frag, crt.glsl), used under the MIT License. */
 

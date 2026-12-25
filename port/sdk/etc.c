@@ -1,6 +1,7 @@
 #include "types.h"
 #include "sdk/psx.h"
 #include "../host/host.h"
+#include "../host/controls.h"
 /* Time, interrupts, the controller, and the few functions of the C library that the game calls through Sony's. */
 
 static void (*g_every_blank)(void);
@@ -23,7 +24,7 @@ void blank(void) {
     audio_blank();
     if (g_pad_data) {                           /* the pad as the console hears it: 0 = it is there, its kind, the buttons (a bit is 0 when held), the sticks */
         static u32 start_until;
-        u32 held = video_pad(&g_pad_plain, g_pad_data + 4);
+        u32 held = controls_pad(&g_pad_plain, g_pad_data + 4);
         if (film_runs()) {                      /* a film looks at the pad only 15 times a second or less: a short press of Start must not be lost */
             if (!(held & 0x0800)) {
                 start_until = video_blanks() + 8;

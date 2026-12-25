@@ -21,8 +21,13 @@ typedef struct {
     const void *model;
     int kind;                                   /* below */
 } Way;
-enum { WAY_STILL, WAY_THING, WAY_FACING };      /* part of the floor; moves on its own; always faces the camera */
-typedef struct { float m[3][3], t[3]; int is; } Eye;           /* from the world to the camera */
+enum { WAY_STILL, WAY_THING, WAY_FACING, WAY_HAND };    /* part of the floor; moves on its own; always faces the camera; stays before it */
+typedef struct {
+    float m[3][3], t[3];                        /* from the world to the camera */
+    int is;
+    float up, turned, looked;                   /* how far it looks up; all that the mouse has turned it so far. In degrees. */
+    float behind;                               /* how far it stands behind what it goes around */
+} Eye;
 void exact_scene(const Eye *eye);               /* a new picture of the world */
 void exact_job(const void *model, int kind);
 const Way *exact_ways(int *count, Eye *eye);    /* of the last one */

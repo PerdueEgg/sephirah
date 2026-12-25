@@ -5,6 +5,7 @@
 #include "host.h"
 #include "gpu.h"
 #include "settings.h"
+#include "controls_host.h"
 #include "../render/render.h"
 
 #define BLANKS 59.826                           /* a second, on the console without interlace */
@@ -12,7 +13,6 @@
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *picture;
-static SDL_Gamepad *pad;
 static unsigned blanks;
 static Uint64 next;
 static unsigned char pixels[1024 * 512 * 4];
@@ -105,40 +105,7 @@ static unsigned keys_from_file(void) {
     return r;
 }
 
-static int pad_holds(int button) {
-    return button == TRIGGER_LEFT ? SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 8000 : button == TRIGGER_RIGHT ? SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 8000 :
-           button >= 0 && SDL_GetGamepadButton(pad, button);
-}
-
-static unsigned not_yet = 0;                    /* held when the menu was closed: counts again once it has been let go */
-
-unsigned video_pad(int *plain, unsigned char sticks[4]) {
-    unsigned held = 0, i;
-    const bool *down = SDL_GetKeyboardState(0);
-    for (i = 0; i < BUTTONS; i++) {
-        if (settings.keys[i] > 0 && down[settings.keys[i]] && !(settings.keys[i] == SDL_SCANCODE_RETURN && (SDL_GetModState() & SDL_KMOD_ALT))) {
-            held |= button_bits[i];
-        }
-    }
-    *plain = 1;
-    sticks[0] = sticks[1] = sticks[2] = sticks[3] = 0x80;
-    if (pad) {
-        static const SDL_GamepadAxis axes[4] = {SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY};
-        for (i = 0; i < BUTTONS; i++) {
-            held |= pad_holds(settings.pad[i]) ? button_bits[i] : 0;
-        }
-        for (i = 0; i < 4; i++) {
-            sticks[i] = (unsigned char)((SDL_GetGamepadAxis(pad, axes[i]) + 32768) >> 8);
-        }
-        *plain = 0;
-    }
-    not_yet &= held;
-    held &= ~not_yet;
-    if (options.keys) {
-        held |= keys_from_file() & 0xffff;
-    }
-    return ~held & 0xffff;
-}
+unsigned controls_test(void) { return options.keys ? keys_from_file() : 0; }
 
 static void events(void) {
     SDL_Event e;
@@ -153,11 +120,11 @@ static void events(void) {
         } else if (e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && modern) {
             render_settings();
         } else if (menu_event(&e)) {
-        } else if (e.type == SDL_EVENT_GAMEPAD_ADDED && !pad) {
-            pad = SDL_OpenGamepad(e.gdevice.which);
-        } else if (e.type == SDL_EVENT_GAMEPAD_REMOVED && pad && e.gdevice.which == SDL_GetGamepadID(pad)) {
-            SDL_CloseGamepad(pad);
-            pad = 0;
+            if (e.type == SDL_EVENT_MOUSE_BUTTON_UP) {
+                controls_event(&e);
+            }
+        } else {
+            controls_event(&e);
         }
     }
 }
@@ -274,8 +241,10 @@ static void show(void) {
 /* F1 or both sticks: the settings, and the game waits here until they are closed. */
 static void menu(void) {
     static unsigned was;
-    unsigned held = 0, test = options.keys ? keys_from_file() : 0;
+    unsigned held = 0, test = controls_test();
+    SDL_Gamepad *pad = controls_gamepad();
     int i;
+    controls_tick(window, menu_open());
     if ((test & 0x10000 & ~was) || (pad && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK) && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_STICK))) {
         menu_toggle();
     }
@@ -284,12 +253,13 @@ static void menu(void) {
         return;
     }
     audio_pause(1);
-    SDL_ShowCursor();
     while (menu_open()) {
         static const int own[6][2] = {{0x1000, SDL_GAMEPAD_BUTTON_DPAD_UP}, {0x4000, SDL_GAMEPAD_BUTTON_DPAD_DOWN}, {0x8000, SDL_GAMEPAD_BUTTON_DPAD_LEFT},
             {0x2000, SDL_GAMEPAD_BUTTON_DPAD_RIGHT}, {0x20, SDL_GAMEPAD_BUTTON_SOUTH}, {0x40, SDL_GAMEPAD_BUTTON_EAST}};
         ticks++;
         events();
+        controls_tick(window, menu_open());
+        pad = controls_gamepad();
         held = 0;
         for (i = 0; pad && i < 21; i++) {
             held |= SDL_GetGamepadButton(pad, i) ? 1u << i : 0;
@@ -309,7 +279,7 @@ static void menu(void) {
         show();
         SDL_Delay(options.fast ? 0 : 15);
     }
-    not_yet = 0xffff;
+    controls_let_go();
     audio_pause(0);
     next = SDL_GetTicksNS();
 }
@@ -337,6 +307,9 @@ static void show_often(Uint64 start, Uint64 end) {
         }
         last = now;
         clock_is = blanks + (now > start ? (double)(now - start) / (end - start) : 0);
+        if (controls_captured()) {              /* the picture turns with the mouse at once */
+            events();
+        }
         show();
         now = SDL_GetTicksNS();
     } while (now + each / 2 < end);

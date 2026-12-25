@@ -1,7 +1,11 @@
 #ifndef SETTINGS_H
 #define SETTINGS_H
 /* What the player can choose (the F1 menu, port/host/menu.c); kept in sephirah.ini beside the program. Only plain C types: the game's side reads it too. */
-#define BUTTONS 14
+#define BUTTONS 14                              /* of the console */
+/* What can be bound: first what is new, then the console's buttons. Four slots each: two for keys and the mouse's buttons, two for the controller's. */
+enum { MOVE_AHEAD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, LOOK_UP, LOOK_DOWN, LOOK_LEVEL, FIRST_BUTTON, ACTIONS = FIRST_BUTTON + BUTTONS };
+#define SLOTS 4
+#define MOUSE_FIRST 1000                        /* SDL's numbers for keys are smaller; 1001 = the left button, 1002 = the wheel, 1003 = the right one */
 #define TRIGGER_LEFT 100                        /* behind SDL's own numbers for a controller's buttons */
 #define TRIGGER_RIGHT 101
 typedef struct {
@@ -16,14 +20,16 @@ typedef struct {
     int volume, music, effects;                 /* 0 to 100 */
     int english, skip_films;
     int dialogue, film_words;                   /* conversations: 0 = Japanese, 1 = the fans' translation, 2 = the remake's; films with the fans' subtitles */
-    int keys[BUTTONS], pad[BUTTONS];            /* SDL's numbers; -1 = none */
+    int modern, look;                           /* 1 = mouse, two sticks, walking in any direction; 1 = one can look up and down */
+    int mouse_speed, mouse_invert, stick_speed, stick_invert, dead_zone;        /* percent */
+    int binds[ACTIONS][SLOTS];                  /* SDL's numbers; -1 = none */
     int dark_now;                               /* not chosen: the player is in darkness (for the Saturn's light) */
 } Settings;
 extern Settings settings;
-extern const char *const button_names[BUTTONS];
+extern const char *const action_names[ACTIONS], *const action_marks[ACTIONS];   /* for the player; for the file */
 extern const unsigned button_bits[BUTTONS];     /* as the console has them */
 void settings_load(void);
 void settings_save(void);
 void settings_default_controls(void);
-const char *settings_pad_name(int button);
+const char *settings_bind_name(int slot, int value, int file);   /* file: as it is written in sephirah.ini */
 #endif

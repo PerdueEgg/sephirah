@@ -32,6 +32,8 @@ When the game calls one, the program writes its name to `sephirah.log`, returns 
 | `--frames N` | ends after so many pictures |
 | `--shots 60,120` | saves these pictures as `shot_00060.bmp`, … |
 | `--keys FILE` | presses buttons: lines of "picture, buttons in hexadecimal, for how many pictures" |
+| | more than the console's 16 buttons: 10000 F1, 20000 / 40000 ahead and back, 80000 / 100000 left and right, 200000 / 400000 look up and down, 800000 / 1000000 the mouse to the right and up |
+| `--tour N` | with `--region`: goes from square to square of a floor, looks around, up and down there, N pictures each |
 | `--watch ADDRESS` | writes to the log who changes the four bytes there |
 | `--items 101,712` | these things are in the bag at the beginning (the numbers in the decompilation's `src/game/data_items.c`), for use with `--region` |
 | `--region 104` | a new game begins on this floor (0 = town, 1nn = tower, 2nn = below, hexadecimal), without the films |

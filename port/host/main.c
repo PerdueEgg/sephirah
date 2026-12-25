@@ -393,6 +393,8 @@ int main(int argc, char **argv) {
             options.items_from = 750;
         } else if (!strcmp(argv[i], "--say") && i + 1 < (unsigned)argc) {
             options.say = argv[++i];
+        } else if (!strcmp(argv[i], "--tour") && i + 1 < (unsigned)argc) {
+            options.tour = atoi(argv[++i]);
         } else if (!strcmp(argv[i], "--fan") && i + 1 < (unsigned)argc) {
             options.other[0] = argv[++i];
         } else if (!strcmp(argv[i], "--remake") && i + 1 < (unsigned)argc) {

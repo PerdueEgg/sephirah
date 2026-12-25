@@ -24,6 +24,8 @@ This is an early stage. The program starts, reads the disc, and runs the game's 
 | New picture | works: high resolution, straight edges, smooth colors; the Saturn's light as an option. The PlayStation's own picture stays selectable |
 | Shape of the picture | 16:10 is the console's picture with nothing bent (a television pressed it into 4:3); 16:9, 21:9, 32:9 or any window show more of the world at the sides. Gauges stay in their corner, films and menus in the middle |
 | View | field of view; the world drawn as far as anything can be seen, so nothing pops up; how far the dark is |
+| Controls | mouse and keyboard, or two sticks, with looking up and down; or the PlayStation's own |
+| Sky of the town | stands around the world, with the tower in its place in it, so that one can look up at them |
 | Effects | anti-aliasing, anisotropic filtering, ambient occlusion, vignette, film grain, chromatic aberration, deeper shadows, brightness, television |
 | Smooth motion | as many pictures a second as the screen shows; the game itself keeps its speed |
 | Depth | dot by dot, so nothing far shows in front of something near; the console's order of drawing stays selectable |
@@ -32,19 +34,28 @@ This is an early stage. The program starts, reads the disc, and runs the game's 
 
 Start `sephirah.exe` and choose the disc's `.cue` file; it is remembered after that.
 
-| Button | Keyboard | |
+| | Mouse and keyboard | Controller |
 |---|---|---|
-| Directions | Arrow keys | |
-| ○ | X | OK |
-| × | Z | cancel |
-| □ / △ | A / S | |
-| L1 / R1 | Q / W | |
-| L2 / R2 | 1 / 2 | |
-| Start / Select | Enter / Backspace | |
+| Walk | W A S D | left stick |
+| Look around, up and down | mouse (or arrow keys, R / V) | right stick |
+| Look straight ahead again | middle button, Home | right stick pressed in |
+| Strike, talk, OK | left button, Space | RT, A |
+| Map, cancel | right button, M | B |
+| Items (△) | Tab, E | Y |
+| □ | F, X | X |
+| L1 / R1 | Q | LB / RB |
+| L2 / R2 | 1 / 2 | LT |
+| Pause | Escape, Enter | Start |
+| Select | Backspace | Back |
+
+In the game's menus W A S D, the arrow keys and the mouse wheel choose, the left button is OK, and the right button or Escape goes back.
+Every key and button can be changed (F1, Keys). F1, Controls has the speeds, and brings back the PlayStation's controls if you prefer them; walking and the picture are then as they were on the console.
+
+Walking has the game's own speeds. A strike goes straight ahead, as always, wherever you look.
 
 The new picture needs a graphics card with OpenGL 3.3 (any of the last fifteen years); without one there is the PlayStation's own picture.
 
-Game controllers work too. F11 or Alt+Enter changes between window and full screen.
+F11 or Alt+Enter changes between window and full screen.
 
 **F1** (or both sticks pressed in) opens the settings, and the game waits meanwhile: language, films, picture, light, window, sound, keys and buttons.
 They are kept in `sephirah.ini` beside the program. **Start** (Enter) ends any film; that can be turned off.

@@ -116,7 +116,7 @@ extern void CompMatrixLV(Matrix *a, Matrix *b, Matrix *out);
 extern void job_run(DrawJob *job, Matrix *m);
 extern u16 g_job_count;
 extern DrawJob *g_next_job;
-extern s32 g_fog_far, g_cut_once, g_cut_twice, g_size_scale, g_screen_z, g_scene_floor;
+extern s32 g_fog_far, g_cut_once, g_cut_twice, g_size_scale, g_screen_z, g_scene_floor, g_eye_back;
 extern __declspec(data) DrawJob g_view;
 extern __declspec(data) Matrix g_model_turn;
 extern __declspec(data) s32 g_game_flags;
@@ -169,6 +169,7 @@ static void reach_find(void) {
 
 /* In town one Archangel stands far out in the desert, and another one comes to the player at the very beginning. The console drew only 36 units far, so nobody
  * saw both at once. Now the far one stays away until the near one has left, and comes a moment later, as the near one does (archangel_5_appear). */
+extern s32 fixed_atan(s32 x, s32 z);
 extern void sound_play(s32 id, s32 a1, s32 a2);
 #define ARCHANGEL 52
 static void archangel_waits(void) {
@@ -224,6 +225,29 @@ static void archangel_waits(void) {
     }
 }
 
+extern float walk_look(void);
+extern void walk_mouse(float *turned, float *looked);
+extern s32 walk_in_hand;
+extern float upright(float up);
+
+/* The town's sky as something that stands around the world, and the tower in it (port/render/render.c draws them): only with looking up and down. */
+static Sky g_sky;
+const Sky *render_sky_there(void) { return &g_sky; }
+static void sky_find(void) {
+    const Layer *sky = &g_layers[2], *far = &g_layers[3];
+    s32 behind = g_player.x > (s32)0xff880000 && g_player.x < (s32)0xff980000 && g_player.z < 0x200000 && g_player.turn.y > 0x600 && g_player.turn.y < 0xa00;
+    g_sky.there = 0;
+    if (!settings.modern || !settings.look || g_region & 0xff00 || !sky->quads || sky->columns != 64) {
+        return;
+    }
+    /* the game took the sky away behind one wall, through which one would have seen it where it is not (ground_sun_visible) */
+    g_sky.there = sky->shown || behind;
+    g_sky.tiles = (const unsigned *)sky->quads;
+    g_sky.scroll = sky->x;
+    g_sky.figure = far->shown && far->quads && far->columns == 10 ? (const unsigned *)far->quads : 0;
+    g_sky.figure_at = fixed_atan(-0x700000 - g_player.x, 0x04000000 - g_player.z) * 360 / 4096.0f;
+}
+
 void render_scene_begin(void) {
     static DrawJob jobs[MORE_JOBS];
     s32 n, by = render_squeeze();
@@ -261,6 +285,10 @@ void render_scene_begin(void) {
                 eye.t[n] = g_view.m.t[n] / 64.0f;
             }
             eye.is = 1;
+            eye.up = walk_look();
+            eye.behind = -(g_eye_back + g_screen_z) / 64.0f;
+            walk_mouse(&eye.turned, &eye.looked);
+            sky_find();
             exact_scene(&eye);
         }
     }
@@ -272,7 +300,7 @@ static s32 in_picture(float x, float y, float z, float size) {
     x = fabsf(x) / by;
     y = fabsf(y) / g_view_by;
     if (settings.motion && z > 0) {             /* the camera may turn to it before the next picture */
-        size += z * 0.2f;
+        size += z * (settings.modern && settings.mouse_speed ? 0.35f : 0.2f);
     }
     return z > -size && x - z * wide < size * sqrtf(1 + wide * wide) && y - z * high < size * sqrtf(1 + high * high);
 }
@@ -296,7 +324,7 @@ void render_floor_draw(Vec3 *pos, SVec3 *angle) {
                 continue;
             }
             point_transform((VECTOR *)&at, &g_view.m, &is);
-            if (is.vz > g_reach + 0x80000 || !in_picture(is.vx, 0, is.vz, 9 * 65536.0f)) {        /* 5.7 to its corner; things stand out of it */
+            if (is.vz > g_reach + 0x80000 || !in_picture(is.vx, walk_look() ? is.vy : 0, is.vz, (walk_look() ? 14 : 9) * 65536.0f)) {        /* 5.7 to its corner; things stand out of it */
                 continue;
             }
             if (model < 0xec) {
@@ -317,7 +345,7 @@ static s32 may_be_seen(s32 x, s32 z) {
     Vec3 at = {x, 0, z};
     VECTOR is;
     point_transform((VECTOR *)&at, &g_view.m, &is);
-    return is.vz < g_reach + 0x40000 && in_picture(is.vx, 0, is.vz, 5 * 65536.0f);
+    return is.vz < g_reach + 0x40000 && in_picture(is.vx, walk_look() ? is.vy : 0, is.vz, (walk_look() ? 9 : 5) * 65536.0f);
 }
 
 s32 render_actor_near(Actor *actor) { return render_on() && exact_open ? may_be_seen(actor->x, actor->z) : n_actor_is_near_camera(actor); }
@@ -387,7 +415,24 @@ DrawJob *render_part_draw(DrawJob *view, TexturedModel *model, Matrix *m, Vec3 *
 static s32 g_faces_camera;
 s32 render_model_draw(DrawJob *view, TexturedModel *model, SVec3 *turn, Vec3 *pos, Vec3 *scale, s16 picture, s32 page, s32 colors, u16 mode) {
     s32 result;
-    g_faces_camera = 1;
+    static DrawJob level;
+    if (exact_open && walk_in_hand && !view && walk_look()) {      /* as if one looked straight ahead */
+        float up = walk_look() / 57.29578f, c = cosf(up), s = sinf(up), high = g_view_by;
+        s32 n;
+        level = g_view;
+        for (n = 0; n < 4; n++) {
+            float down = (n < 3 ? g_view.m.m[1][n] : g_view.m.t[1]) / high, ahead = n < 3 ? g_view.m.m[2][n] : g_view.m.t[2], a = (down * c - ahead * s) * high, b = ahead * c + down * s;
+            if (n < 3) {
+                level.m.m[1][n] = a;
+                level.m.m[2][n] = b;
+            } else {
+                level.m.t[1] = a;
+                level.m.t[2] = b;
+            }
+        }
+        view = &level;
+    }
+    g_faces_camera = walk_in_hand ? 2 : 1;
     result = n_game_model_draw(view, model, turn, pos, scale, picture, page, colors, mode);
     g_faces_camera = 0;
     return result;
@@ -401,7 +446,12 @@ void render_job_run(DrawJob *job, Matrix *m) {
     }
     if (g_faces_camera && job->model) {
         s32 n;
-        float by = render_squeeze() / 4096.0f * g_view_by;
+        float by = render_squeeze() / 4096.0f * g_view_by, up = upright(walk_look()) / 57.29578f, c = cosf(up), s = sinf(up);
+        for (n = 0; n < 3 && up && g_faces_camera == 1; n++) {      /* it stands upright, wherever one looks */
+            float down = job->m.m[1][n], ahead = job->m.m[2][n];
+            job->m.m[1][n] = (s32)floorf(down * c + ahead * s + 0.5f);
+            job->m.m[2][n] = (s32)floorf(ahead * c - down * s + 0.5f);
+        }
         for (n = 0; n < 3; n++) {
             job->m.m[0][n] = (s32)floorf(job->m.m[0][n] * by + 0.5f);
             job->m.m[1][n] = (s32)floorf(job->m.m[1][n] * g_view_by + 0.5f);
@@ -421,7 +471,7 @@ void render_job_run(DrawJob *job, Matrix *m) {
         more++;
         more->used = 0;
     }
-    exact_job(job->model, g_faces_camera ? WAY_FACING : g_floor_now ? WAY_STILL : WAY_THING);
+    exact_job(job->model, g_faces_camera == 2 ? WAY_HAND : g_faces_camera ? WAY_FACING : g_floor_now ? WAY_STILL : WAY_THING);
     g_frame = more;
     n_game_job_run(job, m);
     g_frame = frame;
@@ -488,6 +538,9 @@ s32 render_group(const void *words, s32 *x) {
         if (l->quads) {
             u32 place = at - (const u8 *)l->quads;
             if (place < l->columns * l->rows * sizeof(POLY_FT4)) {
+                if (g_sky.there && (n == 2 && l->columns == 64 || n == 3 && l->columns == 10)) {
+                    return GROUP_NOT;           /* they stand in the world */
+                }
                 if (n == 2 && l->columns == 64) {
                     return GROUP_SKY;
                 }

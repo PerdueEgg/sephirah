@@ -132,3 +132,18 @@ game does not notice. `port/host/settings.c` keeps them in `sephirah.ini`.
 
 Running the code tests something that comparing bytes cannot: whether a function of Sony's has the right name. Three did not,
 and showed themselves here at once (a corridor without depth, for one). They were corrected in the decompilation.
+
+## Looking and walking
+
+The game knows four directions, two buttons to step aside, and no looking up. `port/sdk/walk.c` stands in for its `player_walk`: a step in any direction, put
+together from the game's speeds, and then the game's own `player_step` with its walls, holes and creatures. `port/host/controls.c` collects what the mouse, the
+keys and the sticks want. The game's side tells it whether one walks or is in a menu, because the same key means different things there.
+
+- **Up and down** goes into the angle of the camera, which the game always leaves at 0. Its eye stands 1.2 units behind the player's place and would swing around
+  that; it is moved so that it only turns. Whatever else moves the player (a scene, the lift, death) brings the eyes back to straight ahead.
+- **The mouse at once.** The game takes 20 to 30 pictures a second. What the mouse has moved since the last of them is added to the camera of each picture shown
+  (`Lead` in `port/render/between.c`), so turning is as quick as the screen.
+- **Creatures** are flat pictures that face the camera. They stay upright when one looks up or down, up to 35 degrees.
+- **The sky** of the town is a flat picture behind everything, moved sideways as one turns, and the tower is another. The renderer takes both from the video memory
+  as the game has them and draws the sky as a band around the world, with clouds overhead made from the same picture, and the tower as a figure far away in it.
+- With the PlayStation's controls, or looking up and down turned off, the game's own walking and its flat sky are used.

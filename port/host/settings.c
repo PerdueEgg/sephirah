@@ -8,8 +8,12 @@
 #include "host.h"
 #include "settings.h"
 
-Settings settings = {.new_picture = 1, .window = 720, .samples = 4, .finer = 4, .view = 53, .reach = 1, .fog = 100, .bright = 100, .motion = 1, .depth = 1, .volume = 100, .music = 100, .effects = 100, .english = 1, .skip_films = 1, .dialogue = 1, .film_words = 1};
-const char *const button_names[BUTTONS] = {"Up", "Down", "Left", "Right", "Circle", "Cross", "Square", "Triangle", "L1", "R1", "L2", "R2", "Start", "Select"};
+Settings settings = {.new_picture = 1, .window = 720, .samples = 4, .finer = 4, .view = 53, .reach = 1, .fog = 100, .bright = 100, .motion = 1, .depth = 1, .volume = 100, .music = 100, .effects = 100, .english = 1, .skip_films = 1, .dialogue = 1, .film_words = 1,
+    .modern = 1, .look = 1, .mouse_speed = 100, .stick_speed = 100, .dead_zone = 15};
+const char *const action_marks[ACTIONS] = {"ahead", "back", "step_left", "step_right", "look_up", "look_down", "look_level",
+    "up", "down", "left", "right", "circle", "cross", "square", "triangle", "L1", "R1", "L2", "R2", "start", "select"};
+const char *const action_names[ACTIONS] = {"Walk ahead", "Walk back", "Step left", "Step right", "Look up", "Look down", "Look straight",
+    "Up", "Down", "Turn left", "Turn right", "Strike, yes", "Map, back", "Sort items", "Items", "L1 (step left)", "R1 (step right)", "L2", "R2", "Start, pause", "Select"};
 const unsigned button_bits[BUTTONS] = {0x1000, 0x4000, 0x8000, 0x2000, 0x20, 0x40, 0x80, 0x10, 4, 8, 1, 2, 0x0800, 0x0100};
 
 static const struct { const char *name; int *at, low, high; } numbers[] = {
@@ -21,23 +25,74 @@ static const struct { const char *name; int *at, low, high; } numbers[] = {
     {"volume", &settings.volume, 0, 100}, {"music", &settings.music, 0, 100}, {"effects", &settings.effects, 0, 100},
     {"english", &settings.english, 0, 1}, {"skip_films", &settings.skip_films, 0, 1},
     {"dialogue", &settings.dialogue, 0, 2}, {"film_words", &settings.film_words, 0, 1},
+    {"modern", &settings.modern, 0, 1}, {"look", &settings.look, 0, 1}, {"mouse_speed", &settings.mouse_speed, 0, 500}, {"mouse_invert", &settings.mouse_invert, 0, 1},
+    {"stick_speed", &settings.stick_speed, 20, 300}, {"stick_invert", &settings.stick_invert, 0, 1}, {"dead_zone", &settings.dead_zone, 0, 60},
 };
 
 void settings_default_controls(void) {
-    static const int keys[BUTTONS] = {SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_X, SDL_SCANCODE_Z, SDL_SCANCODE_A,
-        SDL_SCANCODE_S, SDL_SCANCODE_Q, SDL_SCANCODE_W, SDL_SCANCODE_1, SDL_SCANCODE_2, SDL_SCANCODE_RETURN, SDL_SCANCODE_BACKSPACE};
-    static const int pad[BUTTONS] = {SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT,
-        SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,
-        SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, TRIGGER_LEFT, TRIGGER_RIGHT, SDL_GAMEPAD_BUTTON_START, SDL_GAMEPAD_BUTTON_BACK};
-    memcpy(settings.keys, keys, sizeof keys);
-    memcpy(settings.pad, pad, sizeof pad);
+    enum { L = MOUSE_FIRST + 1, R = MOUSE_FIRST + 3, N = -1 };
+    static const int binds[2][ACTIONS][SLOTS] = {{
+        {N, N, N, N}, {N, N, N, N}, {N, N, N, N}, {N, N, N, N}, {N, N, N, N}, {N, N, N, N}, {N, N, N, N},
+        {SDL_SCANCODE_UP, N, SDL_GAMEPAD_BUTTON_DPAD_UP, N}, {SDL_SCANCODE_DOWN, N, SDL_GAMEPAD_BUTTON_DPAD_DOWN, N},
+        {SDL_SCANCODE_LEFT, N, SDL_GAMEPAD_BUTTON_DPAD_LEFT, N}, {SDL_SCANCODE_RIGHT, N, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, N},
+        {SDL_SCANCODE_X, N, SDL_GAMEPAD_BUTTON_EAST, N}, {SDL_SCANCODE_Z, N, SDL_GAMEPAD_BUTTON_SOUTH, N}, {SDL_SCANCODE_A, N, SDL_GAMEPAD_BUTTON_WEST, N},
+        {SDL_SCANCODE_S, N, SDL_GAMEPAD_BUTTON_NORTH, N}, {SDL_SCANCODE_Q, N, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, N}, {SDL_SCANCODE_W, N, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, N},
+        {SDL_SCANCODE_1, N, TRIGGER_LEFT, N}, {SDL_SCANCODE_2, N, TRIGGER_RIGHT, N}, {SDL_SCANCODE_RETURN, N, SDL_GAMEPAD_BUTTON_START, N},
+        {SDL_SCANCODE_BACKSPACE, N, SDL_GAMEPAD_BUTTON_BACK, N},
+    }, {
+        {SDL_SCANCODE_W, N, N, N}, {SDL_SCANCODE_S, N, N, N}, {SDL_SCANCODE_A, N, N, N}, {SDL_SCANCODE_D, N, N, N},
+        {SDL_SCANCODE_PAGEUP, SDL_SCANCODE_R, N, N}, {SDL_SCANCODE_PAGEDOWN, SDL_SCANCODE_V, N, N}, {SDL_SCANCODE_HOME, MOUSE_FIRST + 2, SDL_GAMEPAD_BUTTON_RIGHT_STICK, N},
+        {SDL_SCANCODE_UP, N, SDL_GAMEPAD_BUTTON_DPAD_UP, N}, {SDL_SCANCODE_DOWN, N, SDL_GAMEPAD_BUTTON_DPAD_DOWN, N},
+        {SDL_SCANCODE_LEFT, N, SDL_GAMEPAD_BUTTON_DPAD_LEFT, N}, {SDL_SCANCODE_RIGHT, N, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, N},
+        {L, SDL_SCANCODE_SPACE, TRIGGER_RIGHT, SDL_GAMEPAD_BUTTON_SOUTH}, {R, SDL_SCANCODE_M, SDL_GAMEPAD_BUTTON_EAST, N}, {SDL_SCANCODE_F, N, SDL_GAMEPAD_BUTTON_WEST, N},
+        {SDL_SCANCODE_TAB, SDL_SCANCODE_E, SDL_GAMEPAD_BUTTON_NORTH, N}, {SDL_SCANCODE_Q, N, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, N}, {N, N, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, N},
+        {SDL_SCANCODE_1, N, TRIGGER_LEFT, N}, {SDL_SCANCODE_2, N, N, N}, {SDL_SCANCODE_RETURN, N, SDL_GAMEPAD_BUTTON_START, N}, {SDL_SCANCODE_BACKSPACE, N, SDL_GAMEPAD_BUTTON_BACK, N},
+    }};
+    memcpy(settings.binds, binds[settings.modern != 0], sizeof settings.binds);
 }
 
-static const char *const pad_names[] = {"A / bottom", "B / right side", "X / left side", "Y / top", "back", "guide", "start", "left stick", "right stick", "left shoulder", "right shoulder",
-    "up", "down", "left", "right", "misc 1", "right paddle 1", "left paddle 1", "right paddle 2", "left paddle 2", "touchpad"};
+static const char *const pad_names[] = {"A", "B", "X", "Y", "Back", "Guide", "Start", "L stick", "R stick", "LB", "RB", "D-pad up", "D-pad down", "D-pad left", "D-pad right",
+    "Misc", "Paddle 1", "Paddle 2", "Paddle 3", "Paddle 4", "Touchpad"};
+static const char *const mouse_names[] = {"", "Mouse left", "Mouse mid", "Mouse right", "Mouse 4", "Mouse 5"};
+#define COUNT(a) (int)(sizeof (a) / sizeof *(a))
 
-const char *settings_pad_name(int button) {
-    return button == TRIGGER_LEFT ? "left trigger" : button == TRIGGER_RIGHT ? "right trigger" : button >= 0 && button < (int)(sizeof pad_names / sizeof *pad_names) ? pad_names[button] : "-";
+const char *settings_bind_name(int slot, int value, int file) {
+    const char *name;
+    if (slot >= 2) {
+        return value == TRIGGER_LEFT ? "LT" : value == TRIGGER_RIGHT ? "RT" : value >= 0 && value < COUNT(pad_names) ? pad_names[value] : "-";
+    }
+    if (value >= MOUSE_FIRST) {
+        return value < MOUSE_FIRST + COUNT(mouse_names) ? mouse_names[value - MOUSE_FIRST] : "-";
+    }
+    name = value > 0 ? SDL_GetScancodeName(value) : "-";
+    if (!file && value > 0) {                   /* shorter ones for the menu */
+        static const char *const shorter[][2] = {{"PageUp", "Page up"}, {"PageDown", "Page down"}, {"Return", "Enter"}, {"Backspace", "Backsp."}, {"Left Shift", "L Shift"}, {"Right Shift", "R Shift"},
+            {"Left Ctrl", "L Ctrl"}, {"Right Ctrl", "R Ctrl"}};
+        int i;
+        for (i = 0; i < COUNT(shorter); i++) {
+            name = strcmp(name, shorter[i][0]) ? name : shorter[i][1];
+        }
+    }
+    return *name ? name : "-";
+}
+
+static int bind_read(int slot, const char *text) {
+    int i;
+    if (slot >= 2) {
+        for (i = 0; i <= TRIGGER_RIGHT; i++) {
+            if (strcmp(text, "-") && !strcmp(settings_bind_name(slot, i, 1), text)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+    for (i = 1; i < COUNT(mouse_names); i++) {
+        if (!strcmp(text, mouse_names[i])) {
+            return MOUSE_FIRST + i;
+        }
+    }
+    i = SDL_GetScancodeFromName(text);
+    return i ? i : -1;
 }
 
 static const char *file(void) {
@@ -46,35 +101,32 @@ static const char *file(void) {
     return name;
 }
 
+/* A line for each action: "circle=Mouse left | Space | RT | A" */
 void settings_load(void) {
-    char text[64];
+    char text[200];
     unsigned i;
     int k;
-    settings_default_controls();
     for (i = 0; i < sizeof numbers / sizeof *numbers; i++) {
         int v = GetPrivateProfileIntA("settings", numbers[i].name, *numbers[i].at, file());
         *numbers[i].at = v < numbers[i].low ? numbers[i].low : v > numbers[i].high ? numbers[i].high : v;
     }
-    for (i = 0; i < BUTTONS; i++) {
-        GetPrivateProfileStringA("keyboard", button_names[i], "", text, sizeof text, file());
-        if (text[0]) {
-            k = SDL_GetScancodeFromName(text);
-            settings.keys[i] = k ? k : -1;
-        }
-        GetPrivateProfileStringA("controller", button_names[i], "", text, sizeof text, file());
-        for (k = 0; text[0] && k <= TRIGGER_RIGHT; k++) {
-            if (!strcmp(settings_pad_name(k), text)) {
-                settings.pad[i] = k;
+    settings_default_controls();
+    for (i = 0; i < ACTIONS; i++) {
+        char *p = text;
+        GetPrivateProfileStringA("controls", action_marks[i], "", text, sizeof text, file());
+        for (k = 0; *text && k < SLOTS; k++) {
+            char *end = strstr(p, " | ");
+            if (end) {
+                *end = 0;
             }
-        }
-        if (!strcmp(text, "-")) {
-            settings.pad[i] = -1;
+            settings.binds[i][k] = bind_read(k, p);
+            p = end ? end + 3 : p + strlen(p);
         }
     }
 }
 
 void settings_save(void) {
-    char text[64];
+    char text[200];
     unsigned i;
     if (options.frames) {                       /* a test changes nothing */
         return;
@@ -83,8 +135,9 @@ void settings_save(void) {
         snprintf(text, sizeof text, "%d", *numbers[i].at);
         WritePrivateProfileStringA("settings", numbers[i].name, text, file());
     }
-    for (i = 0; i < BUTTONS; i++) {
-        WritePrivateProfileStringA("keyboard", button_names[i], settings.keys[i] > 0 ? SDL_GetScancodeName(settings.keys[i]) : "-", file());
-        WritePrivateProfileStringA("controller", button_names[i], settings_pad_name(settings.pad[i]), file());
+    for (i = 0; i < ACTIONS; i++) {
+        const int *b = settings.binds[i];
+        snprintf(text, sizeof text, "%s | %s | %s | %s", settings_bind_name(0, b[0], 1), settings_bind_name(1, b[1], 1), settings_bind_name(2, b[2], 1), settings_bind_name(3, b[3], 1));
+        WritePrivateProfileStringA("controls", action_marks[i], text, file());
     }
 }

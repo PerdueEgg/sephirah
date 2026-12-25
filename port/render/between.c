@@ -134,37 +134,87 @@ void moment_pair(const Moment *was, const Moment *now) {
 
 static int around(int d) { return (d & 511) > 255 ? (d & 511) - 512 : d & 511; }
 
-void moment_between(const Moment *was, const Moment *now, float part, Way *out, float sky[2]) {
-    float eye[3][3], at[3];
-    int i, k, n;
+/* The eye turned by the mouse since the game knew of it: around the world's upright, then up or down. `to` = the eye's own three directions, each as long as it is. */
+static void turn_eye(float m[3][3], float by, float up) {
+    float c = cosf(by / 57.29578f), s = sinf(by / 57.29578f), long_[3];
+    int i, k;
+    for (i = 0; i < 3; i++) {
+        float x = m[i][0] * c + m[i][2] * s, z = m[i][2] * c - m[i][0] * s;
+        m[i][0] = x;
+        m[i][2] = z;
+        long_[i] = sqrtf(m[i][0] * m[i][0] + m[i][1] * m[i][1] + m[i][2] * m[i][2]);
+    }
+    c = cosf(up / 57.29578f);
+    s = sinf(up / 57.29578f);
+    for (k = 0; k < 3 && long_[1] > 0 && long_[2] > 0; k++) {
+        float down = m[1][k] / long_[1], ahead = m[2][k] / long_[2];
+        m[1][k] = (down * c + ahead * s) * long_[1];
+        m[2][k] = (ahead * c - down * s) * long_[2];
+    }
+}
+
+/* How far a creature's picture leans back when one looks up or down: it stands upright, but not when one looks at it from high above. */
+float upright(float up) { return up > 35 ? 35 : up < -35 ? -35 : up; }
+
+void moment_between(const Moment *was, const Moment *now, float part, const Lead *lead, Way *out, float sky[2], Eye *seen) {
+    float eye[3][3], at[3], up, lean, c, s, squeeze;
+    int i, k, n, still = part >= 1 || camera_jumps;
     memcpy(out, now->ways, now->count * sizeof *out);
+    *seen = now->eye;
     sky[0] = sky[1] = 0;
-    if (part >= 1 || camera_jumps) {
+    if (still && !lead->is) {
         return;
     }
-    for (n = 0; n < 2; n++) {
+    part = still ? 1 : part;
+    for (n = 0; n < 2 && !still; n++) {
         if (was->sky[n] && now->sky[n]) {
             sky[n] = -around(was->sky[n] - now->sky[n]) * (1 - part);
         }
     }
     for (i = 0; i < 3; i++) {                   /* the camera: its place, and where it looks, each row as long as it should be */
-        float a = 0, b = 0, c = 0;
-        at[i] = eye_was[i] + (eye_now[i] - eye_was[i]) * part;
+        float a = 0, b = 0, d = 0;
+        at[i] = still ? eye_now[i] : eye_was[i] + (eye_now[i] - eye_was[i]) * part;
         for (k = 0; k < 3; k++) {
-            float x = was->eye.m[i][k], y = now->eye.m[i][k];
+            float x = still ? now->eye.m[i][k] : was->eye.m[i][k], y = now->eye.m[i][k];
             eye[i][k] = x + (y - x) * part;
             a += x * x;
             b += y * y;
-            c += eye[i][k] * eye[i][k];
+            d += eye[i][k] * eye[i][k];
         }
-        c = c > 0 ? (sqrtf(a) + (sqrtf(b) - sqrtf(a)) * part) / sqrtf(c) : 1;
+        d = d > 0 ? (sqrtf(a) + (sqrtf(b) - sqrtf(a)) * part) / sqrtf(d) : 1;
         for (k = 0; k < 3; k++) {
-            eye[i][k] *= c;
+            eye[i][k] *= d;
         }
     }
+    up = still ? now->eye.up : was->eye.up + (now->eye.up - was->eye.up) * part;
+    if (lead->is) {
+        const Eye *old = still ? &now->eye : &was->eye;
+        float more = lead->looked - (old->looked + (now->eye.looked - old->looked) * part);
+        more = up + more > lead->most ? lead->most - up : up + more < -lead->most ? -lead->most - up : more;
+        float x = eye[2][0], z = eye[2][2], long_ = sqrtf(x * x + z * z);
+        turn_eye(eye, lead->turned - (old->turned + (now->eye.turned - old->turned) * part), 0);
+        if (long_ > 0) {                        /* the eye goes around the player's place, a little before it */
+            at[0] += (x - eye[2][0]) / long_ * now->eye.behind;
+            at[2] += (z - eye[2][2]) / long_ * now->eye.behind;
+        }
+        turn_eye(eye, 0, more);
+        up += more;
+    }
+    memcpy(seen->m, eye, sizeof eye);
+    seen->up = up;
+    lean = (upright(up) - upright(now->eye.up)) / 57.29578f;
+    c = cosf(lean);
+    s = sinf(lean);
+    for (i = 0, squeeze = 0; i < 3; i++) {
+        squeeze += eye[1][i] * eye[1][i];
+    }
+    squeeze = sqrtf(squeeze);
     for (i = 1; i < now->count; i++) {
         Place p = place_now[i];
-        if (pair[i]) {
+        if (out[i].kind == WAY_HAND) {
+            continue;
+        }
+        if (pair[i] && !still) {
             const Place *o = &place_was[pair[i]];
             int turns = out[i].kind == WAY_THING && alike(o->m, p.m) > 0.7f;
             for (n = 0; n < 3; n++) {
@@ -180,6 +230,12 @@ void moment_between(const Moment *was, const Moment *now, float part, Way *out, 
         turn(eye, p.t, out[i].t);
         if (out[i].kind != WAY_FACING) {
             multiply(eye, p.m, out[i].m);
+        } else if (lean) {
+            for (k = 0; k < 3 && squeeze > 0; k++) {
+                float down = out[i].m[1][k] / squeeze, ahead = out[i].m[2][k];
+                out[i].m[1][k] = (down * c + ahead * s) * squeeze;
+                out[i].m[2][k] = ahead * c - down * s;
+            }
         }
     }
 }

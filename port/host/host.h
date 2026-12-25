@@ -30,7 +30,6 @@ int video_window_wide(void);                    /* how wide the window is to be,
 void video_apply(void);                         /* the settings have changed */
 void video_blank(void);                         /* one more picture of the console's TV: 59.83 a second */
 unsigned video_blanks(void);
-unsigned video_pad(int *plain, unsigned char sticks[4]);        /* the pad's buttons, a bit is 0 when held */
 
 /* audio.c */
 void audio_cd(const short *sound, int count, int rate, int channels);        /* sound that has come from the disc */
@@ -57,6 +56,7 @@ int card_store(void);
 
 typedef struct {
     const char *disc, *shots, *keys, *sound, *items, *say, *other[2];
+    int tour;
     unsigned items_from;
     int frames, fast;                  /* fast: do not wait */
     unsigned watch;

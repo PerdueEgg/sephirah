@@ -3,6 +3,7 @@
 #include <string.h>
 #include <ctype.h>
 #include "host.h"
+#include "controls.h"
 #include "../text/text.h"
 
 static FILE *disc;
@@ -138,6 +139,7 @@ void disc_loaded(unsigned sector, void *to) {
             for (k = 0; port_programs[k].file; k++) {
                 if (!strcmp(last, port_programs[k].file)) {
                     host_log("%s at %p", files[i].name, to);
+                    controls_left();
                     patch_program(port_programs[k].functions);
                     if (to != (void *)0x800cc200) {
                         options.region = -1;    /* a floor */
