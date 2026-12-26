@@ -443,8 +443,8 @@ static void draw_waiting(void) {
 /* ---- the town's sky ----
  *
  * The game has a band of clouds, 512 x 64 dots, that goes once around the player, and the tower as another flat picture that moves with the camera. With looking
- * up both have to stand in the world. The band goes around five times: so its dots are as large as they were when one looks at it. Above it the same clouds go
- * on overhead, as on a ceiling. The tower is far away in its own direction. */
+ * up both have to stand in the world. The band goes around five times: so its dots are as large as they were when one looks at it. Above it the sky fades to
+ * black. The tower is far away in its own direction. */
 static unsigned char sky_dots[64][512][4], figure_dots[128][80][4];
 static GLuint sky_texture, figure_texture, sky_program, figure_program;
 

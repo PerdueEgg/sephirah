@@ -38,7 +38,7 @@ extern void room_mark_seen(void);
 extern s32 rsin(s32 a), rcos(s32 a);
 
 #define DEGREE (4096 / 360.0f)
-#define STEEPEST 35.0f                          /* degrees */
+#define STEEPEST 30.0f                          /* degrees */
 static float g_look;                            /* up, in degrees */
 static float g_turn_left_over;
 static float g_mouse_turned, g_mouse_looked;    /* all that the mouse has turned so far */

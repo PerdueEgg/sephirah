@@ -123,14 +123,10 @@ static const char *const show_fragment = "#version 330 core\n"
 "vec3 way() { vec3 e = vec3((gl_FragCoord.xy / lens.xy - lens.zw) / 384.0, 1.0); return vec3(dot(back0.xyz, e), dot(back1.xyz, e), dot(back2.xyz, e)); }\n"
 static const char *const sky_fragment = "#version 330 core\n" DIRECTION
 "void main() {\n"
-"    vec3 d = normalize(way()); float flat_ = max(length(d.xz), 0.0001), row = 120.0 + d.y / flat_ * 384.0, up = -d.y;\n"
+"    vec3 d = way(); float row = 120.0 + d.y / max(length(d.xz), 0.0001) * 384.0;\n"
 "    float round_ = atan(d.x, d.z) * 512.0 * 5.0 / 6.2831853;\n"
-"    vec3 band = row > 63.5 ? vec3(0.0) : textureLod(picture, vec2((round_ + 192.0) / 512.0, (abs(row) + 0.5) / 64.0), 0.0).rgb;\n"
-"    if (up > 0.25) {\n"                      /* overhead: the same clouds on a ceiling, broader than they are, so that they do not look like rays where they lead away */
-"        vec2 q = d.xz / up; q += 0.12 * sin(q.yx * 2.1 + vec2(0.7, 2.0)); float v = abs(fract(q.y * 0.21 + 0.13) * 2.0 - 1.0) * 46.0 + 1.0;\n"
-"        vec3 over = textureLod(picture, vec2(q.x * 0.3 + 0.2, v / 64.0), 0.0).rgb;\n"
-"        band = mix(band, over, smoothstep(0.28, 0.42, up));\n"
-"    }\n"
+"    vec3 band = row > 63.5 ? vec3(0.0) : textureLod(picture, vec2((round_ + 192.0) / 512.0, (min(abs(row), 63.0) + 0.5) / 64.0), 0.0).rgb;\n"
+"    band *= smoothstep(-44.0, 4.0, row);\n"     /* above it is nothing: its upper edge, turned over, goes on for a little and fades away */
 "    o = vec4(band, 1.0);\n"
 "}\n";
 static const char *const figure_fragment = "#version 330 core\n" DIRECTION

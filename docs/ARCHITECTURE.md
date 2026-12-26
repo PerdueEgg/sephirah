@@ -206,7 +206,7 @@ keys and the sticks want. The game's side tells it whether one walks or is in a 
   without that (`Eye.fine`), and what is where it was in the picture before, as nearly as the rounding, stays exactly there (`hold_still`).
 - **Creatures** are flat pictures that face the camera. They stay upright when one looks up or down, however far one may look.
 - **The sky** of the town is a flat picture behind everything, moved sideways as one turns, and the tower is another. The renderer takes both from the video memory
-  as the game has them and draws the sky as a band around the world, with clouds overhead made from the same picture, and the tower as a figure far away in it.
+  as the game has them and draws the sky as a band around the world, which fades to black above, and the tower as a figure far away in it.
 - With the PlayStation's controls, or looking up and down turned off, the game's own walking and its flat sky are used.
 
 ## Restored from the Saturn, and warps

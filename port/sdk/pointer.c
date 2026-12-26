@@ -7,7 +7,7 @@
 #include "../host/controls.h"
 /* The mouse in the game's own menus. Each function here stands before one of the game's (port/host/patch.c), looks what lies under the pointer, and puts the choice there: directly where
  * the game keeps it as a number that it draws anew in every picture, else by pressing a direction for it. A click is the button for "yes" (port/host/controls.c), and only counts over
- * something that can be chosen. Turning the wheel is up and down (in the lists of items and scenes it moves the list), the right button goes back.
+ * something that can be chosen. Turning the wheel is up and down (in the lists of items and scenes it moves the list, in the bag it turns the pages), the right button goes back.
  *
  * Places are in dots of the menus: what the game says in its texts, moved by 8 to the right, and on a floor by 8 down. */
 
@@ -38,7 +38,17 @@ static void press(u16 button) {
 
 /* The list of things, ten to a page. Its arrows and those of what is on a thing (L1, R1) can be clicked. */
 static void list_point(u16 *place, s32 how, s32 chest) {
-    s32 is = controls_pointer(&x, &y, g_state.buttons[0]), line, page = *place >> 8;
+    static s32 turned;
+    s32 is = controls_pointer(&x, &y, g_state.buttons[0]), line, page = *place >> 8, by = controls_wheel();
+    if (by && !g_pad.pressed) {                 /* the wheel turns the pages; what lies under the pointer then is chosen, as if it had been moved there */
+        press(by < 0 ? LEFT : RIGHT);
+        turned = page + 1;
+        return;
+    }
+    if (turned && is) {
+        is |= turned != page + 1 ? MOVED : 0;
+    }
+    turned = 0;
     if (!is) {
         return;
     }
