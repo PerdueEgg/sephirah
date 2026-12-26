@@ -33,7 +33,23 @@ This is an early stage. The program starts, reads the disc, and runs the game's 
 
 ## Playing
 
-Start `sephirah.exe` and choose the disc's `.cue` file; it is remembered after that.
+Start `sephirah.exe`. The first start opens a setup:
+
+1. *Discs*: the PS1 disc image (required) and the optional ones. Disc images near the program are found automatically.
+
+   | Disc | Adds |
+   |---|---|
+   | Saturn version (Japan, T-33901G) | Saturn ruleset, dialogue, movies and movie audio |
+   | PS2 version (USA) | official English dialogue and voice acting |
+   | PS1 with the English patch 1.0.2 | fan-translated dialogue, if the game disc is the Japanese one |
+   | Japanese PS1 | movies without built-in text, if the game disc is the patched one |
+
+2. *Graphics*: Classic (240p, 4:3, 20 to 30 FPS) or Modern (high resolution, widescreen, high FPS)
+3. *Controls*: Classic (PS1 buttons) or Modern (mouse or two sticks)
+4. *Presets*: PS1, Saturn or PS2, see [Presets](#presets)
+5. *Finish*
+
+Every option can be changed on its own there, and later with F1. *Setup Guide* (F1, System) opens the setup again.
 
 | On a floor | Mouse and keyboard | Controller |
 |---|---|---|
@@ -125,7 +141,24 @@ it finds it in the folders around it, or you can set it under F1, System, Japane
 
 ## Presets
 
-*Preset* (F1, Gameplay) sets five options at once: Collected Marker, Depth Display, Map Mode, Translation and Voice Acting. *Original* is the PS1 version with the fan translation; *Remake* is the PS2 version's way, with its text and voices. Controls and graphics stay as they are.
+A preset sets ten options at once, in the setup or with *Preset* (F1, Gameplay). Controls and the other graphics options stay as they are.
+
+| | PS1 | Saturn | PS2 |
+|---|---|---|---|
+| Default Ruleset | PS1 | Saturn | PS1 |
+| Lighting | PS1 | Saturn | PS1 |
+| Grates | PS1 | Saturn | PS1 |
+| Movies | PS1 | Saturn | PS1 |
+| Movie Audio | PS1 | Saturn | PS1 |
+| Translation | Fan Translation | Fan Translation | Official |
+| Voice Acting | Off | Off | On |
+| Collected Marker | Dot | Dot | Color |
+| Depth Display | Floors | Floors | Cubits |
+| Map Mode | Hold | Hold | Toggle |
+
+Saturn and PS2 need their discs for part of this; options without their disc are marked *No Disc*. If only the PS2 disc is there, *Fan Translation* becomes *Official*.
+
+*Default Ruleset* is the one that is highlighted when a new game asks for its ruleset.
 
 ## Collected Marker
 

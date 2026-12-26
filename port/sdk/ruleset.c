@@ -2,6 +2,7 @@
 #include "globals.h"
 #include "saves.h"
 #include "../host/controls.h"
+#include "../host/settings.h"
 /* A screen of ours in the title program, before the one for the name: which of the two rulesets does the new game have? It is made of the program's own frames; the letters are those of
  * the English texts. */
 extern u16 g_title_pressed;
@@ -51,7 +52,7 @@ s32 rules_screen(u8 *self) {
     }
     if (step == 0) {
         step = 1;
-        place = 0;
+        place = settings.ruleset;
         rules_picked = -1;
         title_fade_layer(1, -4);
         title_area_clear(0, 0, 0x160, 0x200, 0);

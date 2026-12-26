@@ -42,12 +42,12 @@ void host_end(const char *why) {
 }
 
 /* Starts again without a disc, so that it asks for one. */
-void host_again(void) {
+void host_again(int setup) {
     char name[MAX_PATH + 16], line[MAX_PATH + 2];
     STARTUPINFOA how = {sizeof how};
     PROCESS_INFORMATION what;
     snprintf(name, sizeof name, "%s\\sephirah.ini", folder);
-    WritePrivateProfileStringA("sephirah", "disc", "", name);
+    WritePrivateProfileStringA("sephirah", setup ? "setup" : "disc", setup ? "0" : "", name);        /* asks for it again */
     fclose(log_file);
     log_file = 0;
     GetModuleFileNameA(0, name, sizeof name);
@@ -208,6 +208,51 @@ static LONG CALLBACK crashed(EXCEPTION_POINTERS *e) {
 
 const char *host_folder(void) { return folder; }
 
+static char game_disc[1024];                    /* once it is open */
+static int setting_up;
+static char line_unused[1200];
+
+/* The first start, and whenever the player asks for it: a setup in place of the bare question for the disc. */
+static int setup_wanted(void) {
+    char ini[MAX_PATH + 16], path[4];
+    int done;
+    snprintf(ini, sizeof ini, "%s\\sephirah.ini", folder);
+    done = GetPrivateProfileIntA("sephirah", "setup", -1, ini);
+    GetPrivateProfileStringA("sephirah", "disc", "", path, sizeof path, ini);
+    return options.setup || !options.frames && !options.disc && (!done || done < 0 && !path[0]);
+}
+
+int host_game_disc(void) { return !game_disc[0] ? 0 : disc_is_patched() ? 2 : 1; }
+
+static int game_try(const char *path, char *why, int size) {
+    char before[1024];
+    snprintf(before, sizeof before, "%s", game_disc);
+    game_disc[0] = 0;
+    if (disc_open(path, why, size)) {
+        snprintf(game_disc, sizeof game_disc, "%s", path);
+        return 1;
+    }
+    if (before[0] && disc_open(before, line_unused, sizeof line_unused)) {
+        snprintf(game_disc, sizeof game_disc, "%s", before);
+    }
+    return 0;
+}
+
+static int disc_ask(char *path, int size) {
+    OPENFILENAMEA o;
+    memset(&o, 0, sizeof o);
+    path[0] = 0;
+    o.lStructSize = sizeof o;
+    o.lpstrFilter = "Disc image (*.cue, *.bin)\0*.cue;*.bin\0";
+    o.lpstrFile = path;
+    o.nMaxFile = size;
+    o.lpstrTitle = "Select Baroque Disc Image (SLPM-86341)";
+    o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY;
+    return GetOpenFileNameA(&o);
+}
+
+static void others_find(int again);
+
 /* The disc is asked for once and remembered in sephirah.ini beside the program. */
 static void disc_choose(void) {
     static char path[1024];
@@ -221,23 +266,25 @@ static void disc_choose(void) {
     }
     GetPrivateProfileStringA("sephirah", "disc", "", path, sizeof path, ini);
     while (!path[0] || !disc_open(path, why, sizeof why)) {
-        OPENFILENAMEA o;
         if (path[0]) {
             MessageBoxA(0, why, "Sephirah", MB_OK | MB_ICONWARNING);
         }
-        memset(&o, 0, sizeof o);
-        path[0] = 0;
-        o.lStructSize = sizeof o;
-        o.lpstrFilter = "Disc image (*.cue, *.bin)\0*.cue;*.bin\0";
-        o.lpstrFile = path;
-        o.nMaxFile = sizeof path;
-        o.lpstrTitle = "Select Baroque Disc Image (SLPM-86341)";
-        o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY;
-        if (!GetOpenFileNameA(&o)) {
+        if (!disc_ask(path, sizeof path)) {
             host_end(0);
         }
     }
     WritePrivateProfileStringA("sephirah", "disc", path, ini);
+}
+
+/* In the setup. */
+void host_choose_game(void) {
+    static char path[1024];
+    char why[1200] = "";
+    if (disc_ask(path, sizeof path) && !game_try(path, why, sizeof why)) {
+        MessageBoxA(0, why, "Sephirah", MB_OK | MB_ICONWARNING);
+    } else if (path[0]) {
+        others_find(1);                         /* beside it may be others */
+    }
 }
 
 /* ---- the discs with English conversations (port/text/dialogue.c): looked for once near the program and the game's disc, or chosen in the menu ---- */
@@ -253,7 +300,7 @@ static void other_keep(int which) {
 }
 
 /* The Saturn's disc with the English patch is better than the Japanese one. */
-static int missing(int which) { return !dialogue_have(which) || which == 3 && !saturn_patched(); }
+static int missing(int which) { return !dialogue_have(which) || which == 3 && !saturn_patched() || which == 4 && setting_up && !dialogue_where(4)[0]; }
 
 static void look_in(const char *place, int deeper) {
     char name[1100];
@@ -284,12 +331,12 @@ static void look_in(const char *place, int deeper) {
     FindClose(h);
 }
 
-static void others_find(void) {
+static void others_find(int again) {
     char ini[MAX_PATH + 16], path[1024], place[1024];
     int which;
     char *cut;
     snprintf(ini, sizeof ini, "%s\\sephirah.ini", folder);
-    for (which = 1; which <= 4; which++) {
+    for (which = 1; which <= 4 && !again; which++) {
         if (options.other[which - 1]) {
             dialogue_open(which, options.other[which - 1]);
             continue;
@@ -299,7 +346,7 @@ static void others_find(void) {
             dialogue_open(which, path);
         }
     }
-    if (options.frames || dialogue_have(1) && dialogue_have(2) && dialogue_have(3) && (saturn_patched() && dialogue_have(4) || GetPrivateProfileIntA("sephirah", "looked", 0, ini) >= 3)) {
+    if (options.frames || !setting_up && dialogue_have(1) && dialogue_have(2) && dialogue_have(3) && (saturn_patched() && dialogue_have(4) || GetPrivateProfileIntA("sephirah", "looked", 0, ini) >= 3)) {
         return;
     }
     WritePrivateProfileStringA("sephirah", "looked", "3", ini);         /* 2: also for the Saturn's disc with the patch; 3: for the Japanese one beside a patched one */
@@ -310,7 +357,11 @@ static void others_find(void) {
         *cut = 0;
         look_in(place, 1);
     }
-    GetPrivateProfileStringA("sephirah", "disc", "", place, sizeof place, ini);
+    if (setting_up) {
+        snprintf(place, sizeof place, "%s", game_disc);
+    } else {
+        GetPrivateProfileStringA("sephirah", "disc", "", place, sizeof place, ini);
+    }
     cut = strrchr(place, '\\');
     if (cut && cut > place + 2) {
         *cut = 0;
@@ -351,12 +402,40 @@ int host_choose_other(int which) {
     return 0;
 }
 
+/* Before the game: which discs there are, how it looks, what it plays like (port/host/menu.c draws it). */
+static void setup(void) {
+    char ini[MAX_PATH + 16], path[1024];
+    int had;
+    snprintf(ini, sizeof ini, "%s\\sephirah.ini", folder);
+    setting_up = 1;
+    GetPrivateProfileStringA("sephirah", "disc", "", path, sizeof path, ini);
+    had = path[0] != 0;
+    if (options.disc || path[0]) {
+        game_try(options.disc ? options.disc : path, line_unused, sizeof line_unused);
+    }
+    others_find(0);
+    if (!game_disc[0] && (dialogue_where(4)[0] || dialogue_have(1))) {      /* one of those near the program is a game's disc too */
+        snprintf(path, sizeof path, "%s", dialogue_where(dialogue_where(4)[0] ? 4 : 1));
+        game_try(path, line_unused, sizeof line_unused);
+    }
+    if (!video_start()) {
+        host_end("Failed to create the window.");
+    }
+    video_setup((int)GetPrivateProfileIntA("sephirah", "setup", -1, ini) < 0 && !had);
+    setting_up = 0;
+    if (!options.frames) {
+        WritePrivateProfileStringA("sephirah", "disc", game_disc, ini);
+        WritePrivateProfileStringA("sephirah", "setup", "1", ini);
+        WritePrivateProfileStringA("sephirah", "looked", "3", ini);
+    }
+}
+
 int main(int argc, char **argv) {
     char name[MAX_PATH + 16];
     unsigned sector, size, i;
     unsigned *head;
     static unsigned char first[2048];
-    int k;
+    int k, ready;
     /* before anything else can take the place */
     k = memory_start();
     GetModuleFileNameA(0, folder, sizeof folder);
@@ -405,6 +484,8 @@ int main(int argc, char **argv) {
             options.rules = atoi(argv[++i]);
         } else if (!strcmp(argv[i], "--unlock")) {
             settings.unlocked = 1;
+        } else if (!strcmp(argv[i], "--setup")) {
+            options.setup = 1;
         } else if (!strcmp(argv[i], "--fast")) {
             options.fast = 1;
         }
@@ -414,8 +495,13 @@ int main(int argc, char **argv) {
         host_end("Not enough memory available. Restart the program.");
     }
     settings_load();
-    disc_choose();
-    others_find();
+    ready = setup_wanted();
+    if (ready) {
+        setup();
+    } else {
+        disc_choose();
+        others_find(0);
+    }
     disc_find("\\SLPM_863.41;1", &sector, &size);
     disc_read(sector, 1, first);
     head = (unsigned *)first;                   /* Sony's header: 0x18 where to, 0x1c how much, 0x28 and 0x2c what is to be cleared */
@@ -428,7 +514,7 @@ int main(int argc, char **argv) {
         disc_read(sector, size / 2048 < 36 ? (size + 2047) / 2048 : 36, font);
         text_game_font(font, signs);
     }
-    if (!video_start()) {
+    if (!ready && !video_start()) {
         host_end("Failed to create the window.");
     }
     if (options.watch) {

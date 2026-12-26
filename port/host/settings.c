@@ -24,7 +24,7 @@ static const struct { const char *name; int *at, low, high; } numbers[] = {
     {"volume", &settings.volume, 0, 100}, {"music", &settings.music, 0, 100}, {"effects", &settings.effects, 0, 100}, {"voice", &settings.voice, 0, 100}, {"voices", &settings.voices, 0, 1},
     {"english", &settings.english, 0, 1}, {"skip_films", &settings.skip_films, 0, 1}, {"saturn_films", &settings.saturn_films, 0, 1}, {"film_sound", &settings.film_sound, 0, 1},
     {"dialogue", &settings.dialogue, 1, 2}, {"film_words", &settings.film_words, 0, 1}, {"item_icons", &settings.item_icons, 0, 1},
-    {"grates", &settings.grates, 0, 1}, {"missable", &settings.missable, 0, 1}, {"cut_items", &settings.cut_items, 0, 1}, {"known_color", &settings.known_color, 0, 1}, {"cubits", &settings.cubits, 0, 1}, {"map_live", &settings.map_live, 0, 1}, {"modern", &settings.modern, 0, 1}, {"look", &settings.look, 0, 1}, {"mouse_speed", &settings.mouse_speed, 0, 500}, {"mouse_invert", &settings.mouse_invert, 0, 1},
+    {"ruleset", &settings.ruleset, 0, 1}, {"grates", &settings.grates, 0, 1}, {"missable", &settings.missable, 0, 1}, {"cut_items", &settings.cut_items, 0, 1}, {"known_color", &settings.known_color, 0, 1}, {"cubits", &settings.cubits, 0, 1}, {"map_live", &settings.map_live, 0, 1}, {"modern", &settings.modern, 0, 1}, {"look", &settings.look, 0, 1}, {"mouse_speed", &settings.mouse_speed, 0, 500}, {"mouse_invert", &settings.mouse_invert, 0, 1},
     {"stick_speed", &settings.stick_speed, 20, 300}, {"stick_invert", &settings.stick_invert, 0, 1}, {"dead_zone", &settings.dead_zone, 0, 60},
 };
 
@@ -64,6 +64,10 @@ const char *settings_bind_name(int slot, int value, int file) {
         return value == TRIGGER_LEFT ? "LT" : value == TRIGGER_RIGHT ? "RT" : value >= 0 && value < COUNT(pad_names) ? pad_names[value] : "-";
     }
     if (value >= MOUSE_FIRST) {
+        static const char *const short_names[] = {"", "Mouse L", "Mouse M", "Mouse R", "Mouse 4", "Mouse 5"};
+        if (!file && value < MOUSE_FIRST + COUNT(short_names)) {
+            return short_names[value - MOUSE_FIRST];
+        }
         return value < MOUSE_FIRST + COUNT(mouse_names) ? mouse_names[value - MOUSE_FIRST] : "-";
     }
     name = value == SDL_SCANCODE_MINUS ? "Minus" : value > 0 ? SDL_GetScancodeName(value) : "-";

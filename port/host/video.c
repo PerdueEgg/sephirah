@@ -68,7 +68,7 @@ void video_apply(void) {
     if (full != settings.fullscreen) {
         SDL_SetWindowFullscreen(window, settings.fullscreen);
     }
-    if (window_was != settings.window || shape_was != settings.aspect) {
+    if ((window_was != settings.window || shape_was != settings.aspect) && !menu_in_setup()) {      /* (the setup stays as it is until it is over) */
         shape_was = settings.aspect;
         window_was = settings.window;
         SDL_SetWindowSize(window, video_window_wide(), settings.window);
@@ -279,19 +279,28 @@ static void show(void) {
 }
 
 /* F1 or both sticks: the settings, and the game waits here until they are closed. */
+static void menu_run(void);
 static void menu(void) {
     static unsigned was;
-    unsigned held = 0, test = controls_test();
+    unsigned test = controls_test();
     SDL_Gamepad *pad = controls_gamepad();
-    int i;
     controls_tick(window, menu_open());
     if ((test & 0x10000 & ~was) || (pad && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK) && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_STICK))) {
         menu_toggle();
     }
     was = test;
-    if (!menu_open()) {
-        return;
+    if (menu_open()) {
+        menu_run();
+        was = controls_test();
     }
+}
+
+static void menu_run(void) {
+    static unsigned was;
+    unsigned held = 0, test;
+    SDL_Gamepad *pad;
+    int i;
+    was = controls_test();
     audio_pause(1);
     while (menu_open()) {
         static const int own[6][2] = {{0x1000, SDL_GAMEPAD_BUTTON_DPAD_UP}, {0x4000, SDL_GAMEPAD_BUTTON_DPAD_DOWN}, {0x8000, SDL_GAMEPAD_BUTTON_DPAD_LEFT},
@@ -322,6 +331,13 @@ static void menu(void) {
     controls_let_go();
     audio_pause(0);
     next = SDL_GetTicksNS();
+}
+
+/* The setup, before there is a game: only the menu, on black. */
+void video_setup(int new) {
+    menu_setup(new);
+    menu_run();
+    video_apply();
 }
 
 /* As many pictures as the screen shows, until the console's next one is due. */

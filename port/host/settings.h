@@ -29,6 +29,7 @@ typedef struct {
     int modern, look;                           /* 1 = mouse, two sticks, walking in any direction; 1 = one can look up and down */
     int mouse_speed, mouse_invert, stick_speed, stick_invert, dead_zone;        /* percent */
     int binds[ACTIONS][SLOTS];                  /* SDL's numbers; -1 = none */
+    int ruleset;                                /* what is chosen first when a new game asks (port/sdk/ruleset.c): 1 = the Saturn's */
     int grates;                                 /* 1 = the Saturn's, on the floors BF01 to BF09 (port/sdk/grates.c) */
     int missable;                               /* the scene that could be missed for good can be had (port/sdk/scene.c) */
     int cubits, map_live;                       /* the remake's: how deep it is in place of the floor's number; the map over the running game (port/sdk/depth.c) */

@@ -168,6 +168,8 @@ changes. `port/sdk/cd.c` can put the Saturn's sound in the place of the film's o
 window and lays it over the finished picture, and `port/host/video.c` keeps the game waiting inside the blank of a picture until they are closed: the
 game does not notice. `port/host/settings.c` keeps them in `sephirah.ini`.
 
+The setup of the first start is the same menu with other pages (`steps` in `port/host/menu.c`). `setup` in `port/host/main.c` runs it before the game: when `sephirah.ini` has neither a disc nor `setup=1`, when it has `setup=0` (written by *Setup Guide*), or with `--setup`. What a preset sets is one table, `parts`.
+
 The question for the ruleset is not a part of them: `port/sdk/ruleset.c` is a screen of the title program itself, with the program's own frames, that stands before `name_screen`.
 
 `port/sdk/grates.c` changes one picture of the floors BF01 to BF09 and its colors before they go to the video memory. The Saturn's grates are still on the PlayStation's disc, in

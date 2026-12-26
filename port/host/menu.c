@@ -12,7 +12,7 @@
 
 /* Everything is laid out on 480 x 270 dots (pixel.h): the pages at the left, what is on one beside them, and below what the chosen option does. */
 enum { SECTIONS = 11, CONTROLS = 7, ROWS = 20, SIDE_X = 6, SIDE_WIDE = 108, LEFT = 118, UPPER = 6, UPPER_HIGH = 196, SIDE = 13, SIDE_STEP = 16, STEP = 17, NAME = LEFT + 13, VALUE = 318,
-    BAR = 100, KEYS = 236, KEYS_PAD = 362, HELP = 206, ASK_LEFT = 90, ASK_WIDE = 300, ASK_TOP = 92 };
+    BAR = 100, KEYS = 236, KEYS_PAD = 362, CARD_LEFT = LEFT + 10, CARD_ROOM = 336, HELP = 206, ASK_LEFT = 90, ASK_WIDE = 300, ASK_TOP = 92 };
 
 typedef struct {
     const char *name, *help;
@@ -20,20 +20,22 @@ typedef struct {
     int low, high, step;
     const char *const *names;
 } Row;
-enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER, WARP_NAMED, PRESET, HEADING };
+enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER, WARP_NAMED, PRESET, HEADING, CARDS, GAME_DISC, NEXT, FINISH, SETUP_AGAIN };
 
 /* How to word these: 1 or 2 words that other games use, Title Case; a description of at most two short sentences that begins with what the option does. */
 static const char *const on_off[] = {"Off", "On"}, *const filters[] = {"Nearest", "Bilinear"}, *const depths[] = {"PS1", "Per-Pixel"}, *const crts[] = {"Off", "Subtle", "Strong"},
     *const renderers[] = {"Original", "Enhanced"}, *const lights[] = {"PS1", "Saturn"}, *const shapes[] = {"Match Window", "16:10", "16:9", "21:9", "32:9", "4:3"},
     *const sizes[] = {"Match Window", "1x (240p)", "2x (480p)", "3x (720p)", "4x (960p)", "5x (1200p)", "6x (1440p)", "7x (1680p)", "8x (1920p)", "9x (2160p)"},
-    *const languages[] = {"Japanese", "English"}, *const ways[] = {"Original", "Modern"}, *const talks[] = {"Japanese", "Fan Translation", "Official (PS2)"}, *const percent[] = {"%"};
+    *const languages[] = {"Japanese", "English"}, *const ways[] = {"Classic", "Modern"}, *const talks[] = {"Japanese", "Fan Translation", "Official (PS2)"}, *const percent[] = {"%"};
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 
 static const char *const markers[] = {"Dot (PS1)", "Color (PS2)"}, *const depth_units[] = {"Floors (PS1)", "Cubits (PS2)"}, *const map_modes[] = {"Hold (PS1)", "Toggle (PS2)"};
-static const char *const presets[] = {"Original", "Remake", "Custom"};
+static const char *const presets[] = {"PS1", "Saturn", "PS2", "Custom"};
+#define RULESET_HELP "Ruleset highlighted when starting a new game. Saturn has larger floors and tougher enemies, and requires the Saturn disc."
 static int preset;                              /* only to be shown: preset_is() */
 static const Row gameplay[] = {
-    {"Preset", "Sets Collected Marker, Depth Display, Map Mode, Translation and Voice Acting. Remake matches the PS2 version and requires its disc.", &preset, PRESET, 0, 1, 1, presets},
+    {"Preset", "Sets ruleset, lighting, grates, movies, translation, voices and interface options to match one version. Saturn and PS2 require their discs.", &preset, PRESET, 0, 2, 1, presets},
+    {"Default Ruleset", RULESET_HELP, &settings.ruleset, SWITCH, 0, 1, 1, lights},
     {"Skip Movies", "Press Start to skip any movie. When off, only movies you have already seen can be skipped.", &settings.skip_films, SWITCH, 0, 1, 1, on_off},
     {"Scene List Fix", "Prevents a scene from being permanently missed. Off: original behavior.", &settings.missable, SWITCH, 0, 1, 1, on_off},
     {"Cut Items", "Adds eight cut items to the items you can find: two wings, two torturers, two bones, a parasite and a box.", &settings.cut_items, SWITCH, 0, 1, 1, on_off},
@@ -86,7 +88,7 @@ static const Row audio[] = {
     {"Voice Volume", "Volume of the voice acting.", &settings.voice, PERCENT, 0, 100, 5, percent},
 };
 static const Row handling[] = {
-    {"Control Scheme", "Modern supports mouse look and dual analog sticks. Original uses the PS1 controls. Changing the scheme resets keybinds.", &settings.modern, OTHER_KEYS, 0, 1, 1, ways},
+    {"Control Scheme", "Modern supports mouse look and dual analog sticks. Classic uses the PS1 controls. Changing the scheme resets keybinds.", &settings.modern, OTHER_KEYS, 0, 1, 1, ways},
     {"Vertical Look", "Allows looking up and down and adds a full skybox. Requires Modern controls and the Enhanced renderer.", &settings.look, SWITCH, 0, 1, 1, on_off},
     {"Mouse Sensitivity", "Camera speed with the mouse. 0 disables mouse look.", &settings.mouse_speed, PERCENT, 0, 300, 5, percent},
     {"Invert Mouse Y", "Inverts vertical mouse look.", &settings.mouse_invert, SWITCH, 0, 1, 1, on_off},
@@ -100,6 +102,7 @@ static const Row computer[] = {
     {"Saturn Disc", "Track 1 (.bin) of the Saturn disc, Japanese or with fan patch 1.0.1 applied. Used for the Saturn ruleset and movies.", 0, ENGLISH_DISC, 3},
     {"PS2 Disc", "Disc image (.iso) of the US PS2 version. Used for the official dialogue and voice acting.", 0, ENGLISH_DISC, 2},
     {"Japanese Disc", "Track 1 (.bin) of the original PS1 disc. Provides movies without built-in English text when the Game Disc has the fan patch.", 0, ENGLISH_DISC, 4},
+    {"Setup Guide", "Opens the first-launch setup again. The program restarts; unsaved progress is lost.", 0, SETUP_AGAIN},
     {"Quit Game", "Closes the program. Unsaved progress is lost.", 0, QUIT},
 };
 static int warp_to = 1, warp_below = 1, give, story;
@@ -130,13 +133,51 @@ static const Row cheats[] = {
     {"Story Progress", "Warps to town with the story set to after the selected ending." NO_SAVE, &story, WARP_NAMED, 0, 4, 1, endings},
 };
 static Row controls[ACTIONS + 4];             /* made in menu_toggle, with three headings and "Reset" */
-static const struct { const char *name; const Row *rows; int count; } sections[SECTIONS] = {
+typedef struct { const char *name; const Row *rows; int count; } Page;
+static const Page sections[SECTIONS] = {
 #define ROWS_OF(name, rows) {name, rows, sizeof rows / sizeof *rows}
     ROWS_OF("Gameplay", gameplay), ROWS_OF("Language", language), ROWS_OF("Display", display), ROWS_OF("Graphics", graphics), ROWS_OF("Effects", effects), ROWS_OF("Audio", audio),
     ROWS_OF("Controls", handling), ROWS_OF("Keybinds", controls), ROWS_OF("System", computer), ROWS_OF("Warp", warps), ROWS_OF("Cheats", cheats),
 };
 
+/* ---- the setup of the first start: the same menu with other pages ---- */
+
+enum { CARDS_PRESET, CARDS_GRAPHICS, CARDS_CONTROLS };
+static const char *const looks[] = {"Classic", "Modern", "Custom"};
+static const char *const card_helps[][4] = {
+    {"PS1 ruleset, lighting, movies and interface. Uses the fan translation if available.", "Saturn ruleset, lighting, grates, movies and movie audio. Requires the Saturn disc.",
+        "Official translation and voice acting, with the PS2 version's interface. Requires the PS2 disc.", "Choose a preset, or change individual options below."},
+    {"Original 240p, 4:3, 20 to 30 FPS.", "High resolution, widescreen and high FPS.", "Choose a preset, or change individual options below."},
+    {"PS1 button layout without a mouse or free camera.", "Mouse look or twin sticks, with vertical look.", "Choose a control scheme."},
+};
+static const Row setup_discs[] = {
+    {"Welcome! Sephirah reads the game from your own disc images.", "", 0, HEADING},
+    {"Game Disc", "PS1 disc image, Japanese or with fan patch 1.0.2 applied. Disc images near the program are found automatically.", 0, GAME_DISC},
+    {"Saturn Disc", "Track 1 (.bin) of the Saturn disc, Japanese or with fan patch 1.0.1 applied.", 0, ENGLISH_DISC, 3},
+    {"PS2 Disc", "Disc image (.iso) of the US PS2 version.", 0, ENGLISH_DISC, 2},
+    {"Fan Translation Disc", "Track 1 (.bin) of the PS1 disc with fan patch 1.0.2 applied.", 0, ENGLISH_DISC, 1},
+    {"Japanese Disc", "Track 1 (.bin) of the original PS1 disc.", 0, ENGLISH_DISC, 4},
+    {"Next", "Goes to the next page.", 0, NEXT},
+};
+static const char *const disc_adds[] = {"Required. Japanese (SLPM-86341) or fan-patched.", "Fan-translated dialogue, for a Japanese Game Disc.", "Official English dialogue and voice acting.",
+    "Saturn ruleset, dialogue, movies and movie audio.", "Movies without built-in text, for a patched Game Disc."};
+static Row setup_graphics[12], setup_controls[12], setup_presets[12];
+static const Row setup_finish[] = {
+    {"Setup complete.", "", 0, HEADING},
+    {"F1, or both sticks pressed in: Settings", "", 0, HEADING},
+    {"F11 or Alt+Enter: Fullscreen", "", 0, HEADING},
+    {"Enter or the Start button: Skip Movie", "", 0, HEADING},
+    {"", "", 0, HEADING},
+    {"With a Saturn disc, each new game asks for its ruleset.", "", 0, HEADING},
+    {"This setup can be opened again under System.", "", 0, HEADING},
+    {"", "", 0, HEADING},
+    {"Start Game", "Saves these settings and starts the game.", 0, FINISH},
+};
+enum { STEPS = 5 };
+static const Page steps[STEPS] = {ROWS_OF("Discs", setup_discs), ROWS_OF("Graphics", setup_graphics), ROWS_OF("Controls", setup_controls), ROWS_OF("Presets", setup_presets), ROWS_OF("Finish", setup_finish)};
+
 static int column;                              /* of the keys: 0 = keyboard and mouse, 1 = controller */
+static int setup;                               /* it is the setup of the first start that is open */
 static int open, section, row, first, in_rows, waiting, sure, mouse_x, mouse_y;     /* waiting: for a key or button for this row; sure: asks once more */
 static unsigned held_before = ~0u, held_since;
 static float scale, off_x, off_y;
@@ -144,6 +185,7 @@ static float scale, off_x, off_y;
 /* A question before anything goes on: its answers one under the other. */
 static struct { const char *title; const char *const *names, *const *helps; int count, at; } ask;
 int menu_open(void) { return open; }
+int menu_in_setup(void) { return setup; }
 
 extern void ask_wait(void);                     /* port/sdk/rules.c: pictures go on, and with them this menu */
 int menu_ask(const char *title, const char *const *names, const char *const *helps, int count) {
@@ -163,8 +205,23 @@ int menu_ask(const char *title, const char *const *names, const char *const *hel
 }
 
 
+static void setup_rows(void), cards_set(int which, int k);
+void menu_setup(int new) {                       /* new: nothing has ever been chosen */
+    menu_toggle();
+    setup_rows();
+    if (new) {
+        cards_set(CARDS_PRESET, 0);
+    }
+    setup = in_rows = 1;
+    section = first = 0;
+    row = 1;
+}
+
 void menu_toggle(void) {
     int i, to = 0;
+    if (setup) {                                /* it ends with its last page */
+        return;
+    }
     for (i = 0; i < ACTIONS; i++) {
         static const Row headings[] = {{"Gameplay", "", 0, HEADING}, {"Menus", "", 0, HEADING}, {"PS1 Buttons", "", 0, HEADING}};
         Row r = {action_names[i], "Enter: rebind. Delete: clear. Left / Right: keyboard and mouse, or controller. Each action keeps its last two bindings on both.", 0, KEY, i};
@@ -182,25 +239,118 @@ void menu_toggle(void) {
     }
 }
 
-static const Row *now(void) { return &sections[section].rows[row]; }
-static int top(void) { return section == CONTROLS ? 32 : 15; }  /* that page has a line above */
-static int fit(void) { return section == CONTROLS ? 9 : 10; }
+static const Page *page(void) { return setup ? &steps[section] : &sections[section]; }
+static int pages(void) { return setup ? STEPS : SECTIONS; }
+static const Row *now(void) { return &page()->rows[row]; }
+static int is_keys(void) { return !setup && section == CONTROLS; }
+static int top(void) { return setup ? 12 : is_keys() ? 32 : 15; }       /* the keys' page has a line above */
+static int fit(void) { return setup ? 99 : is_keys() ? 9 : 10; }
+static int step_of(const Row *r) { return !setup ? STEP : r->kind == CARDS ? 26 : r->kind == GAME_DISC || r->kind == ENGLISH_DISC ? 32 : 16; }
+static int row_at(int n) {                      /* where it is, from the top */
+    int i, y = top();
+    for (i = first; i < n; i++) {
+        y += step_of(&page()->rows[i]);
+    }
+    return y;
+}
 
-/* What a preset sets. 0 = as on the PlayStation, 1 = as in the remake, 2 = some of each */
-static const struct { int *at, is[2]; } parts[] = {{&settings.known_color, {0, 1}}, {&settings.cubits, {0, 1}}, {&settings.map_live, {0, 1}}, {&settings.dialogue, {1, 2}}, {&settings.voices, {0, 1}}};
+/* What a preset sets: as on the PlayStation, the Saturn, in the remake. */
+typedef struct { int *at, is[3]; } Part;
+static const Part parts[] = {{&settings.ruleset, {0, 1, 0}}, {&settings.saturn_light, {0, 1, 0}}, {&settings.grates, {0, 1, 0}}, {&settings.saturn_films, {0, 1, 0}}, {&settings.film_sound, {0, 1, 0}},
+    {&settings.dialogue, {1, 1, 2}}, {&settings.voices, {0, 0, 1}}, {&settings.known_color, {0, 0, 1}}, {&settings.cubits, {0, 0, 1}}, {&settings.map_live, {0, 0, 1}}};
+static const Part look_parts[] = {{&settings.new_picture, {0, 1}}, {&settings.aspect, {5, 0}}, {&settings.resolution, {1, 0}}, {&settings.motion, {0, 1}}, {&settings.samples, {1, 4}}, {&settings.finer, {1, 4}},
+    {&settings.depth, {0, 1}}, {&settings.reach, {0, 1}}};
+#define COUNT(a) (int)(sizeof (a) / sizeof *(a))
 
-static int preset_is(void) {
-    int i, k, is[2] = {1, 1};
-    for (i = 0; i < (int)(sizeof parts / sizeof *parts); i++) {
-        for (k = 0; k < 2; k++) {
-            is[k] &= *parts[i].at == parts[i].is[k];
+static int part_is(const Part *p, int k) {
+    if (p->at == &settings.dialogue && p->is[k] == 1 && !dialogue_have(1) && dialogue_have(2)) {
+        return 2;                               /* better than Japanese */
+    }
+    if (p->at == &settings.new_picture && !k) {
+        return settings.saturn_light;           /* only the new renderer has that light; at 240p it looks nearly the same */
+    }
+    return p->is[k];
+}
+
+static int parts_are(const Part *p, int count, int kinds) {     /* kinds = none of them */
+    int i, k;
+    for (k = 0; k < kinds; k++) {
+        for (i = 0; i < count && *p[i].at == part_is(&p[i], k); i++) {
+        }
+        if (i == count) {
+            return k;
         }
     }
-    return is[0] ? 0 : is[1] ? 1 : 2;
+    return kinds;
+}
+
+static void parts_set(const Part *p, int count, int k) {
+    int i;
+    for (i = 0; i < count; i++) {
+        *p[i].at = part_is(&p[i], k);
+    }
+}
+
+static int preset_is(void) { return parts_are(parts, COUNT(parts), 3); }
+static int cards_are(int which) { return which == CARDS_PRESET ? preset_is() : which == CARDS_GRAPHICS ? parts_are(look_parts, COUNT(look_parts), 2) : settings.modern; }
+static int cards_count(int which) { return which == CARDS_PRESET ? 3 : 2; }
+
+static void cards_set(int which, int k) {
+    int classic = cards_are(CARDS_GRAPHICS) == 0;
+    if (which == CARDS_PRESET) {
+        parts_set(parts, COUNT(parts), k);
+        settings.new_picture = classic ? settings.saturn_light : settings.new_picture;
+    } else if (which == CARDS_GRAPHICS) {
+        parts_set(look_parts, COUNT(look_parts), k);
+    } else if (settings.modern != k) {
+        settings.modern = k;
+        settings_default_controls();
+    }
+}
+
+/* Does this choice need a disc that is not there? */
+static int needs_disc(const Row *r) {
+    const int *at = r->at;
+    if (r->kind == HEADING || !at || !*at) {
+        return 0;
+    }
+    return (at == &settings.ruleset || at == &settings.saturn_films || at == &settings.film_sound) && !dialogue_have(3) || (at == &settings.voices || at == &settings.dialogue && *at == 2) && !dialogue_have(2)
+           || at == &settings.dialogue && *at == 1 && !dialogue_have(1);
+}
+
+static void setup_rows(void) {
+    static const Row cards[3] = {{"", "", 0, CARDS, CARDS_PRESET}, {"", "", 0, CARDS, CARDS_GRAPHICS}, {"", "", 0, CARDS, CARDS_CONTROLS}};
+    static const int *const graphics_at[] = {&settings.fullscreen, &settings.new_picture, &settings.aspect, &settings.resolution, &settings.view, &settings.motion, &settings.samples, &settings.finer, &settings.depth, &settings.reach},
+        *const preset_at[] = {&settings.ruleset, &settings.saturn_light, &settings.grates, &settings.saturn_films, &settings.film_sound, &settings.dialogue, &settings.voices, &settings.known_color, &settings.cubits, &settings.map_live},
+        *const control_at[] = {&settings.look, &settings.mouse_speed, &settings.mouse_invert, &settings.stick_speed};
+    static const struct { const int *const *at; int count, kind; Row *to; } made[] = {{graphics_at, COUNT(graphics_at), CARDS_GRAPHICS, setup_graphics}, {preset_at, COUNT(preset_at), CARDS_PRESET, setup_presets},
+        {control_at, COUNT(control_at), CARDS_CONTROLS, setup_controls}};
+    static const int keys[] = {ATTACK, ITEMS, MAP, ACCEPT, CANCEL};
+    int i, k, n, m;
+    for (i = 0; i < COUNT(made); i++) {
+        Row *to = made[i].to;
+        *to++ = cards[made[i].kind];
+        for (k = 0; k < made[i].count; k++) {   /* the rows of the ordinary pages */
+            for (n = 0; n < SECTIONS; n++) {
+                for (m = 0; m < sections[n].count; m++) {
+                    if (sections[n].rows[m].at == made[i].at[k]) {
+                        *to++ = sections[n].rows[m];
+                    }
+                }
+            }
+        }
+        if (made[i].kind == CARDS_CONTROLS) {
+            *to++ = (Row){"Keybinds", "", 0, HEADING, 1};
+            for (k = 0; k < COUNT(keys); k++) {
+                *to++ = (Row){action_names[keys[k]], "Enter: rebind. Delete: clear. All keybinds are in the settings menu.", 0, KEY, keys[k]};
+            }
+        }
+        *to = setup_discs[COUNT(setup_discs) - 1];
+    }
 }
 
 static void change(const Row *r, int by, int round) {
-    int i, n = sizeof windows / sizeof *windows;
+    int i, n = sizeof windows / sizeof *windows, classic = setup && cards_are(CARDS_GRAPHICS) == 0;
     if (r->at == &settings.english && disc_is_patched()) {
         return;                                 /* there is no Japanese on it */
     }
@@ -212,11 +362,11 @@ static void change(const Row *r, int by, int round) {
     } else if (r->kind == PERCENT || r->kind == WARP_NUMBER || r->kind == WARP_NAMED) {
         *r->at += by * r->step;
         *r->at = *r->at < r->low ? r->low : *r->at > r->high ? r->high : *r->at;
-    } else if (r->kind == PRESET) {
-        n = preset_is() == 2 ? by > 0 : round ? !preset_is() : by > 0;
-        for (i = 0; i < (int)(sizeof parts / sizeof *parts); i++) {
-            *parts[i].at = parts[i].is[n];
-        }
+    } else if (r->kind == PRESET || r->kind == CARDS) {
+        int which = r->kind == PRESET ? CARDS_PRESET : r->low, is = cards_are(which);
+        n = cards_count(which);
+        i = is == n ? by > 0 ? 0 : n - 1 : is + by;
+        cards_set(which, i < 0 ? 0 : i >= n ? round ? 0 : n - 1 : i);
     } else if (r->kind == DOUBLED) {
         i = by > 0 ? *r->at * 2 : *r->at / 2;
         *r->at = i < r->low ? r->low : i > r->high ? (round ? r->low : r->high) : i;
@@ -230,9 +380,13 @@ static void change(const Row *r, int by, int round) {
         *r->at = windows[i < 0 ? 0 : i >= n ? (round ? 0 : n - 1) : i];
         settings.fullscreen = 0;
     }
+    if (classic && r->at == &settings.saturn_light) {
+        settings.new_picture = settings.saturn_light;
+    }
     video_apply();
 }
 
+static void settle(int by);
 static void choose(void) {
     const Row *r = now();
     if (r->kind == KEY) {
@@ -247,9 +401,27 @@ static void choose(void) {
             warp_ask(r->kind == WARP ? r->low : WARP_FLOOR, r->at == &warp_below ? 300 + warp_below : warp_to);
             menu_toggle();
         }
-    } else if (r->kind == ENGLISH_DISC) {
+    } else if (!setup && r->kind == ENGLISH_DISC) {
         host_choose_other(r->low);
-    } else if (r->kind == QUIT || r->kind == OTHER_DISC) {
+    } else if (r->kind == GAME_DISC || r->kind == ENGLISH_DISC) {
+        int was = preset_is();
+        if (r->kind == GAME_DISC) {
+            host_choose_game();
+        } else {
+            host_choose_other(r->low);
+        }
+        if (was < 3) {                          /* the same preset can mean another translation now */
+            cards_set(CARDS_PRESET, was);
+        }
+    } else if (r->kind == NEXT || (r->kind == FINISH && !host_game_disc())) {
+        section = r->kind == NEXT ? section + 1 : 0;            /* without a disc there is nothing to start */
+        row = 0;
+        settle(1);
+    } else if (r->kind == FINISH) {
+        setup = 0;
+        section = row = first = in_rows = 0;
+        menu_toggle();
+    } else if (r->kind == QUIT || r->kind == OTHER_DISC || r->kind == SETUP_AGAIN) {
         if (!sure) {
             sure = 1;
             return;
@@ -258,7 +430,7 @@ static void choose(void) {
         if (r->kind == QUIT) {
             host_end(0);
         }
-        host_again();
+        host_again(r->kind == SETUP_AGAIN);
     } else if (r->kind != PERCENT) {
         change(r, 1, 1);
     }
@@ -266,12 +438,12 @@ static void choose(void) {
 
 /* The headings between the rows cannot be chosen. by: where to go on from one. */
 static void settle(int by) {
-    int n = sections[section].count;
+    int n = page()->count;
     while (now()->kind == HEADING) {
         row = (row + (by < 0 ? n - 1 : 1)) % n;
     }
     first = row < first ? row : row >= first + fit() ? row - fit() + 1 : first;
-    first -= first == row && row && sections[section].rows[row - 1].kind == HEADING;
+    first -= first == row && row && page()->rows[row - 1].kind == HEADING;
 }
 
 static void move(int x, int y) {
@@ -281,10 +453,10 @@ static void move(int x, int y) {
     }
     sure = 0;
     if (y && !in_rows) {
-        section = (section + y + SECTIONS) % SECTIONS;
+        section = (section + y + pages()) % pages();
         row = first = 0;
     } else if (y) {
-        row = (row + y + sections[section].count) % sections[section].count;
+        row = (row + y + page()->count) % page()->count;
         settle(y);
     } else if (!in_rows) {
         in_rows = x > 0;
@@ -293,7 +465,7 @@ static void move(int x, int y) {
         return;
     } else if (now()->kind == KEY && x > 0) {
         return;
-    } else if (now()->at) {
+    } else if (now()->at || now()->kind == CARDS) {
         change(now(), x, 0);
     } else if (x < 0) {
         in_rows = 0;
@@ -323,6 +495,9 @@ static void back(void) {
         sure = 0;
     } else if (in_rows) {
         in_rows = 0;
+    } else if (setup && section) {
+        section--;
+        row = 0;
     } else {
         menu_toggle();
     }
@@ -371,23 +546,34 @@ static void pointed(int click) {
     if (ask.count) {
         return;
     }
-    for (i = 0; i < SECTIONS; i++) {
+    for (i = 0; i < pages(); i++) {
         if (click && inside(SIDE_X, SIDE + i * SIDE_STEP, SIDE_WIDE, SIDE_STEP)) {
             section = i;
             row = first = in_rows = sure = 0;
+            waiting = 0;
+            if (setup) {
+                in_rows = 1;
+                settle(1);
+            }
             return;
         }
     }
-    for (i = 0; i < fit() && first + i < sections[section].count; i++) {
-        if (inside(LEFT, top() + i * STEP, WIDE - LEFT - 6, STEP)) {
-            if (sections[section].rows[first + i].kind == HEADING) {
+    for (i = 0; i < fit() && first + i < page()->count; i++) {
+        if (inside(LEFT, row_at(first + i), WIDE - LEFT - 6, step_of(&page()->rows[first + i]))) {
+            if (page()->rows[first + i].kind == HEADING) {
                 return;
             }
             sure = row == first + i ? sure : 0;
             row = first + i;
             in_rows = 1;
             column = now()->kind == KEY ? mouse_x >= KEYS_PAD - 6 : column;
-            if (click && now()->kind == PERCENT) {
+            if (click && now()->kind == CARDS) {
+                int n = cards_count(now()->low), k = (mouse_x - CARD_LEFT) * n / CARD_ROOM;
+                if (mouse_x >= CARD_LEFT && k < n) {
+                    cards_set(now()->low, k);
+                    video_apply();
+                }
+            } else if (click && now()->kind == PERCENT) {
                 const Row *r = now();
                 int v = mouse_x < VALUE ? 0 : (mouse_x - VALUE) * (r->high - r->low) / BAR;
                 if (mouse_x < VALUE - 8) {
@@ -406,7 +592,7 @@ static void pointed(int click) {
 
 int menu_event(const SDL_Event *e) {
     if (e->type == SDL_EVENT_KEY_DOWN && e->key.scancode == SDL_SCANCODE_F1 && !e->key.repeat) {
-        if (!ask.count) {
+        if (!ask.count && !setup) {
             menu_toggle();
         }
         return 1;
@@ -479,7 +665,7 @@ int menu_event(const SDL_Event *e) {
         return 1;
     }
     if (e->type == SDL_EVENT_MOUSE_WHEEL && !waiting) {
-        int most = sections[section].count - fit(), was = first;
+        int most = page()->count - fit(), was = first;
         if (ask.count) {
             move(0, e->wheel.y > 0 ? -1 : 1);
             return 1;
@@ -598,10 +784,31 @@ static void ask_draw(void) {
     text_in_lines(ASK_LEFT + 14, ASK_TOP + 31 + ask.count * STEP, ASK_WIDE - 26, ask.helps[ask.at], PIXEL_WHITE);
 }
 
+static void cards_draw(const Row *r, int y, int is) {
+    int n = cards_count(r->low), at = cards_are(r->low), i, k, wide = CARD_ROOM / n;
+    for (i = 0; i < n; i++) {
+        const char *name = r->low == CARDS_PRESET ? presets[i] : looks[i];
+        int x = CARD_LEFT + i * wide, w = wide - 4;
+        unsigned edge = i == at ? is ? PIXEL_RED : PIXEL_WHITE : 0x524273ff;
+        pixel_box(x, y, w, 21, i == at ? 0x3a2c50ff : 0x15121cff);
+        for (k = 0; k < 2; k++) {
+            pixel_box(x, y + k * 20, w, 1, edge);
+            pixel_box(x + k * (w - 1), y, 1, 21, edge);
+        }
+        pixel_text(x + (w - pixel_wide(name)) / 2, y + 3, name, i == at ? is ? PIXEL_RED : PIXEL_WHITE : is ? PIXEL_WHITE : PIXEL_GREY);
+    }
+}
+
+static const char *help_now(void) { return now()->kind == CARDS ? card_helps[now()->low][cards_are(now()->low)] : now()->help; }
+
 static void row_draw(const Row *r, int y, int is) {
     unsigned color = is ? PIXEL_RED : PIXEL_WHITE;
     char say[80];
     const char *value = say;
+    if (r->kind == CARDS) {
+        cards_draw(r, y, is);
+        return;
+    }
     pixel_text(r->kind == HEADING ? NAME - 4 : NAME, y, r->name, r->kind == HEADING ? PIXEL_GREY : color);
     *say = 0;
     if (r->kind == SWITCH || r->kind == NAMED || r->kind == OTHER_KEYS) {
@@ -641,14 +848,25 @@ static void row_draw(const Row *r, int y, int is) {
         }
         return;
     } else if (r->kind == HEADING) {
+        if (r->low) {                           /* the setup's keys */
+            pixel_text(KEYS, y, "Keyboard / Mouse", PIXEL_GREY);
+            pixel_text(KEYS_PAD, y, "Controller", PIXEL_GREY);
+        }
         return;
-    } else if (r->kind == ENGLISH_DISC) {
-        value = dialogue_have(r->low) ? "Found" : "Not Set";
-        color = is || dialogue_have(r->low) ? color : PIXEL_GREY;
+    } else if (r->kind == ENGLISH_DISC || r->kind == GAME_DISC) {
+        int game = setup ? host_game_disc() : 0, have = r->kind == GAME_DISC ? game : dialogue_have(r->low) && (!setup || game || r->low != 4);
+        value = r->kind == GAME_DISC ? game == 2 ? "Fan Patch" : game ? "Japanese" : "Not Set" : setup && (r->low == 1 && game == 2 || r->low == 4 && game == 1) ? "Not Needed" : have ? "Found" : "Not Set";
+        color = is || have ? color : PIXEL_GREY;
+        if (setup) {
+            pixel_text(NAME + 8, y + 14, disc_adds[r->kind == GAME_DISC ? 0 : r->low], PIXEL_GREY);
+        }
     } else if (is && sure) {
         value = "Press again to confirm";
     }
     pixel_text(VALUE, y, value, color);
+    if (needs_disc(r)) {
+        pixel_text(VALUE + pixel_wide(value) + 10, y, "No Disc", PIXEL_GREY);
+    }
 }
 
 void menu_draw(SDL_Renderer *to) {
@@ -664,27 +882,28 @@ void menu_draw(SDL_Renderer *to) {
     if (ask.count) {
         ask_draw();
     } else {
-        pixel_frame(SIDE_X, UPPER, SIDE_WIDE, UPPER_HIGH);
-        pixel_frame(LEFT, UPPER, WIDE - LEFT - 6, UPPER_HIGH);
-        pixel_frame(SIDE_X, HELP, WIDE - 12, HIGH - HELP - 6);
-        for (i = 0; i < SECTIONS; i++) {
-            pixel_text(SIDE_X + 13, SIDE + i * SIDE_STEP, sections[i].name, i != section ? PIXEL_GREY : in_rows ? PIXEL_WHITE : PIXEL_RED);
+        int high = UPPER_HIGH + (setup ? 16 : 0), help = HELP + (setup ? 16 : 0);
+        pixel_frame(SIDE_X, UPPER, SIDE_WIDE, high);
+        pixel_frame(LEFT, UPPER, WIDE - LEFT - 6, high);
+        pixel_frame(SIDE_X, help, WIDE - 12, HIGH - help - 6);
+        for (i = 0; i < pages(); i++) {
+            pixel_text(SIDE_X + 13, SIDE + i * SIDE_STEP, (setup ? steps : sections)[i].name, i != section ? PIXEL_GREY : in_rows ? PIXEL_WHITE : PIXEL_RED);
         }
-        if (section == CONTROLS) {
+        if (is_keys()) {
             pixel_text(KEYS, 14, "Keyboard / Mouse", in_rows && now()->kind == KEY && !column ? PIXEL_WHITE : PIXEL_GREY);
             pixel_text(KEYS_PAD, 14, "Controller", in_rows && now()->kind == KEY && column ? PIXEL_WHITE : PIXEL_GREY);
         }
-        for (i = 0; i < fit() && first + i < sections[section].count; i++) {
-            row_draw(&sections[section].rows[first + i], top() + i * STEP, in_rows && first + i == row);
+        for (i = first; i < first + fit() && i < page()->count; i++) {
+            row_draw(&page()->rows[i], row_at(i), in_rows && i == row);
         }
         if (first > 0) {
             arrow(WIDE - 18, 13, 1);
         }
-        if (first + fit() < sections[section].count) {
+        if (first + fit() < page()->count) {
             arrow(WIDE - 18, UPPER + UPPER_HIGH - 11, 0);
         }
-        text_in_lines(SIDE_X + 13, HELP + 7, WIDE - 38, in_rows ? now()->help : "Up / Down: Category     Right / Enter: Select     Esc / F1: Close", PIXEL_WHITE);
-        if (section == CONTROLS && !in_rows) {
+        text_in_lines(SIDE_X + 13, help + 7, WIDE - 38, in_rows ? help_now() : setup ? "Up / Down: Page     Right / Enter: Select" : "Up / Down: Category     Right / Enter: Select     Esc / F1: Close", PIXEL_WHITE);
+        if (is_keys() && !in_rows) {
             pixel_text(SIDE_X + 13, HELP + 22, "Menu keys cannot be changed.", PIXEL_GREY);
         }
     }

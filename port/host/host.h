@@ -31,6 +31,7 @@ void disc_loaded(unsigned sector, void *to);                            /* a fil
 
 /* video.c: the window, the picture, the pad and the time */
 int video_start(void);
+void video_setup(int new);
 int video_window_wide(void);                    /* how wide the window is to be, for its height and the picture's shape */
 void video_apply(void);                         /* the settings have changed */
 void video_blank(void);                         /* one more picture of the console's TV: 59.83 a second */
@@ -55,6 +56,8 @@ struct SDL_Renderer;
 union SDL_Event;
 int menu_open(void);
 void menu_toggle(void);
+int menu_in_setup(void);
+void menu_setup(int new);                         /* opens it as the setup of the first start */
 int menu_event(const union SDL_Event *e);       /* 1 = the menu has used it */
 void menu_buttons(unsigned held);               /* what the controller holds, for moving in the menu */
 void menu_forget(void);                         /* what draws it is about to go */
@@ -68,7 +71,7 @@ int card_store(void);
 
 typedef struct {
     const char *disc, *shots, *keys, *mouse, *press, *sound, *items, *say, *film, *other[4];
-    int tour;
+    int tour, setup;
     unsigned items_from;
     int frames, fast;                  /* fast: do not wait */
     unsigned watch;
@@ -80,6 +83,8 @@ extern Options options;
 const char *host_folder(void);                  /* where the program is */
 void host_log(const char *format, ...);
 int host_choose_other(int which);               /* asks for a disc with English conversations: 1 = the fans', 2 = the remake; 3 = the Saturn's; 4 = the Japanese one */
-void host_again(void);                          /* the program ends and starts again */
+int host_game_disc(void);                       /* in the setup: 0 = none yet, 1 = the Japanese one, 2 = with the English patch */
+void host_choose_game(void);
+void host_again(int setup);                     /* the program ends and starts again; 1 = with the setup, 0 = asks for the disc */
 void host_end(const char *why);                 /* the program ends, with a message if there is one */
 #endif
