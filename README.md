@@ -63,14 +63,15 @@ They are kept in `sephirah.ini` beside the program. **Start** (Enter) ends any f
 
 ## Saturn Features
 
-Some features of the Saturn original are missing from the PS1 version. F1, **Gameplay** restores them:
+Some features of the Saturn original are missing from the PS1 version. These are always restored:
 
-- *Saturn Animations*: the swaying Hungones, the spinning fans on floor 16, the Absolute God's feathers
-- *Saturn Ambience*: room ambience on floors 10 to 16 and the Tower enemy's rumble
-- *Seamless Music*: music keeps playing between floors
+- the swaying Hungones, the spinning fans on floor 16 and the Absolute God's feathers
+- room ambience on floors 10 to 16 and the Tower enemy's rumble
+- music that keeps playing between floors
 
-*Missable Scene* (on by default) opens a scene of the scene list that could be lost for good on the PlayStation. The Collector's line about pain needed fewer than 20 items in the item list, which
-never shrinks, and that he had never been hit. Now any three runs in a row without hitting him are enough.
+*Grates* (F1, Graphics): the metal grates of floors 1 to 9. PS1 has a redrawn lattice, Saturn the original slats. No Saturn disc is needed.
+
+*Missable Scene* (F1, Gameplay; on by default) prevents a scene from being permanently missed.
 
 *Cut Items* (off by default) adds eight items that were cut. Five are finished in the Saturn version, but no version ever lets you find one:
 
@@ -99,7 +100,7 @@ With a disc image of the Saturn version (Japan, T-33901G), every new game asks f
   - the Saturn's enemies on each floor, with their stats
   - larger floors, and the Saturn's numbers of enemies and items
   - 166 HP at the start, and the Saturn's item chances
-  - the Cursebringer on floor 4, and no Collector in the town
+  - the Cursebringer on floor 4, no Collector in the town, and no Archangel who stops you at the beginning
   - the Saturn's training dungeon instead of the three PS1 lessons: random floors with the Coffin Man's voice as a guide. It is 3, then 6, then 9 floors deep, with an item at the end each time
   - the Coffin Man's and the Archangel's Saturn dialogue in the town, and the lines that only the Saturn has for the Sentry Angel, Longneck and other characters. Lines that only the PS1 version has are left out
   - items you give to a Sense Sphere lie next to one in the town in your next life (up to ten)
@@ -176,7 +177,7 @@ if it does not find them, set them under F1, System. Without either, the convers
 [Zeptar](https://github.com/verdite-project/zeptar), the PC port of Shadow Tower, is the model for this project, and its
 software versions of the console's graphics and geometry processors are used here.
 
-The settings menu uses [Source Sans 3](https://github.com/adobe-fonts/source-sans) (SIL Open Font License, [third_party/fonts](third_party/fonts)), drawn by [stb_truetype](https://github.com/nothings/stb) (public domain). The letters of the game's English text are drawn for this project ([port/text/letters.txt](port/text/letters.txt)); the names of places between two floors are drawn with [TeX Gyre Schola](https://www.gust.org.pl/projects/e-foundry/tex-gyre/schola) (GUST Font License).
+The movie subtitles use [Source Sans 3](https://github.com/adobe-fonts/source-sans) (SIL Open Font License, [third_party/fonts](third_party/fonts)), drawn by [stb_truetype](https://github.com/nothings/stb) (public domain). The letters of the game's English text and of the settings menu are drawn for this project ([port/text/letters.txt](port/text/letters.txt)); the names of places between two floors are drawn with [TeX Gyre Schola](https://www.gust.org.pl/projects/e-foundry/tex-gyre/schola) (GUST Font License).
 
 ## License
 

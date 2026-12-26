@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "host.h"
+#include "controls.h"
 #include "gpu.h"
 #include "settings.h"
 #include "controls_host.h"

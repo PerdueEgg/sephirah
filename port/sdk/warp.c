@@ -265,7 +265,7 @@ u16 warp_status_screen(void) {
         g_progress.flags &= ~STORY_END_4;
     }
     controls_auto(going || options.warp ? g_state.buttons[0] : 0);      /* "Continue" chooses itself */
-    music_keep(settings.lost_music);
+    music_keep(1);                             /* it goes on from floor to floor, as on the Saturn */
     stops = n_status_screen();
     music_keep(0);
     controls_auto(0);

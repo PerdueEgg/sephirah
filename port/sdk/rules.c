@@ -127,16 +127,18 @@ static void apply(void) {
     }
 }
 
+/* Is there something to choose? (port/sdk/ruleset.c) */
+extern s32 rules_picked;
+s32 rules_asks(void) { return saturn_there() && options.rules != 0 && options.rules != 1 && (!options.frames || options.rules == 2); }
+
 /* A game begins (how = 0x100: a new one) or goes on. The program with the items' tables has just been loaded. */
 void rules_begin(s32 how) {
-    static const char *const names[] = {"PS1", "Saturn"};
-    static const char *const helps[] = {"PS1 progression with 31 floors and additional story. Smaller floors and weaker enemies.",
-        "Saturn progression with 21 larger floors. Tougher enemies and higher starting HP."};
     static const char *const ok[] = {"Continue"};
     static const char *const missing[] = {"This save uses the Saturn ruleset. PS1 rules apply until the Saturn disc is set under System."};
     if (how == 0x100) {
         below_new_game();
-        RULES = options.rules == 0 || options.rules == 1 ? options.rules : saturn_there() && (!options.frames || options.rules == 2) ? menu_ask("Ruleset", names, helps, 2) : 0;
+        RULES = options.rules == 0 || options.rules == 1 ? options.rules : rules_picked == 1;
+        rules_picked = -1;
     }
     told = 0;
     if ((RULES & 0xff) == 1 && !saturn_there() && !options.frames) {
@@ -213,4 +215,7 @@ extern void collector_comes(void);
 #define COLLECTOR(n) \
     Actor *(*before_collector_##n##_make)(void); \
     Actor *restored_collector_##n(void) { collector_comes(); return rules_saturn() ? 0 : before_collector_##n##_make(); }
+/* So did the Archangel who stands in the player's way at the very beginning: he sends one to the east, to the distorted ones. */
+Actor *(*before_archangel_5_make)(void);
+Actor *restored_archangel_5(void) { return rules_saturn() ? 0 : before_archangel_5_make(); }
 COLLECTOR(1) COLLECTOR(2) COLLECTOR(3) COLLECTOR(4) COLLECTOR(5) COLLECTOR(6) COLLECTOR(7) COLLECTOR(8) COLLECTOR(9)

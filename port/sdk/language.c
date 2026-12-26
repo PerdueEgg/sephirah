@@ -416,8 +416,12 @@ extern u16 title_name_texts[];
 extern u8 g_letter_high;
 
 extern void pointer_name(u8 *self), pointer_name_after(u8 *self);
+extern s32 rules_screen(u8 *self);              /* port/sdk/ruleset.c */
 static void language_name_screen(u8 *self) {
     s32 begins = !(*(u16 *)(self + 0x24) & 1);
+    if (rules_screen(self)) {
+        return;
+    }
     pointer_name(self);
     n_movie_name_screen(self);
     pointer_name_after(self);
@@ -484,6 +488,22 @@ static u8 *language_text_show_line(s32 font, u8 *text, u8 shade) {
         }
     }
     return 0;
+}
+
+/* A text of ours in the title program, so many dots wide and lines down. shade: 1 = lit */
+void language_say(const char *say, s32 x, s32 y, s32 wide, s32 down, s32 shade) {
+    s32 n, count = lay_out(say, wide);
+    for (n = 0; n < down; n++) {
+        RECT area;
+        area.x = x / 2 + 0x180;
+        area.y = y + 16 * n;
+        area.w = wide / 2;
+        area.h = 16;
+        text_line_at(n < count ? lines[n] : "", dots, wide, 0);
+        shades(dots, wide * 16, shade << 2);
+        LoadImage(&area, dots);
+        DrawSync(0);
+    }
 }
 
 static u8 *language_text_write_line(u16 *font, u8 *text, u8 *layer, u16 line_size, u8 shade) {

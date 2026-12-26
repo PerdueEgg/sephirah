@@ -164,8 +164,14 @@ changes. `port/sdk/cd.c` can put the Saturn's sound in the place of the film's o
 
 ## The settings
 
-`port/host/menu.c` draws them over the finished picture, and `port/host/video.c` keeps the game waiting inside the blank of a picture until they are closed: the
+`port/host/menu.c` draws them with the letters of the English texts and frames like the game's into a picture of 480 x 270 dots, `port/host/pixel.c` makes that as large as the
+window and lays it over the finished picture, and `port/host/video.c` keeps the game waiting inside the blank of a picture until they are closed: the
 game does not notice. `port/host/settings.c` keeps them in `sephirah.ini`.
+
+The question for the ruleset is not a part of them: `port/sdk/ruleset.c` is a screen of the title program itself, with the program's own frames, that stands before `name_screen`.
+
+`port/sdk/grates.c` changes one picture of the floors BF01 to BF09 and its colors before they go to the video memory. The Saturn's grates are still on the PlayStation's disc, in
+the pictures of the tower's entrance (`MAP\TURO.TXD`).
 
 ## Two habits of the console
 
@@ -206,7 +212,7 @@ keys and the sticks want. The game's side tells it whether one walks or is in a 
 ## Restored from the Saturn, and warps
 
 `docs/saturn.md` in the decompilation says what got lost. `port/sdk/restored.c` brings it back without a change to the game's code: a list in `port/host/patch.c` puts a function of
-ours before the game's, by name, whenever a floor's file is loaded, and `before_NAME` is the game's own one of that floor. The lost movements are angles converted by the wrong amount,
+ours before the game's, by name, whenever a floor's file is loaded, and `before_NAME` is the game's own one of that floor. All of it is always on. The lost movements are angles converted by the wrong amount,
 so that every step is a whole turn; the game's function still adds that, and ours adds the right one. The sounds are entries of a table that are 0 on the PlayStation.
 
 The music between floors is in `port/sdk/cd.c`: when the screen between two floors stops the disc, the piece moves into a player of its own. If the next floor asks for the same piece,

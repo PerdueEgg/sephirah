@@ -4,7 +4,7 @@
 #include "effect.h"
 #include "../host/settings.h"
 #include "../host/host.h"
-/* What got lost when the game came from the Saturn to the PlayStation (docs/saturn.md in the decompilation), each with a setting of its own.
+/* What got lost when the game came from the Saturn to the PlayStation (docs/saturn.md in the decompilation).
  *
  * Movements: some angles were converted by the wrong amount, so that every step is a whole turn. The game's own functions still run; what they add to an angle is
  * a whole turn and does not show, and here the right amount is added. `before` = the game's function of the floor that is loaded (port/host/patch.c). */
@@ -29,7 +29,7 @@ static s32 angle_kept(Actor *self, s16 now) {
 
 void restored_hanged_man_swing(Actor *self) {
     s32 moves = hanged->pause == 0, was = self->turn.x, e;
-    if (!settings.lost_moves || !moves) {
+    if (!moves) {
         before_hanged_man_swing(self);
         return;
     }
@@ -43,10 +43,6 @@ void restored_hanged_man_swing(Actor *self) {
 
 void restored_hanged_man_go(Actor *self) {
     s32 state = actor_info(self)->state, e;
-    if (!settings.lost_moves) {
-        before_hanged_man_go(self);
-        return;
-    }
     e = angle_kept(self, self->turn.z);
     before_hanged_man_go(self);
     if (actor_info(self)->state == state) {
@@ -58,7 +54,7 @@ void restored_hanged_man_go(Actor *self) {
 void restored_hanged_man_ground_strike(Actor *self) {
     s32 strikes = ((u8 *)self)[0x58] == 1;
     before_hanged_man_ground_strike(self);
-    if (settings.lost_moves && strikes) {
+    if (strikes) {
         self->turn.x = 0x100;                   /* bends forward */
     }
 }
@@ -75,7 +71,7 @@ static void square_add(Actor *self, s32 x, s32 y, s32 z) {
 void restored_square_tremble(Actor *self) {
     static const s32 steps[3][2] = {{8, 0x800}, {-0x10, -0x1000}, {0x10, 0x1000}};
     u8 step = ((u8 *)self)[0x1c];
-    if (settings.lost_moves && step < 3) {
+    if (step < 3) {
         s32 by = steps[step][0] - steps[step][1];
         square_add(self, by, by, by);
     }
@@ -83,16 +79,14 @@ void restored_square_tremble(Actor *self) {
 }
 
 void restored_square_spin(Actor *self) {
-    if (settings.lost_moves) {
-        square_add(self, 0, 0, 0xa0 + 0x6000);
-    }
+    square_add(self, 0, 0, 0xa0 + 0x6000);
     before_bf13_square_spin(self);
 }
 
 void restored_square_sway(Actor *self) {
     static const s32 steps[5] = {0, 0x10, -0x10, -0x10, 0x10};
     u8 step = ((u8 *)self)[0x1c];
-    if (settings.lost_moves && step < 5) {
+    if (step < 5) {
         square_add(self, 0, steps[step] - steps[step] * 0x100, 0);
     }
     before_bf13_square_sway(self);
@@ -104,7 +98,7 @@ void restored_reaper_blade_thrown(void *effect) {
     Effect *self = effect;
     s32 begins = !(self->state & STARTED);
     before_reaper_blade_thrown(self);
-    if (settings.lost_moves && begins) {        /* from its second picture on */
+    if (begins) {        /* from its second picture on */
         self->turn.z = 0xe40;
     }
 }
@@ -112,12 +106,12 @@ void restored_reaper_blade_thrown(void *effect) {
 void restored_absolute_god_feather(void *effect) {
     Effect *self = effect;
     s32 going = self->state & STARTED, adds;
-    if (settings.lost_moves && going) {         /* before it draws */
+    if (going) {         /* before it draws */
         adds = (self->speed.x << 2) + (self->speed.x < 0 ? -0xa000 : 0xa000);
         self->turn.z += (adds >> 8) - (s16)adds;
     }
     before_absolute_god_feather(self);
-    if (settings.lost_moves && !going && self->state & STARTED) {
+    if (!going && self->state & STARTED) {
         adds = (self->speed.x << 2) + (self->speed.x < 0 ? -0xa000 : 0xa000);
         self->turn.z += (adds >> 8) - (s16)adds;
     }
@@ -131,7 +125,7 @@ void restored_tower_choose(Actor *self) {
     u8 *w = &wait[(self - g_actors) & 127];
     s32 state = actor_info(self)->state;
     before_tower_choose(self);
-    if (!settings.lost_sounds || actor_info(self)->state != state) {
+    if (actor_info(self)->state != state) {
         *w = 0;
     } else if (*w == 0) {
         *w = 15;
@@ -152,7 +146,7 @@ void restored_room_sounds(u16 region) {
     s32 i, k;
     for (i = 0; i < 6; i++) {
         for (k = 0; k < 2; k++) {
-            g_room_sound_pairs[lost[i][0] - 1][k] = settings.lost_sounds ? lost[i][1 + k] : 0;
+            g_room_sound_pairs[lost[i][0] - 1][k] = lost[i][1 + k];
         }
     }
     n_room_sounds_update(region);

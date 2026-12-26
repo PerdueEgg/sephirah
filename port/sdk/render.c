@@ -303,7 +303,9 @@ static void eye_fine(Eye *eye, float across, float down) {
 void render_scene_begin(void) {
     static DrawJob jobs[MORE_JOBS];
     s32 n, by = render_squeeze();
+    extern void grates_update(void);
     static DepthNode nodes[(MORE_FRAMES + 1) * 1020];
+    grates_update();
     g_more_used = 0;
     ((Frame *)0x80800000 + g_frame_index * MORE_FRAMES)->used = 0;
     n_game_scene_begin();
@@ -422,11 +424,12 @@ static void picture_to_its_edge(FloorData *floor) {
 }
 
 /* A floor has been loaded, and its pictures are about to go to the video memory. */
-extern void n_floor_images_load(FloorData *floor);
+extern void n_floor_images_load(FloorData *floor), grates_choose(FloorData *floor);
 void render_floor_load(FloorData *floor) {
     corners_meet(floor->models_a);
     corners_meet(floor->models_b);
     picture_to_its_edge(floor);
+    grates_choose(floor);
     n_floor_images_load(floor);
 }
 

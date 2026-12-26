@@ -6,13 +6,13 @@
 #include "host.h"
 #include "settings.h"
 #include "type.h"
+#include "pixel.h"
 #include "controls.h"
 #include "warp.h"
 
-/* Everything is laid out on 480 x 270 dots, and drawn as large as the window allows. */
-#define WIDE 480
-#define HIGH 270
-enum { SECTIONS = 11, CONTROLS = 7, ROWS = 20, LEFT = 118, TOP = 44, SIDE = 36, STEP = 17, FIT = 10, ASK_LEFT = 110, ASK_TOP = 106 };
+/* Everything is laid out on 480 x 270 dots (pixel.h): the pages at the left, what is on one beside them, and below what the chosen option does. */
+enum { SECTIONS = 11, CONTROLS = 7, ROWS = 20, SIDE_X = 6, SIDE_WIDE = 108, LEFT = 118, UPPER = 6, UPPER_HIGH = 196, SIDE = 13, SIDE_STEP = 16, STEP = 17, NAME = LEFT + 13, VALUE = 318,
+    BAR = 100, HELP = 206, ASK_LEFT = 90, ASK_WIDE = 300, ASK_TOP = 92 };
 
 typedef struct {
     const char *name, *help;
@@ -23,7 +23,7 @@ typedef struct {
 enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER, WARP_NAMED, PRESET };
 
 /* How to word these: 1 or 2 words that other games use, Title Case; a description of at most two short sentences that begins with what the option does. */
-static const char *const on_off[] = {"Off", "On"}, *const filters[] = {"Nearest", "Bilinear", "Sharp Bilinear"}, *const depths[] = {"PS1", "Per-Pixel"}, *const crts[] = {"Off", "Subtle", "Strong"},
+static const char *const on_off[] = {"Off", "On"}, *const filters[] = {"Nearest", "Bilinear"}, *const depths[] = {"PS1", "Per-Pixel"}, *const crts[] = {"Off", "Subtle", "Strong"},
     *const renderers[] = {"Original", "Enhanced"}, *const lights[] = {"PS1", "Saturn"}, *const shapes[] = {"Match Window", "16:10", "16:9", "21:9", "32:9", "4:3"},
     *const sizes[] = {"Match Window", "1x (240p)", "2x (480p)", "3x (720p)", "4x (960p)", "5x (1200p)", "6x (1440p)", "7x (1680p)", "8x (1920p)", "9x (2160p)"},
     *const languages[] = {"Japanese", "English"}, *const ways[] = {"Original", "Modern"}, *const talks[] = {"Japanese", "Fan Translation", "Official (PS2)"}, *const percent[] = {"%"};
@@ -35,10 +35,7 @@ static int preset;                              /* only to be shown: preset_is()
 static const Row gameplay[] = {
     {"Preset", "Sets Collected Marker, Depth Display, Map Mode, Translation and Voice Acting. Remake matches the PS2 version and requires its disc.", &preset, PRESET, 0, 1, 1, presets},
     {"Skip Movies", "Press Start to skip any movie. When off, only movies you have already seen can be skipped.", &settings.skip_films, SWITCH, 0, 1, 1, on_off},
-    {"Saturn Animations", "Restores Saturn animations missing on PS1, such as the swaying Hungones and spinning fans on floor 16.", &settings.lost_moves, SWITCH, 0, 1, 1, on_off},
-    {"Saturn Ambience", "Restores Saturn room ambience on floors 10 to 16 and the Tower enemy's rumble.", &settings.lost_sounds, SWITCH, 0, 1, 1, on_off},
-    {"Seamless Music", "Keeps music playing between floors, as on Saturn. When off, music restarts on every floor.", &settings.lost_music, SWITCH, 0, 1, 1, on_off},
-    {"Missable Scene", "Unlocks the Collector's missable scene after three runs in a row without hitting him. The PS1 item list limit is removed.", &settings.missable, SWITCH, 0, 1, 1, on_off},
+    {"Missable Scene", "Prevents a scene from being permanently missed.", &settings.missable, SWITCH, 0, 1, 1, on_off},
     {"Cut Items", "Adds eight cut items to the items you can find: two wings, two torturers, two bones, a parasite and a box.", &settings.cut_items, SWITCH, 0, 1, 1, on_off},
     {"Collected Marker", "Marks items already on the Item List in the inventory description. Dot adds a dot; Color shows collected names in red and others in white.", &settings.known_color, SWITCH, 0, 1, 1, markers},
     {"Depth Display", "Unit for the current depth in the HUD, the inventory and between floors. One floor is 100 Cubits.", &settings.cubits, SWITCH, 0, 1, 1, depth_units},
@@ -61,11 +58,12 @@ static const Row display[] = {
 };
 static const Row graphics[] = {
     {"Lighting", "Saturn lighting has deeper blacks, stronger colors and less distance darkening.", &settings.saturn_light, SWITCH, 0, 1, 1, lights},
-    {"Texture Filtering", "Filtering for 3D textures. Sharp Bilinear keeps texels square with soft edges.", &settings.smooth_pictures, NAMED, 0, 2, 1, filters},
+    {"Texture Filtering", "Filtering for 3D textures. Nearest keeps pixels sharp; Bilinear smooths them.", &settings.smooth_pictures, SWITCH, 0, 1, 1, filters},
     {"2D Filtering", "Filtering for movies and the Original renderer.", &settings.smooth, SWITCH, 0, 1, 1, filters},
     {"Anti-Aliasing", "MSAA. Smooths 3D edges.", &settings.samples, DOUBLED, 1, 8},
     {"Anisotropic Filtering", "Keeps angled floors and walls sharp without shimmer.", &settings.finer, DOUBLED, 1, 16},
     {"Depth Sorting", "Per-Pixel uses a depth buffer and fixes polygons drawn in the wrong order. PS1 sorts whole polygons.", &settings.depth, SWITCH, 0, 1, 1, depths},
+    {"Grates", "Metal grates on floors 1 to 9. Saturn uses the original slatted design; PS1 replaced it with lattice windows.", &settings.grates, SWITCH, 0, 1, 1, lights},
     {"Movies", "PS1 movies have better picture quality. Saturn movies have a different opening and require the Saturn disc.", &settings.saturn_films, SWITCH, 0, 1, 1, lights},
     {"Reduce Pop-In", "Draws walls, creatures and objects until the fog hides them.", &settings.reach, SWITCH, 0, 1, 1, on_off},
     {"Fog Distance", "Distance at which fog starts. Higher values increase visibility.", &settings.fog, PERCENT, 50, 400, 10, percent},
@@ -180,6 +178,8 @@ void menu_toggle(void) {
 }
 
 static const Row *now(void) { return &sections[section].rows[row]; }
+static int top(void) { return section == CONTROLS ? 32 : 15; }  /* that page has a line above */
+static int fit(void) { return section == CONTROLS ? 9 : 10; }
 
 /* What a preset sets. 0 = as on the PlayStation, 1 = as in the remake, 2 = some of each */
 static const struct { int *at, is[2]; } parts[] = {{&settings.known_color, {0, 1}}, {&settings.cubits, {0, 1}}, {&settings.map_live, {0, 1}}, {&settings.dialogue, {1, 2}}, {&settings.voices, {0, 1}}};
@@ -277,7 +277,7 @@ static void move(int x, int y) {
     } else if (x < 0) {
         in_rows = 0;
     }
-    first = row < first ? row : row >= first + FIT ? row - FIT + 1 : first;
+    first = row < first ? row : row >= first + fit() ? row - fit() + 1 : first;
 }
 
 static void ok(void) {
@@ -336,7 +336,7 @@ static int inside(float x, float y, float w, float h) { return mouse_x >= x && m
 static void pointed(int click) {
     int i;
     for (i = 0; i < ask.count; i++) {
-        if (inside(ASK_LEFT, ASK_TOP + i * STEP, WIDE - 2 * ASK_LEFT, STEP)) {
+        if (inside(ASK_LEFT, ASK_TOP + 9 + i * STEP, ASK_WIDE, STEP)) {
             ask.at = i;
             if (click) {
                 ok();
@@ -348,20 +348,23 @@ static void pointed(int click) {
         return;
     }
     for (i = 0; i < SECTIONS; i++) {
-        if (click && inside(14, SIDE + i * STEP, LEFT - 24, STEP)) {
+        if (click && inside(SIDE_X, SIDE + i * SIDE_STEP, SIDE_WIDE, SIDE_STEP)) {
             section = i;
             row = first = in_rows = sure = 0;
             return;
         }
     }
-    for (i = 0; i < FIT && first + i < sections[section].count; i++) {
-        if (inside(LEFT, TOP + i * STEP, WIDE - LEFT - 14, STEP)) {
+    for (i = 0; i < fit() && first + i < sections[section].count; i++) {
+        if (inside(LEFT, top() + i * STEP, WIDE - LEFT - 6, STEP)) {
             sure = row == first + i ? sure : 0;
             row = first + i;
             in_rows = 1;
             if (click && now()->kind == PERCENT) {
                 const Row *r = now();
-                int v = mouse_x < 330 ? 0 : (mouse_x - 330) * (r->high - r->low) / 100;
+                int v = mouse_x < VALUE ? 0 : (mouse_x - VALUE) * (r->high - r->low) / BAR;
+                if (mouse_x < VALUE - 8) {
+                    return;                     /* its name, not the bar */
+                }
                 v = r->low + (v + r->step / 2) / r->step * r->step;
                 *r->at = v > r->high ? r->high : v;
                 video_apply();
@@ -479,23 +482,15 @@ void menu_buttons(unsigned held) {
 
 /* ---- drawing ---- */
 
-static void box(SDL_Renderer *to, float x, float y, float w, float h, unsigned color) {
-    SDL_FRect r = {off_x + x * scale, off_y + y * scale, w * scale, h * scale};
-    SDL_SetRenderDrawBlendMode(to, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(to, color >> 24, color >> 16, color >> 8, color);
-    SDL_RenderFillRect(to, &r);
-}
-
-static void text(SDL_Renderer *to, float x, float y, const char *say, unsigned color) { type_draw(to, off_x + x * scale, off_y + (y - 1) * scale, scale, say, color); }
-
-static void text_in_lines(SDL_Renderer *to, float x, float y, int room, const char *say, unsigned color) {
+/* Up to so many lines, each as long as there is room. */
+static void text_in_lines(int x, int y, int room, const char *say, unsigned color) {
     char line[200];
     while (*say) {
         int n = 0, good = 0;
         for (;;) {
             if (say[n] == ' ' || !say[n]) {
                 snprintf(line, sizeof line, "%.*s", n, say);
-                if (good && type_wide(line) > room) {
+                if (good && pixel_wide(line) > room) {
                     break;
                 }
                 good = n;
@@ -506,8 +501,8 @@ static void text_in_lines(SDL_Renderer *to, float x, float y, int room, const ch
             n++;
         }
         snprintf(line, sizeof line, "%.*s", good, say);
-        text(to, x, y, line, color);
-        y += 14;
+        pixel_text(x, y, line, color);
+        y += 15;
         say += good;
         while (*say == ' ') {
             say++;
@@ -515,107 +510,125 @@ static void text_in_lines(SDL_Renderer *to, float x, float y, int room, const ch
     }
 }
 
-void menu_forget(void) { type_forget(); }
+void menu_forget(void) {
+    type_forget();
+    pixel_forget();
+}
 
-#define PALE 0xe8dcc8ff
-#define DIM 0x9a8f80ff
-#define LIT 0xffb070ff
-#define RUST 0x7a2a18c0
+static void arrow(int x, int y, int up) {       /* there is more */
+    int i;
+    for (i = 0; i < 4; i++) {
+        pixel_box(x - i, up ? y + i : y + 3 - i, 2 * i + 1, 1, PIXEL_GREY);
+    }
+}
+
+/* A bar like those for HP and VT. */
+static void bar(int x, int y, int part) {
+    pixel_box(x - 1, y - 1, BAR + 2, 6, 0x181c24ff);
+    pixel_box(x, y, BAR, 4, 0x35353cff);
+    pixel_box(x, y, part, 1, 0xc8b08cff);
+    pixel_box(x, y + 1, part, 1, 0xfff4d8ff);
+    pixel_box(x, y + 2, part, 1, 0xe0d0a8ff);
+    pixel_box(x, y + 3, part, 1, 0x8a6a42ff);
+}
+
+static void ask_draw(void) {
+    int i;
+    pixel_frame(ASK_LEFT, ASK_TOP - 34, ASK_WIDE, 30);
+    pixel_text(ASK_LEFT + 14, ASK_TOP - 27, ask.title, PIXEL_WHITE);
+    pixel_frame(ASK_LEFT, ASK_TOP, ASK_WIDE, 18 + ask.count * STEP);
+    for (i = 0; i < ask.count; i++) {
+        pixel_text(ASK_LEFT + 14, ASK_TOP + 9 + i * STEP, ask.names[i], i == ask.at ? PIXEL_RED : PIXEL_WHITE);
+    }
+    pixel_frame(ASK_LEFT, ASK_TOP + 22 + ask.count * STEP, ASK_WIDE, 62);
+    text_in_lines(ASK_LEFT + 14, ASK_TOP + 31 + ask.count * STEP, ASK_WIDE - 26, ask.helps[ask.at], PIXEL_WHITE);
+}
+
+static void row_draw(const Row *r, int y, int is) {
+    unsigned color = is ? PIXEL_RED : PIXEL_WHITE;
+    char say[80];
+    const char *value = say;
+    pixel_text(NAME, y, r->name, color);
+    *say = 0;
+    if (r->kind == SWITCH || r->kind == NAMED || r->kind == OTHER_KEYS) {
+        value = r->names[r->at == &settings.english && disc_is_patched() ? 1 : *r->at];
+    } else if (r->kind == PRESET) {
+        value = presets[preset_is()];
+    } else if (r->kind == CHOICE) {
+        snprintf(say, sizeof say, "%d x %d", video_window_wide(), *r->at);
+    } else if (r->kind == DOUBLED) {
+        snprintf(say, sizeof say, *r->at > 1 ? "%dx" : "Off", *r->at);
+    } else if (r->kind == PERCENT) {
+        bar(VALUE, y + 6, (*r->at - r->low) * BAR / (r->high - r->low));
+        snprintf(say, sizeof say, "%d%s", *r->at, r->names ? r->names[0] : "");
+        pixel_text(VALUE + BAR + 10, y, say, color);
+        return;
+    } else if (r->kind == WARP || r->kind == WARP_NUMBER || r->kind == WARP_NAMED) {
+        if (r->kind == WARP_NAMED) {
+            snprintf(say, sizeof say, "< %s >", r->names[*r->at]);
+        } else {
+            snprintf(say, sizeof say, r->kind == WARP ? "Go" : *r->at ? "< %d >" : "< Town >", *r->at);
+        }
+        if (!controls_stage()) {
+            value = "In-Game Only";
+            color = PIXEL_GREY;
+        }
+    } else if (r->kind == KEY && is && waiting) {
+        pixel_text(236, y, "Press a key or button...", color);
+        return;
+    } else if (r->kind == KEY) {
+        static const int places[SLOTS] = {236, 300, 362, 420};
+        int k;
+        for (k = 0; k < SLOTS; k++) {
+            const char *name = settings_bind_name(k, settings.binds[r->low][k], 0);
+            pixel_text(places[k], y, k % 2 && !strcmp(name, "-") ? "" : name, color);
+        }
+        return;
+    } else if (r->kind == ENGLISH_DISC) {
+        value = dialogue_have(r->low) ? "Found" : "Not Set";
+        color = is || dialogue_have(r->low) ? color : PIXEL_GREY;
+    } else if (is && sure) {
+        value = "Press again to confirm";
+    }
+    pixel_text(VALUE, y, value, color);
+}
 
 void menu_draw(SDL_Renderer *to) {
     int w, h, i;
-    const Row *r;
-    char say[80];
     SDL_GetRenderOutputSize(to, &w, &h);
     scale = w * HIGH > h * WIDE ? h / (float)HIGH : w / (float)WIDE;
     off_x = (int)((w - WIDE * scale) / 2);
     off_y = (int)((h - HIGH * scale) / 2);
     SDL_SetRenderDrawBlendMode(to, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(to, 0, 0, 0, 150);
+    SDL_SetRenderDrawColor(to, 0, 0, 0, 110);
     SDL_RenderFillRect(to, 0);
+    pixel_clear();
     if (ask.count) {
-        box(to, ASK_LEFT - 20, 70, WIDE - 2 * ASK_LEFT + 40, 130, 0x100a08f0);
-        text(to, ASK_LEFT, 76, ask.title, LIT);
-        box(to, ASK_LEFT - 20, 95, WIDE - 2 * ASK_LEFT + 40, 1, RUST);
-        for (i = 0; i < ask.count; i++) {
-            if (i == ask.at) {
-                box(to, ASK_LEFT - 6, ASK_TOP + i * STEP, WIDE - 2 * ASK_LEFT + 12, STEP - 1, RUST);
-            }
-            text(to, ASK_LEFT, ASK_TOP + i * STEP, ask.names[i], i == ask.at ? 0xffffffff : PALE);
+        ask_draw();
+    } else {
+        pixel_frame(SIDE_X, UPPER, SIDE_WIDE, UPPER_HIGH);
+        pixel_frame(LEFT, UPPER, WIDE - LEFT - 6, UPPER_HIGH);
+        pixel_frame(SIDE_X, HELP, WIDE - 12, HIGH - HELP - 6);
+        for (i = 0; i < SECTIONS; i++) {
+            pixel_text(SIDE_X + 13, SIDE + i * SIDE_STEP, sections[i].name, i != section ? PIXEL_GREY : in_rows ? PIXEL_WHITE : PIXEL_RED);
         }
-        box(to, ASK_LEFT - 20, 150, WIDE - 2 * ASK_LEFT + 40, 1, RUST);
-        text_in_lines(to, ASK_LEFT, 155, WIDE - 2 * ASK_LEFT, ask.helps[ask.at], DIM);
-        return;
-    }
-    box(to, 6, 6, WIDE - 12, HIGH - 12, 0x100a08e0);
-    box(to, 6, 30, WIDE - 12, 1, RUST);
-    box(to, LEFT - 8, 31, 1, HIGH - 76, RUST);
-    box(to, 6, HIGH - 45, WIDE - 12, 1, RUST);
-    text(to, 16, 11, "SEPHIRAH", LIT);
-    text(to, LEFT, 11, sections[section].name, PALE);
-    for (i = 0; i < SECTIONS; i++) {
-        if (i == section) {
-            box(to, 12, SIDE + i * STEP, LEFT - 24, STEP - 1, in_rows ? 0x7a2a1850 : RUST);
+        if (section == CONTROLS) {
+            pixel_text(236, 14, "Keyboard / Mouse", PIXEL_GREY);
+            pixel_text(362, 14, "Controller", PIXEL_GREY);
         }
-        text(to, 18, SIDE + i * STEP, sections[i].name, i == section ? PALE : DIM);
-    }
-    if (section == CONTROLS) {
-        text(to, 215, 28, "Keyboard / Mouse", DIM);
-        text(to, 356, 28, "Controller", DIM);
-    }
-    for (i = 0; i < FIT && first + i < sections[section].count; i++) {
-        int y = TOP + i * STEP, is = in_rows && first + i == row;
-        unsigned color = is ? 0xffffffff : PALE;
-        r = &sections[section].rows[first + i];
-        if (is) {
-            box(to, LEFT - 4, y, WIDE - LEFT - 8, STEP - 1, RUST);
+        for (i = 0; i < fit() && first + i < sections[section].count; i++) {
+            row_draw(&sections[section].rows[first + i], top() + i * STEP, in_rows && first + i == row);
         }
-        text(to, LEFT + 2, y, r->name, color);
-        if (r->kind == SWITCH || r->kind == NAMED || r->kind == OTHER_KEYS) {
-            text(to, 330, y, r->names[r->at == &settings.english && disc_is_patched() ? 1 : *r->at], color);
-        } else if (r->kind == PRESET) {
-            text(to, 330, y, presets[preset_is()], color);
-        } else if (r->kind == CHOICE) {
-            snprintf(say, sizeof say, "%d x %d", video_window_wide(), *r->at);
-            text(to, 330, y, say, color);
-        } else if (r->kind == DOUBLED) {
-            snprintf(say, sizeof say, *r->at > 1 ? "%dx" : "Off", *r->at);
-            text(to, 330, y, say, color);
-        } else if (r->kind == PERCENT) {
-            box(to, 330, y + 7, 100, 3, 0x000000ff);
-            box(to, 330, y + 7, (*r->at - r->low) * 100 / (r->high - r->low), 3, LIT);
-            snprintf(say, sizeof say, "%d%s", *r->at, r->names ? r->names[0] : "");
-            text(to, 435, y, say, color);
-        } else if (r->kind == WARP || r->kind == WARP_NUMBER || r->kind == WARP_NAMED) {
-            if (r->kind == WARP_NAMED) {
-                snprintf(say, sizeof say, "< %s >", r->names[*r->at]);
-            } else snprintf(say, sizeof say, r->kind == WARP ? "Go" : *r->at ? "< %d >" : "< Town >", *r->at);
-            text(to, 330, y, controls_stage() ? say : "In-Game Only", controls_stage() ? color : DIM);
-        } else if (r->kind == KEY) {
-            if (is && waiting) {
-                text(to, 230, y, "Press a key or button...", LIT);
-            } else {
-                static const int places[SLOTS] = {215, 285, 356, 420};
-                int k;
-                for (k = 0; k < SLOTS; k++) {
-                    const char *name = settings_bind_name(k, settings.binds[r->low][k], 0);
-                    text(to, places[k], y, k % 2 && !strcmp(name, "-") ? "" : name, color);
-                }
-            }
-        } else if (r->kind == ENGLISH_DISC) {
-            text(to, 330, y, dialogue_have(r->low) ? "Found" : "Not Set", dialogue_have(r->low) ? color : LIT);
-        } else if (is && sure) {
-            text(to, 330, y, "Press again to confirm", LIT);
+        if (first > 0) {
+            arrow(WIDE - 18, 13, 1);
+        }
+        if (first + fit() < sections[section].count) {
+            arrow(WIDE - 18, UPPER + UPPER_HIGH - 11, 0);
+        }
+        text_in_lines(SIDE_X + 13, HELP + 7, WIDE - 38, in_rows ? now()->help : "Up / Down: Category     Right / Enter: Select     Esc / F1: Close", PIXEL_WHITE);
+        if (section == CONTROLS && !in_rows) {
+            pixel_text(SIDE_X + 13, HELP + 22, "Menu keys cannot be changed.", PIXEL_GREY);
         }
     }
-    if (first > 0) {
-        text(to, WIDE - 40, 28, "more", DIM);
-    }
-    if (first + FIT < sections[section].count) {
-        text(to, WIDE - 40, TOP + FIT * STEP - 4, "more", DIM);
-    }
-    text_in_lines(to, 16, HIGH - 42, WIDE - 34, in_rows ? now()->help : "Up / Down: Category     Right / Enter: Select     Esc / F1: Close", DIM);
-    if (section == CONTROLS && !in_rows) {
-        text(to, 16, HIGH - 28, "Menu keys cannot be changed.", DIM);
-    }
+    pixel_show(to, (int)off_x, (int)off_y, (int)(WIDE * scale + 0.5f), (int)(HIGH * scale + 0.5f));
 }
