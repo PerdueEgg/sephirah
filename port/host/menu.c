@@ -48,7 +48,7 @@ static const Row language[] = {
     {"Language", "Language of all text.", &settings.english, SWITCH, 0, 1, 1, languages},
     {"Translation", "Fan Translation requires the fan translation disc. Official uses the names and dialogue of the PS2 version and requires its disc.", &settings.dialogue, NAMED, 1, 2, 1, talks},
     {"Item Icons", "Shows the fan translation's item type icons before item names. Requires the fan translation disc.", &settings.item_icons, SWITCH, 0, 1, 1, on_off},
-    {"Movie Subtitles", "Shows English subtitles in movies, in the selected translation. Saturn movies require a disc with the fan patch.", &settings.film_words, SWITCH, 0, 1, 1, on_off},
+    {"Movie Subtitles", "Shows English subtitles in movies. If the Game Disc has the fan patch, the Japanese Disc is required for them to follow Translation.", &settings.film_words, SWITCH, 0, 1, 1, on_off},
 };
 static const Row display[] = {
     {"Fullscreen", "Borderless fullscreen at desktop resolution. Toggle with F11 or Alt+Enter.", &settings.fullscreen, SWITCH, 0, 1, 1, on_off},
@@ -98,9 +98,10 @@ static const Row handling[] = {
 };
 static const Row computer[] = {
     {"Game Disc", "PS1 disc image, Japanese or with fan patch 1.0.2 applied. Selecting another restarts the program; unsaved progress is lost.", 0, OTHER_DISC},
-    {"Fan Translation Disc", "Track 1 (.bin) of the PS1 disc with fan patch 1.0.2 applied. Used for dialogue and subtitles.", 0, ENGLISH_DISC, 1},
+    {"Fan Translation Disc", "Track 1 (.bin) of the PS1 disc with fan patch 1.0.2 applied. Used for dialogue and names.", 0, ENGLISH_DISC, 1},
     {"Saturn Disc", "Track 1 (.bin) of the Saturn disc, Japanese or with fan patch 1.0.1 applied. Used for the Saturn ruleset and movies.", 0, ENGLISH_DISC, 3},
     {"PS2 Disc", "Disc image (.iso) of the US PS2 version. Used for the official dialogue and voice acting.", 0, ENGLISH_DISC, 2},
+    {"Japanese Disc", "Track 1 (.bin) of the original PS1 disc. Provides movies without built-in English text when the Game Disc has the fan patch.", 0, ENGLISH_DISC, 4},
     {"Quit Game", "Closes the program. Unsaved progress is lost.", 0, QUIT},
 };
 static int warp_to = 1, warp_below = 1, give, story;

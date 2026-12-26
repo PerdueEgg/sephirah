@@ -152,7 +152,7 @@ static const Say end03b[] = {
     {594, 627, 'c', 0, 187, 1598, 19, 19, "Give me back my pain, my suffering!"},
     {632, 666, 'c', 0, 187, 1598, 20, 20, "I need pain to control myself!"},
     {671, 750, 'l', 30, 24, 1598, 21, 21, "That's right. Get away from her!"},
-    {685, 750, 'l', 30, 40, 1598, 22, 22, "God's pain was taken away and is being cultivated as the Littles."},
+    {685, 750, 'l', 30, 40, 1598, 22, 22, "God's pain was taken away and is being cultivated as Angelic Insects."},
     {715, 750, 'l', 30, 72, 1598, 23, 23, "Those who know no pain can't control themselves!"}, {0}};
 
 static const Gone end04_gone[] = {{47, 80, 130, 181, 190, 203},
@@ -184,22 +184,22 @@ static const Say end04[] = {
     {543, 580, 'c', 0, 122, 1602, 14, 14, "I don't care. You are dearer to me than the world."},
     {582, 657, 'l', 30, 24, 1602, 15, 15, "Set me free!"},
     {617, 657, 'l', 30, 44, 1602, 16, 16, "There is no talking to you!"},
-    {662, 701, 'l', 30, 104, 1602, 2, 2, "<Owaa>"},
+    {662, 701, 'l', 30, 104, 1602, 2, 2, "<O wa a>"},
     {702, 778, 'l', 30, 24, 1602, 17, 17, "Can't you hear me?"},
     {739, 778, 'l', 30, 44, 1602, 18, 18, "Damn it, have the two of you become distorted?"},
-    {781, 857, 'l', 30, 84, 1602, 2, 2, "<Owaa>"},
-    {802, 857, 'l', 30, 104, 1602, 2, 2, "<Owaa>"},
-    {824, 857, 'l', 30, 124, 1602, 2, 2, "<Owaa>"},
-    {871, 1054, 'l', 30, 24, 1602, 20, 20, "Littles? Where did you get in from?"},
+    {781, 857, 'l', 30, 84, 1602, 2, 2, "<O wa a>"},
+    {802, 857, 'l', 30, 104, 1602, 2, 2, "<O wa a>"},
+    {824, 857, 'l', 30, 124, 1602, 2, 2, "<O wa a>"},
+    {871, 1054, 'l', 30, 24, 1602, 20, 20, "Angelic Insects? Where did you get in from?"},
     {905, 1054, 'l', 30, 44, 1602, 21, 21, "You can't live outside of your tubes. Flying without losing your lives should be impossible."},
     {950, 1054, 'l', 30, 124, 1602, 23, 23, "What does this mean?"},
-    {1080, 1200, 'l', 30, 84, 1602, 24, 24, "<Owaa>"},
-    {1119, 1200, 'l', 30, 104, 1602, 25, 25, "<Owaa, the master of this house is ill>"},
-    {1160, 1200, 'l', 30, 124, 1602, 26, 26, "<Owaa>"},
+    {1080, 1200, 'l', 30, 84, 1602, 24, 24, "<O wa a>"},
+    {1119, 1200, 'l', 30, 104, 1602, 25, 25, "<O wa a, the master of this house is ill>"},
+    {1160, 1200, 'l', 30, 124, 1602, 26, 26, "<O wa a>"},
     {1230, 1281, 'l', 30, 24, 1602, 27, 27, "The pain is going back!"},
-    {1290, 1400, 'l', 30, 84, 1602, 24, 24, "<Owaa>"},
-    {1331, 1400, 'l', 30, 104, 1602, 24, 24, "<Owaa>"},
-    {1369, 1400, 'l', 30, 124, 1602, 24, 24, "<Owaa>"},
+    {1290, 1400, 'l', 30, 84, 1602, 24, 24, "<O wa a>"},
+    {1331, 1400, 'l', 30, 104, 1602, 24, 24, "<O wa a>"},
+    {1369, 1400, 'l', 30, 124, 1602, 24, 24, "<O wa a>"},
     {1629, 1659, 'c', 0, 187, 1602, 28, 28, "The past comes back to life..."},
     {1661, 1692, 'c', 0, 187, 1602, 29, 29, "The pain has returned."},
     {1712, 1860, 'f', 138, 55, 0, 0, 0, "We are one, and yet not one."}, {1745, 1808, 'f', 160, 130, 0, 0, 0, "What will become of us?"}, {1790, 1876, 'f', 196, 92, 0, 0, 0, "Baroques are within all things."},
@@ -216,11 +216,12 @@ static const struct Film *film;
 static double now;
 
 /* Do these films get our lines? */
-int film_words_wanted(void) { return settings.film_words && text_is_english(); }
+/* (The films of the disc with the English patch have large English letters over the Japanese ones. They stay as they are if there is no Japanese disc.) */
+int film_words_wanted(void) { return settings.film_words && text_is_english() && dialogue_have(4); }
 
 int film_words_has(const char *name) {
     unsigned i;
-    for (i = 0; i < sizeof films / sizeof *films; i++) {
+    for (i = 0; i < sizeof films / sizeof *films && film_words_wanted(); i++) {
         if (!strcmp(films[i].name, name)) {
             return 1;
         }

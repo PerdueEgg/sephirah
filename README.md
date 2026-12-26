@@ -115,6 +115,9 @@ The PS1 movies have the Japanese lines in the picture. *Movie Subtitles* (F1, La
 remake's, read from its disc, and fit the voices; with *Fan Translation* they are this project's own translation, because the fan patch has its movie lines only as pictures. So are the last 18 lines of the last movie in both cases, which the
 remake only speaks. The Saturn's movies have English subtitles with the patch's disc.
 
+This needs the movies of the Japanese PS1 disc, because the patched disc has large English letters in all of its PS1 movies. If you play with the patched disc, Sephirah takes only the movies from the Japanese one:
+it finds it in the folders around it, or you can set it under F1, System, Japanese Disc. Without it the patched disc's movies are shown as they are. With the Japanese disc as the game's disc and *Official*, the patched one is not needed at all.
+
 ## Presets
 
 *Preset* (F1, Gameplay) sets five options at once: Collected Marker, Depth Display, Map Mode, Translation and Voice Acting. *Original* is the PS1 version with the fan translation; *Remake* is the PS2 version's way, with its text and voices. Controls and graphics stay as they are.

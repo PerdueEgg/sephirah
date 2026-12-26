@@ -67,7 +67,7 @@ void card_seal(int frame);
 int card_store(void);
 
 typedef struct {
-    const char *disc, *shots, *keys, *mouse, *sound, *items, *say, *film, *other[3];
+    const char *disc, *shots, *keys, *mouse, *sound, *items, *say, *film, *other[4];
     int tour;
     unsigned items_from;
     int frames, fast;                  /* fast: do not wait */
@@ -79,7 +79,7 @@ typedef struct {
 extern Options options;
 const char *host_folder(void);                  /* where the program is */
 void host_log(const char *format, ...);
-int host_choose_other(int which);               /* asks for a disc with English conversations: 1 = the fans', 2 = the remake */
+int host_choose_other(int which);               /* asks for a disc with English conversations: 1 = the fans', 2 = the remake; 3 = the Saturn's; 4 = the Japanese one */
 void host_again(void);                          /* the program ends and starts again */
 void host_end(const char *why);                 /* the program ends, with a message if there is one */
 #endif

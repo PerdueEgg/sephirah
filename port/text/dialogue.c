@@ -21,7 +21,7 @@ static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] <<
 static unsigned char *fan[FAN_FILES], *remake;
 static unsigned fan_size[FAN_FILES];
 static Image fan_image;                         /* stays open: its films have subtitles */
-static char where[3][1024];                     /* the image files: the fans', the remake, the Saturn's */
+static char where[4][1024];                     /* the image files: the fans', the remake, the Saturn's */
 
 typedef struct { unsigned number; const char *what; Translation made[3]; } Place;     /* made: put together when it is needed */
 static Place *places;
@@ -146,17 +146,54 @@ static int remake_open(const char *path) {
     return first ? 1 : -1;
 }
 
-int dialogue_have(int which) { return which == 1 ? !!fan[0] : which == 2 ? !!remake : which == 3 ? saturn_there() : 1; }
+/* The Japanese disc beside a game's disc with the English patch: only for its films, whose pictures have no English in them. The two have everything in the same places. */
+static Image japanese;
+static int japanese_open(const char *path) {
+    static const struct { unsigned sector, sum; } films[] = {{172956, 0x9d2145b9}, {224365, 0x16239c4d}};       /* two sectors of films that the patch has changed */
+    unsigned char d[2336];
+    Image m;
+    int i, k;
+    if (!image_open(&m, path)) {
+        return 0;
+    }
+    for (i = 0; i < 2; i++) {
+        unsigned sum = 0x811c9dc5;
+        if (m.step != 2352 || _fseeki64(m.file, (long long)films[i].sector * 2352 + 16, SEEK_SET) || fread(d, 1, 2336, m.file) != 2336) {
+            break;
+        }
+        for (k = 0; k < 2336; k++) {
+            sum = (sum ^ d[k]) * 0x01000193;
+        }
+        if (sum != films[i].sum) {
+            break;
+        }
+    }
+    if (i < 2) {
+        image_close(&m);
+        return 0;
+    }
+    if (japanese.file) {
+        image_close(&japanese);
+    }
+    japanese = m;
+    return 1;
+}
+
+int dialogue_have(int which) { return which == 4 ? !disc_is_patched() || japanese.file : which == 1 ? !!fan[0] : which == 2 ? !!remake : which == 3 ? saturn_there() : 1; }
 const char *dialogue_where(int which) { return where[which - 1]; }
 
-/* which: 1 = the fans' translation, 2 = the remake. 1 = it is that; -1 = it is, but another version; 0 = something else */
+/* which: 1 = the fans' translation, 2 = the remake, 3 = the Saturn version, 4 = the Japanese disc. 1 = it is that; -1 = it is, but another version; 0 = something else */
 int dialogue_open(int which, const char *path) {
-    int i, k, ok = which == 1 ? fan_open(path) : which == 2 ? remake_open(path) : saturn_open(path);
+    int i, k, ok = which == 1 ? fan_open(path) : which == 2 ? remake_open(path) : which == 3 ? saturn_open(path) : japanese_open(path);
     if (ok > 0 && which == 2) {
         voice_open(path);
     }
     if (ok > 0) {
         snprintf(where[which - 1], sizeof where[0], "%s", path);
+        if (which == 4) {
+            host_log("the Japanese disc, for its films: %s", path);
+            return ok;
+        }
         for (i = FANS; which == 3 && i < FAN_FILES; i++) {  /* the lines that only the Saturn has, in English, if it is the patched disc */
             unsigned sector, size;
             free(fan[i]);
@@ -181,6 +218,9 @@ int dialogue_open(int which, const char *path) {
 }
 
 int dialogue_film_sector(unsigned sector, unsigned char to[2336]) {
+    if (disc_is_patched() && japanese.file && (film_words_run() || !settings.film_words)) {
+        return !_fseeki64(japanese.file, (long long)sector * 2352 + 16, SEEK_SET) && fread(to, 1, 2336, japanese.file) == 2336;
+    }
     if (film_words_run() || !fan_image.file || !settings.film_words || !settings.english && !disc_is_patched() || fan_image.step != 2352) {
         return 0;
     }
