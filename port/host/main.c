@@ -399,6 +399,8 @@ int main(int argc, char **argv) {
             options.other[2] = argv[++i];
         } else if (!strcmp(argv[i], "--rules") && i + 1 < (unsigned)argc) {
             options.rules = atoi(argv[++i]);
+        } else if (!strcmp(argv[i], "--unlock")) {
+            settings.unlocked = 1;
         } else if (!strcmp(argv[i], "--fast")) {
             options.fast = 1;
         }

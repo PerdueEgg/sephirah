@@ -12,7 +12,7 @@
 /* Everything is laid out on 480 x 270 dots, and drawn as large as the window allows. */
 #define WIDE 480
 #define HIGH 270
-enum { SECTIONS = 10, CONTROLS = 7, ROWS = 20, LEFT = 118, TOP = 44, STEP = 17, FIT = 10, ASK_LEFT = 110, ASK_TOP = 106 };
+enum { SECTIONS = 11, CONTROLS = 7, ROWS = 20, LEFT = 118, TOP = 44, SIDE = 36, STEP = 17, FIT = 10, ASK_LEFT = 110, ASK_TOP = 106 };
 
 typedef struct {
     const char *name, *help;
@@ -20,7 +20,7 @@ typedef struct {
     int low, high, step;
     const char *const *names;
 } Row;
-enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER };
+enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER, WARP_NAMED };
 
 /* How to word these: 1 or 2 words that other games use, Title Case; a description of at most two short sentences that begins with what the option does. */
 static const char *const on_off[] = {"Off", "On"}, *const filters[] = {"Nearest", "Bilinear", "Sharp Bilinear"}, *const depths[] = {"PS1", "Per-Pixel"}, *const crts[] = {"Off", "Subtle", "Strong"},
@@ -95,7 +95,7 @@ static const Row computer[] = {
     {"PS2 Disc", "Disc image (.iso) of the US PS2 version. Used for the official dialogue and voice acting.", 0, ENGLISH_DISC, 2},
     {"Quit Game", "Closes the program. Unsaved progress is lost.", 0, QUIT},
 };
-static int warp_to = 1, warp_below = 1;
+static int warp_to = 1, warp_below = 1, give, story;
 #define NO_SAVE " Disables saving until you return to the title screen."
 static const Row warps[] = {
     {"Floor", "Select a tower floor with Left and Right, then press Enter. The Saturn ruleset has 21 floors." NO_SAVE, &warp_to, WARP_NUMBER, 0, WARP_FLOORS - 1, 1},
@@ -106,18 +106,27 @@ static const Row warps[] = {
     {"Fans", "Spinning fans on floor 16." NO_SAVE, 0, WARP, WARP_SQUARES},
     {"Death", "Warps to a room with Death." NO_SAVE, 0, WARP, WARP_DEATH},
     {"Tower", "Walk up to the wall to wake the Tower, then step back." NO_SAVE, 0, WARP, WARP_TOWER},
-    {"Absolute God", "Warps to the final area and adds an Angelic Rifle to your items." NO_SAVE, 0, WARP, WARP_GOD},
+    {"Absolute God", "Warps to the final area for your story progress and adds an Angelic Rifle to your items." NO_SAVE, 0, WARP, WARP_GOD},
     {"Ambience, Floor 10", "Warps to a room with restored ambience." NO_SAVE, 0, WARP, WARP_ROOM_1},
     {"Ambience, Floor 11", "Warps to a room with restored ambience." NO_SAVE, 0, WARP, WARP_ROOM_2},
     {"Ambience, Floor 13", "Warps to a room with restored ambience." NO_SAVE, 0, WARP, WARP_ROOM_3},
     {"Ambience, Floor 15", "Warps to a room with restored ambience." NO_SAVE, 0, WARP, WARP_ROOM_4},
+};
+static const char *const kinds[] = {"All", "Swords", "Rifle", "Coats", "Wings", "Hearts", "Flesh", "Boxes", "Fluids", "Brands", "Torturers", "Traps", "Bones", "Parasites", "Crystals"},
+    *const endings[] = {"New Game", "Ending 1", "Ending 2", "Ending 3", "Ending 4"};
+static const Row cheats[] = {
+    {"Unlock Gallery", "Unlocks every movie, scene and item in the title menu lists. Save data is not changed.", &settings.unlocked, SWITCH, 0, 1, 1, on_off},
     {"Invincibility", "Prevents all damage. Resets when the program closes.", &settings.unhurt, SWITCH, 0, 1, 1, on_off},
+    {"Give Items", "Drops every item of the selected type around you, identified. Repeat to replace leftovers with the next batch.", &give, WARP_NAMED, 0, 14, 1, kinds},
+    {"Refill HP and VT", "Restores HP and VT to maximum.", 0, WARP, CHEAT_WELL},
+    {"Level Up", "Raises your level by 10.", 0, WARP, CHEAT_LEVEL},
+    {"Story Progress", "Warps to town with the story set to after the selected ending." NO_SAVE, &story, WARP_NAMED, 0, 4, 1, endings},
 };
 static Row controls[ACTIONS + 1];
 static const struct { const char *name; const Row *rows; int count; } sections[SECTIONS] = {
 #define ROWS_OF(name, rows) {name, rows, sizeof rows / sizeof *rows}
     ROWS_OF("Gameplay", gameplay), ROWS_OF("Language", language), ROWS_OF("Display", display), ROWS_OF("Graphics", graphics), ROWS_OF("Effects", effects), ROWS_OF("Audio", audio),
-    ROWS_OF("Controls", handling), ROWS_OF("Keybinds", controls), ROWS_OF("System", computer), ROWS_OF("Warp", warps),
+    ROWS_OF("Controls", handling), ROWS_OF("Keybinds", controls), ROWS_OF("System", computer), ROWS_OF("Warp", warps), ROWS_OF("Cheats", cheats),
 };
 
 static int open, section, row, first, in_rows, waiting, sure, mouse_x, mouse_y;     /* waiting: for a key or button for this row; sure: asks once more */
@@ -173,7 +182,7 @@ static void change(const Row *r, int by, int round) {
         if (r->kind == OTHER_KEYS) {
             settings_default_controls();
         }
-    } else if (r->kind == PERCENT || r->kind == WARP_NUMBER) {
+    } else if (r->kind == PERCENT || r->kind == WARP_NUMBER || r->kind == WARP_NAMED) {
         *r->at += by * r->step;
         *r->at = *r->at < r->low ? r->low : *r->at > r->high ? r->high : *r->at;
     } else if (r->kind == DOUBLED) {
@@ -198,8 +207,11 @@ static void choose(void) {
         waiting = 1;
     } else if (r->kind == AGAIN_KEYS) {
         settings_default_controls();
-    } else if (r->kind == WARP || r->kind == WARP_NUMBER) {
-        if (controls_stage()) {
+    } else if (r->kind == WARP || r->kind == WARP_NUMBER || r->kind == WARP_NAMED) {
+        if (controls_stage() && r->kind == WARP_NAMED) {
+            warp_ask(r->at == &give ? CHEAT_THINGS : WARP_STORY, *r->at);
+            menu_toggle();
+        } else if (controls_stage()) {
             warp_ask(r->kind == WARP ? r->low : WARP_FLOOR, r->at == &warp_below ? 300 + warp_below : warp_to);
             menu_toggle();
         }
@@ -309,7 +321,7 @@ static void pointed(int click) {
         return;
     }
     for (i = 0; i < SECTIONS; i++) {
-        if (click && inside(14, TOP + i * STEP, LEFT - 24, STEP)) {
+        if (click && inside(14, SIDE + i * STEP, LEFT - 24, STEP)) {
             section = i;
             row = first = in_rows = sure = 0;
             return;
@@ -516,9 +528,9 @@ void menu_draw(SDL_Renderer *to) {
     text(to, LEFT, 11, sections[section].name, PALE);
     for (i = 0; i < SECTIONS; i++) {
         if (i == section) {
-            box(to, 12, TOP + i * STEP, LEFT - 24, STEP - 1, in_rows ? 0x7a2a1850 : RUST);
+            box(to, 12, SIDE + i * STEP, LEFT - 24, STEP - 1, in_rows ? 0x7a2a1850 : RUST);
         }
-        text(to, 18, TOP + i * STEP, sections[i].name, i == section ? PALE : DIM);
+        text(to, 18, SIDE + i * STEP, sections[i].name, i == section ? PALE : DIM);
     }
     if (section == CONTROLS) {
         text(to, 215, 28, "Keyboard / Mouse", DIM);
@@ -545,8 +557,10 @@ void menu_draw(SDL_Renderer *to) {
             box(to, 330, y + 7, (*r->at - r->low) * 100 / (r->high - r->low), 3, LIT);
             snprintf(say, sizeof say, "%d%s", *r->at, r->names ? r->names[0] : "");
             text(to, 435, y, say, color);
-        } else if (r->kind == WARP || r->kind == WARP_NUMBER) {
-            snprintf(say, sizeof say, r->kind == WARP ? "Go" : *r->at ? "< %d >" : "< Town >", *r->at);
+        } else if (r->kind == WARP || r->kind == WARP_NUMBER || r->kind == WARP_NAMED) {
+            if (r->kind == WARP_NAMED) {
+                snprintf(say, sizeof say, "< %s >", r->names[*r->at]);
+            } else snprintf(say, sizeof say, r->kind == WARP ? "Go" : *r->at ? "< %d >" : "< Town >", *r->at);
             text(to, 330, y, controls_stage() ? say : "In-Game Only", controls_stage() ? color : DIM);
         } else if (r->kind == KEY) {
             if (is && waiting) {

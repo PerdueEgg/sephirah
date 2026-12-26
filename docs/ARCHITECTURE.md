@@ -211,6 +211,8 @@ it is handed back where it is; if not, it fades out in three quarters of a secon
 `port/sdk/warp.c` leaves the floor by the game's own way and answers for `floor_choose` with another one. Floors are made by chance, so where a certain room is wanted the floor is made
 again until it has it. After a warp `save_store` writes the state from before it, until a save is read again.
 
+The cheats (`port/sdk/cheats.c`) are asked for the same way. The lists of the title program are unlocked by the three functions that read a bit of them, so nothing is written; test option `--unlock`.
+
 `--warp "900 2 0,1500 0 14"` does the same for tests: when, where to (`port/host/warp.h`), which floor.
 
 ## Rulesets

@@ -79,6 +79,20 @@ static s32 stand_near(s32 x, s32 z, s32 far) {
     return 0;
 }
 
+extern s32 cheat_do(s32 what, s32 how);
+
+/* As if the player had seen so many endings. What has been said in the conversations stays. */
+static void story_set(s32 ends) {
+    static const s32 marks[5] = {0, STORY_END_1, STORY_END_2, STORY_END_3, STORY_END_4};
+    s32 n;
+    g_progress.flags &= ~(STORY_END_1 | STORY_END_1_DEATH | STORY_END_2 | STORY_END_2_SHOT | STORY_END_3 | STORY_END_3_SHOT | STORY_END_4 | STORY_END_4_SHOT | STORY_END_2_ODD | STORY_DIED);
+    for (n = 1; n <= ends; n++) {
+        g_progress.flags |= marks[n];
+    }
+    g_progress.tries = ends && g_progress.tries < ends ? ends : ends ? g_progress.tries : 0;
+    first_life = !ends;
+}
+
 /* Once a frame while the game goes on (port/sdk/walk.c). */
 void warp_tick(void) {
     static s32 was;
@@ -96,6 +110,9 @@ void warp_tick(void) {
         return;
     }
     asked = -1;
+    if (cheat_do(what, wanted_floor)) {
+        return;
+    }
     if (what == 99) {                           /* tests: the floor is over / so often tried */
         g_game_flags |= 0x4000;
         return;
@@ -165,7 +182,9 @@ void warp_tick(void) {
         return;
     }
     memset(&spot, 0, sizeof spot);
-    if (what == WARP_FLOOR) {
+    if (what == WARP_STORY) {                   /* to the town */
+        story_set(wanted_floor);
+    } else if (what == WARP_FLOOR) {
         spot.region = !wanted_floor ? 0 : rules_saturn() && wanted_floor < 21 ? progress_region(wanted_floor) : 0x100 + wanted_floor % 100;
         spot.bottom = wanted_floor > 200 ? 1 : wanted_floor > 100 || wanted_floor == 31 || (rules_saturn() && wanted_floor >= 21) ? 3 : 0;
         if (rules_saturn() && wanted_floor >= 21 && wanted_floor < 100) {
@@ -188,6 +207,11 @@ void warp_tick(void) {
         settings.unhurt = 1;
     } else {
         spot = spots[what];
+        if (what == WARP_GOD) {
+            s32 seen = g_progress.flags;        /* the bottom that comes next */
+            spot.region = seen & (STORY_END_3 | STORY_END_3_SHOT) ? 0x120 : seen & (STORY_END_2 | STORY_END_2_SHOT) ? 0x118 : seen & (STORY_END_1 | STORY_END_1_DEATH) || g_progress.tries ? 0x111 : 0x105;
+            first_life = spot.region == 0x105;
+        }
         spot.kind = what == WARP_COFFIN ? 60 : spot.kind;
     }
     going = warped = 1;

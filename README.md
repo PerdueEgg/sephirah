@@ -112,6 +112,17 @@ The Saturn values are read from your disc image, the Japanese one or the one wit
 
 F1, **Warp** takes you to any floor, the training dungeon and the restored features. Saving is disabled after a warp until you return to the title screen.
 
+## Cheats
+
+F1, **Cheats** is for testing and exploring:
+
+- *Unlock Gallery*: every movie, scene and item in the title menu's lists. Your save data is not changed; turn it off and the lists are as before.
+- *Give Items*: drops every item of a type around you, identified. *All* comes in batches of about 40, because a floor has no room for more; select it again for the next batch.
+- *Invincibility*, *Refill HP and VT*, *Level Up* (10 levels)
+- *Story Progress*: warps to the town as if you had seen the selected ending. *Absolute God* on the Warp page then leads to the next ending. Saving is disabled, as after a warp.
+
+Items and levels are part of your game and are saved with it.
+
 ## English
 
 The translation of the menus, items and messages is this project's own, with the official English names of items and creatures. It is one text file,
