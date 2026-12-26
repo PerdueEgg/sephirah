@@ -1,5 +1,6 @@
 #include "types.h"
 #include "globals.h"
+#include "../host/settings.h"
 #include "creature.h"
 #include "main.h"
 #include "story.h"
@@ -101,7 +102,7 @@ s32 progress_lowest(s32 number) {
 
 extern s32 depth_draw_large(void), depth_draw_bag(void);
 void progress_draw_large(s32 number, u16 x, u16 y) {
-    if (x == 0x1f && y == 2 && depth_draw_large()) {
+    if ((x == 0x1c && y == 2 && settings.cubits) || (x == 0x1f && y == 2 && depth_draw_large())) {       /* the 1 of 1F: port/sdk/depth.c */
         return;
     }
     n_number_draw_large(rules_saturn() && x == 0x1f && y == 2 ? progress_number() : number, x, y);

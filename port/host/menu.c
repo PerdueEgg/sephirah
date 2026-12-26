@@ -41,7 +41,7 @@ static const Row gameplay[] = {
     {"Missable Scene", "Unlocks the Collector's missable scene after three runs in a row without hitting him. The PS1 item list limit is removed.", &settings.missable, SWITCH, 0, 1, 1, on_off},
     {"Cut Items", "Adds eight cut items to the items you can find: two wings, two torturers, two bones, a parasite and a box.", &settings.cut_items, SWITCH, 0, 1, 1, on_off},
     {"Collected Marker", "Marks items already on the Item List in the inventory description. Dot adds a dot; Color shows collected names in red and others in white.", &settings.known_color, SWITCH, 0, 1, 1, markers},
-    {"Depth Display", "Unit for the current depth in the HUD, the inventory and between floors. One floor is 100 Cubits, shown as a negative number.", &settings.cubits, SWITCH, 0, 1, 1, depth_units},
+    {"Depth Display", "Unit for the current depth in the HUD, the inventory and between floors. One floor is 100 Cubits.", &settings.cubits, SWITCH, 0, 1, 1, depth_units},
     {"Map Mode", "Toggle keeps the map on screen without pausing. Hold pauses the game while the Map button is held.", &settings.map_live, SWITCH, 0, 1, 1, map_modes},
 };
 static const Row language[] = {

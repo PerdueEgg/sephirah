@@ -302,10 +302,15 @@ static void language_item_list_draw(u16 place, s32 how, Item *bag, Item *with) {
     n_game_item_list_draw(place, how, bag, with);
     language_list = 0;
 }
-extern s32 depth_is_label(u16 *label), depth_cubits_of(s32 floor);
+extern s32 depth_is_label(u16 *label), depth_of_lowest(s32 floor), depth_draw_bag(void);
+extern u16 g_region;
+extern __declspec(data) u16 g_label_level[];
 static void language_label_draw(u16 *label, u16 x, u16 y, u16 width, u16 look) {
     if (depth_is_label(label)) {
         return;
+    }
+    if (label == g_label_level && g_region == 0x100) {
+        depth_draw_bag();                       /* the room where one enters the tower: the game shows nothing there */
     }
     n_game_label_draw(label, language_list && (x == 38 || x == 39) ? x + 4 : x, y, width, look);
 }
@@ -326,7 +331,7 @@ static void language_message_show(void *text, s32 number, s32 name) {
     if (text == (void *)g_say_lowest_floor) {
         number = progress_lowest(number);
         if (settings.cubits && text_is_english()) {
-            sprintf(message, "The bottom is %d Cubits down", (int)depth_cubits_of(number));
+            sprintf(message, "The bottom is %d Cubits down", (int)depth_of_lowest(number));
             one[0] = (u8 *)message;
             one[1] = 0;
             n_message_show(one, number, 0);

@@ -4,10 +4,12 @@
 #include "story.h"
 #include "../host/controls.h"
 #include "../host/settings.h"
+int disc_find(const char *name, unsigned *sector, unsigned *size);
+void disc_read(unsigned sector, unsigned count, void *to);
 /* Two things of the remake, as options.
  *
- * The depth in cubits instead of the number of the floor. The remake counts 100 for each floor; here the first floor is 0, so that the bottoms of the first two descents are at 400 and
- * 1600 cubits, as there (and as the Archangel says); shown as -400 and -1600, for they lie below the ground. In the picture the level stays in its ring and the depth stands below HP and VT, and it counts on when a floor is left.
+ * The depth in cubits instead of the number of the floor, as in the remake: 0 in the room where one enters the tower ("1F"), then 100 more for each floor, shown as -100 and so on, for they lie
+ * below the ground. The place of the Absolute God is no floor and has -99999; so the bottoms of the first two descents are at 400 and 1600, as there (and as the Archangel says). In the picture the level stays in its ring and the depth stands below HP and VT, and it counts on when a floor is left.
  *
  * The map over the running game: the button turns it on and off, where the game shows it only while the button is held, and stands still. */
 
@@ -15,8 +17,11 @@ extern s32 rules_saturn(void), progress_number(void);
 extern u16 g_region;
 #define FLOOR (g_region & 0xff)
 
-s32 depth_cubits_of(s32 floor) { return (floor - 1) * 100; }
-static s32 depth_now(void) { return depth_cubits_of(rules_saturn() ? progress_number() : FLOOR); }
+#define AT_THE_BOTTOM 99999
+#define IN_THE_TOWER ((g_region & 0xff00) == 0x100)
+static s32 depth_now(void) { return IN_THE_TOWER && g_progress.flags & STORY_FLOOR_BOTTOM ? AT_THE_BOTTOM : (rules_saturn() ? progress_number() : FLOOR) * 100; }
+/* floor: the number of the lowest one, that is, of the Absolute God's place in the tower */
+s32 depth_of_lowest(s32 floor) { return (floor - IN_THE_TOWER) * 100; }
 /* What is said of cubits is true: they are shown, and the bottom is where the remake has it. */
 int depth_as_remake(void) { return settings.cubits && !rules_saturn(); }
 
@@ -24,8 +29,7 @@ int depth_as_remake(void) { return settings.cubits && !rules_saturn(); }
 
 #define BAG_PICTURES ((u8 *)0x801ad800)         /* ETC/ITMWIN.BIN */
 static u16 word[6] = {0x62, 0x74, 0x61, 0x68, 0xab, 0x72};     /* C U B I T S */
-#define BAG_MINUS 0xac                          /* 0xab to 0xad are empty in the file */
-#define BAG_MINUS_TALL 0xad
+#define BAG_MINUS_TALL 0xac                     /* 0xab and 0xac are empty in the file */
 
 /* Our own ones, drawn as the game's: # = the edge, o = the letter's darker side. */
 static const char letter_t[] = "########" "#1oooo1#" "###1o###" "..#1o#.." "..#1o#.." "..#1o#.." "..#1o#.." "..####..",
@@ -45,14 +49,26 @@ static void sign_put(u8 *to, const char *sign, s32 tiles) {
     }
 }
 
-/* Puts them into six empty tiles of another picture, and the small minus into one. colors: what the letters' three colors are there. */
+/* Puts them into six empty tiles of another picture, and the small minus into one if it is wanted. colors: what the letters' three colors are there. */
 static void word_copy(u8 *pictures, s32 first, s32 below, const u8 colors[4]) {
+    static u8 file[2 * 2048];                   /* from the disc: before the first floor the bag's pictures are not in their place yet */
+    static u8 small[7][32];
     s32 n, i;
+    u32 sector, size;
+    if (!file[word[0] * 32 + 4] && disc_find("\\ETC\\ITMWIN.BIN;1", &sector, &size)) {
+        disc_read(sector, 2, file);
+        for (n = 0; n < 6; n++) {
+            for (i = 0; i < 32; i++) {
+                small[n][i] = word[n] * 32 + i < sizeof file ? file[word[n] * 32 + i] : 0;
+            }
+        }
+        sign_put(small[4], letter_t, 1);
+        sign_put(small[6], minus, 1);
+    }
     sign_put(BAG_PICTURES + word[4] * 32, letter_t, 1);
-    sign_put(BAG_PICTURES + BAG_MINUS * 32, minus, 1);
     sign_put(BAG_PICTURES + BAG_MINUS_TALL * 32, minus_tall, 1);
-    for (n = 0; n < 7; n++) {
-        const u8 *from = BAG_PICTURES + (n < 6 ? word[n] : BAG_MINUS) * 32;
+    for (n = 0; n < (below ? 7 : 6); n++) {
+        const u8 *from = small[n];
         u8 *to = pictures + (n < 6 ? first + n : below) * 32;
         for (i = 0; i < 32; i++) {
             to[i] = colors[from[i] >> 4 & 3] << 4 | colors[from[i] & 3];
@@ -73,28 +89,25 @@ extern u16 g_gauge_time, g_gauge_state;
 static s32 shown = -1;                          /* the number that stands there; -1 = none */
 
 static void depth_draw(s32 number) {
-    u16 *map = GAUGE_MAP + ROW + 10;
-    s32 n, rest = number;
+    u16 *map = GAUGE_MAP + ROW + 9;             /* below the H of HP */
+    s32 n, rest = number, end = number == AT_THE_BOTTOM ? 5 : 4;
     if (number == shown) {
         return;
     }
-    map[-1] = 0x400;
-    for (n = 3; n >= 0; n--) {
-        if (number > 0 && !rest) {              /* below the ground */
-            map[n] = 0x2400 + GAUGE_MINUS;
-            break;
-        }
-        map[n] = number < 0 || (!rest && n < 3) ? 0x400 : 0x2400 + g_gauge_digit_tiles[rest % 10];
-        rest /= 10;
-    }
-    if (n < 0 && number > 0) {
-        map[-1] = 0x2400 + GAUGE_MINUS;
-    }
-    while (n-- > 0) {
+    for (n = 0; n < 13; n++) {
         map[n] = 0x400;
     }
-    for (n = 0; n < 6; n++) {
-        map[5 + n] = number < 0 ? 0x400 : 0x2400 + WORD_AT + n;
+    if (number >= 0) {
+        for (n = end; !rest && n == end || rest; n--) {
+            map[n] = 0x2400 + g_gauge_digit_tiles[rest % 10];
+            rest /= 10;
+        }
+        if (number) {
+            map[n] = 0x2400 + GAUGE_MINUS;
+        }
+        for (n = 0; n < 6; n++) {
+            map[end + 2 + n] = 0x2400 + WORD_AT + n;
+        }
     }
     shown = number;
     bars_draw_picture();
@@ -109,17 +122,17 @@ void depth_gauge_draw_all(void) {
 
 void depth_gauge_update(void) {
     static s32 last;                            /* where the player was before this floor */
-    s32 is = settings.cubits && FLOOR && FLOOR < 101, to = is ? depth_now() : 0;
+    s32 is = settings.cubits && (IN_THE_TOWER || FLOOR && FLOOR < 101), to = is ? depth_now() : 0;
     if (is) {
         last = shown < 0 && (last > to || last < to - 100) ? to : last;
-        last += last < to ? to - last < 3 ? to - last : 3 : last > to ? to - last : 0;
+        last += last < to ? to - last < 3 || to == AT_THE_BOTTOM ? to - last : 3 : last > to ? to - last : 0;
         /* the ring does not turn over to the floor, or turns back */
         if (g_gauge_state & 0x40 && !(g_gauge_state & 0x80)) {
             g_gauge_state |= 0x80;
         } else if (!(g_gauge_state & 0xc0)) {
             g_gauge_time = 60;
         }
-    } else if (!FLOOR) {
+    } else if (!g_region) {
         last = 0;
     }
     depth_draw(is ? last : -1);
@@ -128,21 +141,26 @@ void depth_gauge_update(void) {
 
 /* ---- the screen between two floors ---- */
 
-#define CARD_PICTURES ((u8 *)0x801b1800)        /* ETC/CHUDAN.BIN; 0x10a to 0x10f are empty, 0x129 to 0x134 too */
+#define CARD_PICTURES ((u8 *)0x801b1800)        /* ETC/CHUDAN.BIN; 0x10a to 0x10f are empty, 0x12a to 0x12f too; its map begins at 0x130 */
 #define CARD_WORD 0x12a
 #define CARD_MINUS 0x10a
 extern void n_card_status_draw(void), n_tiles_draw(u16 *tiles, u16 color, s32 w, u16 h, u16 x, u16 y);
-extern __declspec(data) u16 g_card_label_floor[], g_digits_large[10][6];
+extern __declspec(data) u16 g_card_label_floor[], g_card_label_first[], g_card_label_change[], g_digits_large[10][6];
+s32 depth_draw_large(void);
 
 void depth_card_status_draw(void) {
     static const u8 colors[4] = {0, 1, 2, 3};
-    word_copy(CARD_PICTURES, CARD_WORD, CARD_WORD + 6, colors);
+    word_copy(CARD_PICTURES, CARD_WORD, 0, colors);
     sign_put(CARD_PICTURES + CARD_MINUS * 32, minus_large, 2);
     n_card_status_draw();
 }
 
 void depth_tiles_draw(u16 *tiles, u16 color, s32 w, u16 h, u16 x, u16 y) {
     if (settings.cubits && tiles == g_card_label_floor) {       /* "BF" */
+        return;
+    }
+    if (settings.cubits && (tiles == g_card_label_first || tiles == g_card_label_change && IN_THE_TOWER)) {      /* "F" of 1F; "the bottom" */
+        depth_draw_large();
         return;
     }
     n_tiles_draw(tiles, color, w, h, x, y);
@@ -160,7 +178,7 @@ s32 depth_draw_large(void) {
         name[1] = CARD_MINUS + 1;
         n_tiles_draw(name, 0x1000, 2, 1, x - 2, 3);
     }
-    for (n = 1000; n; n /= 10) {
+    for (n = 10000; n; n /= 10) {
         if (number >= n || n == 1) {
             n_tiles_draw(g_digits_large[number / n % 10], 0x1000, 2, 3, x, 2);
             x += 2;
@@ -188,7 +206,7 @@ s32 depth_draw_bag(void) {
     if (number > 0) {
         n_game_label_draw(below, x++, 1, 1, 2);
     }
-    for (n = 1000; n; n /= 10) {
+    for (n = 10000; n; n /= 10) {
         if (number >= n || n == 1) {
             n_game_label_draw(g_digits_tall[number / n % 10], x++, 1, 1, 2);
         }

@@ -227,7 +227,7 @@ c908903c It can't be fired after the purification
 1eb13e5b Continue the game?
 7bdc29ba Continue
 76a7fce8 Suspend
-82be51df To the title screen
+82be51df Return to title
 91759ba7 Cancel
 3ccf9139 The suspended game will|not be recorded! Next time|you can only go on from|your awakening data.
 2ec5c904 This suspended game is|deleted when you load it.|Suspend the game?

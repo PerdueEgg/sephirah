@@ -130,7 +130,7 @@ The inventory marks items that are already on the Item List, above the descripti
 
 Two features of the PS2 version (F1, Gameplay):
 
-- *Depth Display*, Cubits: shows the depth in Cubits instead of floors, 100 for each floor after the first. The tower goes underground, so the numbers are negative: the bottoms of the first two descents are at -400 and -1600.
+- *Depth Display*, Cubits: shows the depth in Cubits instead of floors. The room where you enter the tower is 0, and each floor below it is another 100 down: BF1 is -100. The Absolute God's place is no floor and shows -99999, as on PS2, so the first two descents end at -400 and -1600.
 - *Map Mode*, Toggle: the Map button turns the map on and off, and the game goes on under it. Hold is the PS1's way: the map is there while the button is held, and the game pauses.
 
 ## Warp
