@@ -32,11 +32,13 @@ static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 static const char *const markers[] = {"Dot (PS1)", "Color (PS2)"}, *const depth_units[] = {"Floors (PS1)", "Cubits (PS2)"}, *const map_modes[] = {"Hold (PS1)", "Toggle (PS2)"};
 static const char *const presets[] = {"PS1", "Saturn", "PS2", "Custom"};
 #define RULESET_HELP "Ruleset highlighted when starting a new game. Saturn has larger floors and tougher enemies, and requires the Saturn disc."
+static const char *const suspends[] = {"Delete", "Keep"};
 static int preset;                              /* only to be shown: preset_is() */
 static const Row gameplay[] = {
     {"Preset", "Sets ruleset, lighting, grates, movies, translation, voices and interface options to match one version. Saturn and PS2 require their discs.", &preset, PRESET, 0, 2, 1, presets},
     {"Default Ruleset", RULESET_HELP, &settings.ruleset, SWITCH, 0, 1, 1, lights},
     {"Skip Movies", "Press Start to skip any movie. When off, only movies you have already seen can be skipped.", &settings.skip_films, SWITCH, 0, 1, 1, on_off},
+    {"Old Suspends", "Delete removes a slot's suspended game when a newer awakening is saved. Keep: original behavior.", &settings.old_suspends, SWITCH, 0, 1, 1, suspends},
     {"Scene List Fix", "Prevents a scene from being permanently missed. Off: original behavior.", &settings.missable, SWITCH, 0, 1, 1, on_off},
     {"Cut Items", "Adds eight cut items to the items you can find: two wings, two torturers, two bones, a parasite and a box.", &settings.cut_items, SWITCH, 0, 1, 1, on_off},
     {"Collected Marker", "Marks items already on the Item List in the inventory description. Dot adds a dot; Color shows collected names in red and others in white.", &settings.known_color, SWITCH, 0, 1, 1, markers},

@@ -290,6 +290,8 @@ s32 warp_save_store(GameState *game, s32 how) {
     return n_save_store(game, how);
 }
 
+s32 warp_is_on(void) { return warped; }
+
 s32 warp_save_load(GameState *game) {
     asked = -1;
     going = warped = 0;

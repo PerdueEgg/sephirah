@@ -120,8 +120,26 @@ static s32 transfer(s32 slot, char *name, u8 *memory, s32 at, s32 size, s32 writ
     return write && !card_store() ? NO_ANSWER : GOOD;
 }
 
-s32 MemCardReadFile(s32 slot, char *name, void *to, s32 from, s32 size) { return done(READ, transfer(slot, name, to, from, size, 0)); }
-s32 MemCardWriteFile(s32 slot, char *name, void *from, s32 to, s32 size) { return done(WRITE, transfer(slot, name, from, to, size, 1)); }
+static void tell(const char *what, char *name) {
+    if (options.frames) {                       /* for tests */
+        host_log("%d: card: %s %s, slot %d", video_blanks(), what, name + 15, card_slot + 1);
+    }
+}
+
+extern void slots_awakening_saved(void);
+s32 MemCardReadFile(s32 slot, char *name, void *to, s32 from, s32 size) {
+    tell("reads", name);
+    return done(READ, transfer(slot, name, to, from, size, 0));
+}
+
+s32 MemCardWriteFile(s32 slot, char *name, void *from, s32 to, s32 size) {
+    s32 result = transfer(slot, name, from, to, size, 1);
+    tell("writes", name);
+    if (result == GOOD && kind(name) == 0) {
+        slots_awakening_saved();
+    }
+    return done(WRITE, result);
+}
 
 /* the ones below answer at once */
 static s32 fits(char *pattern, char *name) {
@@ -223,6 +241,7 @@ s32 MemCardCreateFile(s32 slot, char *name, s32 blocks) {
 s32 MemCardDeleteFile(s32 slot, char *name) {
     Entry *e = entries(slot);
     s32 i;
+    tell("deletes", name);
     if (!e) {
         return NO_CARD;
     }

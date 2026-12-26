@@ -29,7 +29,7 @@ extern int sprintf(char *to, const char *how, ...);
 #define CARD_STEP(self) ((self)[0x44])
 #define KEY_WAIT(self) ((self)[0x5c])
 #define KEY_HELD(self) ((self)[0x5d])
-enum { LEFT = 0x28, WIDE = 0x24, TITLE = 0x0c, LIST = 0x30, ABOUT = 0x9c, ROOM = WIDE * 8 - 24, SHOWN = 5, ALL = 99, LIST_NOW = 1, WHAT_TO_DO, ASKS_DELETE };
+enum { LEFT = 0x28, WIDE = 0x24, TITLE = 0x0c, LIST = 0x2e, ABOUT = 0x92, ROOM = WIDE * 8 - 24, SHOWN = 5, ALL = 99, LIST_NOW = 1, WHAT_TO_DO, ASKS_DELETE };
 enum { UP = 0x1000, DOWN = 0x4000, YES = 0x8a0, NO = 0x40 };
 
 static s32 list[ALL], count, first, at;         /* the slots that have such a file, the first one shown, the one chosen */
@@ -91,6 +91,32 @@ static void place_say(SaveFile *save, char *to) {
 
 static void line(s32 n, const char *say, s32 lit) { language_say(say, LEFT + 12, ABOUT + 8 + 16 * n, ROOM, 1, lit); }
 
+static s32 endings(SaveFile *save) {
+    s32 story = save->state.story_flags;
+    return !!(story & (STORY_END_1 | STORY_END_1_DEATH)) + !!(story & (STORY_END_2 | STORY_END_2_SHOT)) + !!(story & (STORY_END_3 | STORY_END_3_SHOT)) + !!(story & (STORY_END_4 | STORY_END_4_SHOT));
+}
+
+/* Has the slot's awakening data got further than its suspended game? Then going on with that one takes the slot back. After an ending the number of the run is still the same. */
+static s32 is_old(s32 slot) {
+    SaveFile *awake = (SaveFile *)card_slot_file(slot, 0), *suspended = (SaveFile *)card_slot_file(slot, 1);
+    s32 by;
+    if (!awake || !suspended) {
+        return 0;
+    }
+    by = endings(awake) - endings(suspended);
+    by = by ? by : awake->state.tries - suspended->state.tries;
+    return by ? by > 0 : awake->state.time > suspended->state.time;
+}
+
+/* The awakening data has just been written (port/sdk/card.c). After a warp it is the one from before, so nothing is newer. */
+extern s32 warp_is_on(void);
+extern s32 MemCardDeleteFile(s32 slot, char *name);
+void slots_awakening_saved(void) {
+    if (!settings.old_suspends && !warp_is_on() && is_old(card_slot)) {
+        MemCardDeleteFile(0, "BISLPM-86328BR-CONT");
+    }
+}
+
 /* The box below: about the slot, or what to do with it */
 static void about(s32 which) {
     static const char *const months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
@@ -98,7 +124,12 @@ static void about(s32 which) {
     SaveFile *save = (SaveFile *)file;
     char say[120], place[40];
     u16 *t = (u16 *)(file + 0x54);
-    s32 minutes = save->state.time / 3600, story = save->state.story_flags, ends;
+    s32 minutes = save->state.time / 3600;
+    say[0] = 0;
+    if (which && is_old(list[at])) {            /* also while it is asked what to do */
+        sprintf(say, "Older than the awakening (Run %d).", ((SaveFile *)card_slot_file(list[at], 0))->state.tries + 1);
+    }
+    line(3, say, 1);
     if (mode == WHAT_TO_DO) {
         line(0, which ? "Resume" : "Load", choice == 0);
         line(1, "Delete", choice == 1);
@@ -111,12 +142,11 @@ static void about(s32 which) {
         line(2, "No", choice == 1);
         return;
     }
-    ends = !!(story & (STORY_END_1 | STORY_END_1_DEATH)) + !!(story & (STORY_END_2 | STORY_END_2_SHOT)) + !!(story & (STORY_END_3 | STORY_END_3_SHOT)) + !!(story & (STORY_END_4 | STORY_END_4_SHOT));
     if (which) {
         place_say(save, place);
         sprintf(say, "%s   Level %d   HP %d", place, save->state.result.level, save->state.result.hp);
     } else {
-        sprintf(say, "Endings: %d of 4   Play Time: %d:%02d", (int)ends, (int)minutes / 60, (int)minutes % 60);
+        sprintf(say, "Endings: %d of 4   Play Time: %d:%02d", (int)endings(save), (int)minutes / 60, (int)minutes % 60);
     }
     line(0, say, 0);
     say[0] = 0;
@@ -178,7 +208,7 @@ static void open_list(u8 *self, s32 which) {
     g_title_page = 0;
     frame_draw_box(LEFT, TITLE, WIDE, 4);
     frame_draw_box(LEFT, LIST, WIDE, 2 + 2 * SHOWN);
-    frame_draw_box(LEFT, ABOUT, WIDE, 8);
+    frame_draw_box(LEFT, ABOUT, WIDE, 10);
     text_place(LEFT + 12, TITLE + 8, 0x14, 0, 0);
     text_show_all(0x801c6800, ((u16 *)&start_menu_texts)[which ? 1 : 2] + 0x801b6800, 0);      /* the menu's own words, in every translation */
     sprintf(say, count > SHOWN ? "%d slots" : "", (int)count);

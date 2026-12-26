@@ -31,6 +31,7 @@ typedef struct {
     int binds[ACTIONS][SLOTS];                  /* SDL's numbers; -1 = none */
     int ruleset;                                /* what is chosen first when a new game asks (port/sdk/ruleset.c): 1 = the Saturn's */
     int grates;                                 /* 1 = the Saturn's, on the floors BF01 to BF09 (port/sdk/grates.c) */
+    int old_suspends;                           /* 0 = a suspended game goes when a newer awakening is saved (port/sdk/slots.c), 1 = it stays, as in the original */
     int missable;                               /* the scene that could be missed for good can be had (port/sdk/scene.c) */
     int cubits, map_live;                       /* the remake's: how deep it is in place of the floor's number; the map over the running game (port/sdk/depth.c) */
     int known_color;                            /* things on the item list: 0 = a dot in front of the name in the bag's description, 1 = the name is red there, else white */
