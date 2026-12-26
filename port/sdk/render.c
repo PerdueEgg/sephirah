@@ -640,6 +640,7 @@ s32 render_model_show(DrawJob *view, TexturedModel *model, SVec3 *turn, Vec3 *po
     return (s32)job;
 }
 
+extern void map_live(void);                     /* port/sdk/depth.c */
 void render_scene_end(void) {
     if (exact_open) {
         exact_open = 0;
@@ -648,6 +649,7 @@ void render_scene_end(void) {
     }
     g_scene_drawn = 1;
     n_game_scene_end();
+    map_live();
 }
 
 void render_frame_draw(void) {

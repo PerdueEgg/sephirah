@@ -213,8 +213,10 @@ void controls_moves(Moves *m) {
     mouse_turn = mouse_look = 0;
 }
 
+static unsigned still_at;
+void controls_still(void) { still_at = video_blanks() + 1; }
 void controls_mouse(float *turn, float *look) {
-    int is = doing() == DOING_PLAY;
+    int is = doing() == DOING_PLAY && !(still_at && video_blanks() + 1 - still_at < 8);
     *turn = is ? mouse_turn : 0;
     *look = is ? mouse_look : 0;
 }

@@ -99,12 +99,21 @@ s32 progress_lowest(s32 number) {
     return (g_region & 0xff00) == 0x200 ? below_goal() : number == 5 ? 7 : number == 17 ? 14 : number == 22 ? 17 : number == 24 ? 18 : 22;
 }
 
-void progress_draw_large(s32 number, u16 x, u16 y) { n_number_draw_large(rules_saturn() && x == 0x1f && y == 2 ? progress_number() : number, x, y); }
+extern s32 depth_draw_large(void), depth_draw_bag(void);
+void progress_draw_large(s32 number, u16 x, u16 y) {
+    if (x == 0x1f && y == 2 && depth_draw_large()) {
+        return;
+    }
+    n_number_draw_large(rules_saturn() && x == 0x1f && y == 2 ? progress_number() : number, x, y);
+}
 void progress_draw_level(s32 tiles, u16 level) { n_gauge_draw_level(tiles, rules_saturn() && tiles == (s32)g_big_letters ? progress_number() : level); }
 extern s32 language_list;
 void progress_draw(s32 number, u16 x, u16 y, s32 look) {
     if (language_list && (x == 39 || x == 40)) {
         x += 4;                                 /* (port/sdk/language.c) */
+    }
+    if (x == 11 && y == 1 && !look && depth_draw_bag()) {
+        return;
     }
     n_game_number_draw(rules_saturn() && x == 11 && y == 1 && !look ? progress_number() : number, x, y, look);
 }

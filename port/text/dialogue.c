@@ -350,7 +350,7 @@ static const Translation *find(Place *p, const Translation *own) {
     unsigned at, number = p->number;
     for (turn = 0; turn < 2; turn++) {
         which = turn ? 3 - wish : wish;
-        if (turn && own) {
+        if (turn && own && own->from != 3) {
             return own;
         }
         if (p->made[which].text) {
@@ -387,9 +387,26 @@ static const Translation *find(Place *p, const Translation *own) {
     return own;
 }
 
-/* The Collector's hint: how the bag shows what is on the list is a setting, and the remake speaks of the color */
-#define HINT 0xd9c8f081
-static const Translation hint_color = {HINT, 0, 0, "See how some item names are red?|Those are already on the Item List.|I want to see the ones that aren't."};
+/* What the remake says here is only true of the game with one of its settings. With that setting it is said as there, and written so too (official translation). Without it the text is the
+ * other one, and of the recording only what is true is heard: from when to when, in hundredths of a second. */
+extern int depth_as_remake(void);
+static int marked_by_color(void) { return settings.known_color; }
+static const struct Unsure { unsigned number; int (*as_remake)(void); const char *file; short voice, from, until; } unsure[] = {
+    {0xb2d7535a, depth_as_remake, " 153", 162, 323, 0},         /* "The bottom floor here is 400 Cubits underground." Don't die. ... */
+    {0x842e66aa, depth_as_remake, " 665", 798, 0, 283},         /* The number on the top left ... is your level. "Cubits tell you ..." */
+    {0xd9c8f081, marked_by_color, " 1102", 1214, 370, 0},       /* "... different colored text?" That means it's already on the Item List. ... */
+};
+static Translation unsure_made[3];
+
+static const struct Unsure *unsure_of(unsigned number) {
+    unsigned i;
+    for (i = 0; i < 3; i++) {
+        if (unsure[i].number == number && remake) {
+            return &unsure[i];
+        }
+    }
+    return 0;
+}
 
 /* The remake's file for a text also has the number of its voice, at 1036; -1 = none, as for everything the player says. */
 int dialogue_voice(unsigned number) {
@@ -399,8 +416,17 @@ int dialogue_voice(unsigned number) {
     static int together = -1;                   /* what the last line was a part of */
     int voice, from = 0, until = 0, before = together;
     together = -1;
-    if (number == HINT && !settings.known_color) {
-        return 0;
+    const struct Unsure *u = unsure_of(number);
+    if (u) {
+        from = u->as_remake() ? 0 : u->from;
+        until = u->as_remake() ? 0 : u->until;
+        if (!voice_start(u->voice, from, until)) {
+            return 0;
+        }
+        if (options.frames) {
+            host_log("voice %d from %d to %d", u->voice, from, until);
+        }
+        return 1;
     }
     want.number = number;
     p = place_count && remake ? bsearch(&want, places, place_count, sizeof *places, by_number) : 0;
@@ -475,8 +501,20 @@ const Translation *dialogue_find(unsigned number, const Translation *own) {
     Place want, *p;
     unsigned at, picture;
     int i;
-    if (number == HINT && (!settings.known_color || settings.dialogue != 2)) {
-        return settings.known_color && own ? &hint_color : own;
+    const struct Unsure *u = settings.dialogue == 2 ? unsure_of(number) : 0;
+    own = own && own->from == 3 && !remake && !fan[0] ? 0 : own;       /* conversations are Japanese then, all of them */
+    if (u && u->as_remake()) {
+        Translation *made = &unsure_made[u - unsure];
+        if (!made->text) {
+            made->number = number;
+            made->from = 2;
+            made->text = from_remake(u->file);
+        }
+        return made;
+    }
+    if (number == unsure[2].number && marked_by_color() && own) {
+        static const Translation red = {0xd9c8f081, 0, 0, "See how some item names are red?|Those are already on the Item List.|I want to see the ones that aren't."};
+        return &red;
     }
     if (made_for != settings.dialogue * 2 + text_icons()) {
         made_for = settings.dialogue * 2 + text_icons();

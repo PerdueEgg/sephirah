@@ -256,3 +256,9 @@ chest's last ten, marked with 0x100 in the item's flags.
 ## Wording
 
 Menus use the terms of other games: labels of one or two words in Title Case, descriptions of at most two short sentences that begin with what the option does.
+
+## From the remake
+
+`port/sdk/depth.c`: the depth in cubits (its word is made of small letters in the bag's picture, copied into empty tiles of the gauge's and the card's) and the map over the running game (`map_draw` after each `scene_end`).
+Lines of the remake that are only true with such a setting are in `unsure[]` in `port/text/dialogue.c`: without it only the true part of the recording is heard, and the text is the other one. In `english.txt` a `?` before the number marks
+a line that is only used if neither the fans' disc nor the remake's has one; with the Japanese disc and the remake alone nothing stays Japanese but the films' written lines.

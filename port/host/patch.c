@@ -29,6 +29,7 @@ extern void restored_room_sounds(void), warp_floor_choose(void), warp_status_scr
     cut_item_info(void), cut_item_known_bit(void), cut_items_known_count(void), cut_kind_know(void), cut_item_pick_kind(void), cut_bone_strike(void), cut_torturer_strike(void), cut_parasite_strike(void), cut_player_wing_power(void), cut_bone_use(void), cut_parasite_step(void), cut_parasite_look_into(void), cut_box_use(void), cut_box_burst_add(void),
     pointer_press_start(void), pointer_bright_menu(void), pointer_bright_confirm(void), pointer_bright_test(void), pointer_bright_adjust(void), pointer_list_move(void), pointer_chest_move(void), pointer_item_menu(void), pointer_leave_ask(void), pointer_card_menu(void), pointer_title_menu(void), pointer_start_menu(void), pointer_options(void), pointer_buttons(void), pointer_films(void), pointer_items(void), pointer_cards(void), pointer_scores(void), pointer_save_copy(void), pointer_save_load(void), pointer_save_make(void), pointer_save_check(void), pointer_save_before_name(void), pointer_save_menu(void);
 extern void cheat_bits_get(void), cheat_bits_get_from_top(void), cheat_half_get_bit(void), cheat_film_show(void);
+extern void depth_gauge_draw_all(void), depth_gauge_update(void), depth_card_status_draw(void), depth_tiles_draw(void), map_player_update(void), map_wait_release(void);
 static void *instead(const char *name) {
     static const struct { const char *name; void *function; } drawing[] = {
         {"quad_add_16", render_quad_add_16}, {"quad_add_4", render_quad_add_4}, {"face_finish_picture", render_face_finish_picture}, {"floor_images_load", render_floor_load}, {"picture_split", render_picture_split},
@@ -44,7 +45,9 @@ static void *instead(const char *name) {
         {"bone_strike", cut_bone_strike}, {"torturer_strike", cut_torturer_strike}, {"parasite_strike", cut_parasite_strike}, {"player_wing_power", cut_player_wing_power}, {"bone_use", cut_bone_use}, {"parasite_step", cut_parasite_step}, {"parasite_look_into", cut_parasite_look_into}, {"box_use", cut_box_use}, {"box_burst_add", cut_box_burst_add},
         {"warning_screen_show", pointer_press_start}, {"menu_input_task", pointer_bright_menu}, {"confirm_input_task", pointer_bright_confirm}, {"test_input_task", pointer_bright_test}, {"adjust_input_task", pointer_bright_adjust},
     {"list_move", pointer_list_move}, {"chest_move", pointer_chest_move}, {"item_menu_choose", pointer_item_menu}, {"leave_ask", pointer_leave_ask}, {"card_menu_step", pointer_card_menu}, {"title_menu", pointer_title_menu}, {"start_menu", pointer_start_menu}, {"options_screen", pointer_options}, {"buttons_screen", pointer_buttons}, {"films_gallery", pointer_films}, {"items_gallery", pointer_items}, {"cards_gallery", pointer_cards}, {"scores_screen", pointer_scores}, {"save_copy_screen", pointer_save_copy}, {"save_load_screen", pointer_save_load}, {"save_make_screen", pointer_save_make}, {"save_check_screen", pointer_save_check}, {"save_before_name_screen", pointer_save_before_name}, {"save_menu_run", pointer_save_menu},
-        {"bits_get", cheat_bits_get}, {"bits_get_from_top", cheat_bits_get_from_top}, {"half_get_bit", cheat_half_get_bit}, {"film_show", cheat_film_show}, {0, 0},
+        {"bits_get", cheat_bits_get}, {"bits_get_from_top", cheat_bits_get_from_top}, {"half_get_bit", cheat_half_get_bit}, {"film_show", cheat_film_show},
+        {"gauge_draw_all", depth_gauge_draw_all}, {"gauge_update", depth_gauge_update}, {"card_status_draw", depth_card_status_draw}, {"tiles_draw", depth_tiles_draw},
+        {"player_update", map_player_update}, {"menu_wait_release", map_wait_release}, {0, 0},
     };
     int i;
     for (i = 0; drawing[i].name; i++) {

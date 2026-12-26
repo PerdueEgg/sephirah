@@ -302,7 +302,13 @@ static void language_item_list_draw(u16 place, s32 how, Item *bag, Item *with) {
     n_game_item_list_draw(place, how, bag, with);
     language_list = 0;
 }
-static void language_label_draw(u16 *label, u16 x, u16 y, u16 width, u16 look) { n_game_label_draw(label, language_list && (x == 38 || x == 39) ? x + 4 : x, y, width, look); }
+extern s32 depth_is_label(u16 *label), depth_cubits_of(s32 floor);
+static void language_label_draw(u16 *label, u16 x, u16 y, u16 width, u16 look) {
+    if (depth_is_label(label)) {
+        return;
+    }
+    n_game_label_draw(label, language_list && (x == 38 || x == 39) ? x + 4 : x, y, width, look);
+}
 static void language_screen_clear(s32 x, s32 y, u16 x_end, u16 y_end) {
     if (text_is_english()) {
         x_end += language_list && x_end == 42 ? 4 : 0;
@@ -319,6 +325,13 @@ static void language_message_show(void *text, s32 number, s32 name) {
     char part[128], *to = line, *before = line, *const end = line + sizeof line - 1;
     if (text == (void *)g_say_lowest_floor) {
         number = progress_lowest(number);
+        if (settings.cubits && text_is_english()) {
+            sprintf(message, "The bottom is %d Cubits down", (int)depth_cubits_of(number));
+            one[0] = (u8 *)message;
+            one[1] = 0;
+            n_message_show(one, number, 0);
+            return;
+        }
     }
     *to = 0;
     for (piece = text; *piece; piece++) {

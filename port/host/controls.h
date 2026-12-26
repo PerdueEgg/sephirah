@@ -7,6 +7,7 @@ enum { DOING_OTHER, DOING_PLAY, DOING_MENU };                   /* menu = the ba
 void controls_auto(unsigned button);              /* presses this one again and again; 0 = no more */
 int controls_stage(void);                       /* the player is on a floor */
 void controls_doing(int what, unsigned yes, unsigned back);     /* from the game's side, every frame of it; the game's own buttons for "yes" and "back" */
+void controls_still(void);                      /* the world stands still in this picture: the mouse does not turn it */
 void controls_left(void);                       /* another program is loaded: no floor is there any more */
 
 typedef struct {

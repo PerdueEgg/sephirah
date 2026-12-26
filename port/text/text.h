@@ -13,7 +13,7 @@ int text_icons(void);                           /* 1 = the player wants them, an
 int text_is_english(void);                         /* the menus are in English */
 
 /* find.c */
-typedef struct { unsigned number; short room, from; const char *text; } Translation;    /* from: 0 = english.txt, 1 = the fans, 2 = the remake */
+typedef struct { unsigned number; short room, from; const char *text; } Translation;    /* from: 0 = english.txt, 1 = the fans, 2 = the remake, 3 = english.txt, for want of the others */
 unsigned text_number(const unsigned char *text);
 const Translation *text_find(const unsigned char *text);       /* 0 = there is none, or the player wants Japanese */
 

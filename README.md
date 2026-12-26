@@ -112,6 +112,13 @@ The Saturn values are read from your disc image, the Japanese one or the one wit
 
 The inventory marks items that are already on the Item List, above the description: with a dot in front of the name, as on PS1, or with a red name instead of a white one, as on PS2 (F1, Gameplay).
 
+## Depth Display and Map Mode
+
+Two features of the PS2 version (F1, Gameplay):
+
+- *Depth Display*, Cubits: shows the depth in Cubits instead of floors, 100 for each floor after the first. The bottoms of the first two descents are at 400 and 1600, as on PS2.
+- *Map Mode*, Toggle: the Map button turns the map on and off, and the game goes on under it. Hold is the PS1's way: the map is there while the button is held, and the game pauses.
+
 ## Warp
 
 F1, **Warp** takes you to any floor, the training dungeon and the restored features. Saving is disabled after a warp until you return to the title screen.
@@ -136,7 +143,7 @@ The translation of the menus, items and messages is this project's own, with the
 
 - *Fan translation*: the PlayStation disc with the English patch 1.0.2 applied to it. The translation is by [The Nerve Tower](https://nervetower.neocities.org/), whose site also has
   notes on the game's story and words; the patch is by Plissken. The names of things follow it too, and the films get its subtitles.
-- *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about nine of ten of the lines, those of its cutscenes included; where the remake says something else, the fan translation fills the gap.
+- *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about nine of ten of the lines, those of its cutscenes included; where the remake says something else, the fan translation fills the gap. Without the fan translation, this project's own lines do.
 
 *Voice Acting* (F1, Audio; off by default) lets the characters speak: the English voices of the remake, read from the same `.iso`. They go with either translation, and fit the wording of *Official*. A text stays until its voice is through;
 the attack button skips both. The player is silent there too, and so are the lines that the remake does not have. The movies are voiced as well,
