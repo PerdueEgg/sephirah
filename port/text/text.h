@@ -39,6 +39,12 @@ void voice_stop(void);
 void voice_heard(void);
 void voice_mix(short *sound, int much, int loud);
 
+/* film_voices.c: the same voices over the films */
+void film_voices_begin(const char *name, int from_saturn);
+void film_voices_at(double seconds);
+void film_voices_end(void);
+void film_respell(const char *name, double seconds, unsigned char *picture, int wide, int top);
+
 /* patched.c: the disc with the English patch as the game's disc */
 void patched_open(const unsigned char *fan);    /* its FONT.BIN */
 void patched_sector(const char *name, unsigned at, unsigned char *d);

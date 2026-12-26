@@ -91,6 +91,7 @@ u32 StGetNext(u32 **data, u32 **header) {
             p = &pictures[i];
         }
     }
+    voice_heard();
     if (!p) {
         if (disc_turning()) {
             blank();
@@ -98,6 +99,7 @@ u32 StGetNext(u32 **data, u32 **header) {
         return 1;
     }
     p->state = 3;
+    film_voices_at((p->head.number - 1) / 15.0);
     *data = (u32 *)p->data;
     *header = (u32 *)&p->head;
     return 0;
@@ -164,6 +166,17 @@ s32 film_play_either(FilmInfo *info) {
     char name[16];
     const char *from = info->name + strlen(info->name);
     s32 i, goes = 1;
+    if (options.film) {
+        static char other[32];
+        static FilmInfo changed;
+        sprintf(other, "\\MOVIE\\%.*s.STR;1", (int)strcspn(options.film, ","), options.film);
+        changed = *info;
+        changed.name = other;
+        changed.last = strtoul(options.film + strcspn(options.film, ",") + 1, 0, 10);
+        options.film = 0;
+        info = &changed;
+        from = info->name + strlen(info->name);
+    }
     while (from > info->name && from[-1] != '\\') {
         from--;
     }
@@ -173,10 +186,15 @@ s32 film_play_either(FilmInfo *info) {
     name[i] = 0;
     /* with subtitles rather than without */
     if (!settings.saturn_films || options.region >= 0 || (settings.english || disc_is_patched()) && settings.film_words && !saturn_patched() && dialogue_have(1) || !saturn_film_open(name)) {
-        return n_movie_film_play(info);
+        s32 whole;
+        film_voices_begin(name, 0);
+        whole = n_movie_film_play(info);
+        film_voices_end();
+        return whole;
     }
     ClearImage(&all, 0, 0, 0);
     DrawSync(0);
+    film_voices_begin(name, 1);
     g_runs = 1;
     if (settings.skip_films) {
         g_film_keys |= 2;
@@ -191,6 +209,7 @@ s32 film_play_either(FilmInfo *info) {
             break;
         }
     }
+    film_voices_end();
     saturn_film_close();
     SetDispMask(0);
     g_runs = 0;

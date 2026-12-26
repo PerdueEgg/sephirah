@@ -14,7 +14,7 @@ static Image disc;
 static unsigned begins, places[TABLE / 4];
 static short *samples;                          /* what is being said */
 static int all, count, at, half, fades, unheard;        /* all: how much there is; count: where it ends now */
-static int until_text, last = -1;               /* until_text: so far the text has to wait for it; last: the recording */
+static int until_text, piece_ends, last = -1;   /* until_text: so far the text has to wait for it; piece_ends: where the next line would go on; last: the recording */
 
 static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
 
@@ -96,13 +96,28 @@ static int place(int hundredths, int most) {
     return hundredths && p < most ? p : most;
 }
 
+/* Between sentences the actors take their time. A text does not wait for silence at its end, and does not begin with it. */
+enum { QUIET = 400 };
+static void text_until(int p) {
+    int k;
+    piece_ends = until_text = p;
+    for (k = p - 1; k > at && abs(samples[k]) < QUIET; k--) {
+    }
+    k += SLOW / 8;
+    until_text = k < p ? k : p;
+}
+
 /* from, until: hundredths of a second; until 0 = to its end */
 int voice_start(int number, int from, int until) {
     int k;
     free(samples);
     samples = voice_read(number, &all);
-    until_text = count = place(until, all);
+    count = place(until, all);
     at = from ? place(from, all) : 0;
+    for (k = at; k < count && abs(samples[k]) < QUIET; k++) {
+    }
+    at = k < count && k - SLOW / 16 > at ? k - SLOW / 16 : at;
+    text_until(count);
     half = fades = unheard = 0;
     last = samples ? number : -1;
     for (k = 0; k < 220 && at && at + k < count; k++) {         /* no click where it begins in the middle */
@@ -114,18 +129,20 @@ int voice_start(int number, int from, int until) {
 /* The next line's piece of the same recording, which is still to be heard: it just goes on. */
 int voice_goes_on(int number, int from, int until) {
     int p = place(from, all);
-    if (number != last || at >= count || !from || p != until_text) {
+    if (number != last || at >= count || !from || p != piece_ends) {
         return 0;
     }
-    until_text = count = place(until, all);
+    count = place(until, all);
+    text_until(count);
     fades = 0;
     return 1;
 }
 
 /* It was cut within a sentence: it goes on a little, for the next line. */
 void voice_leave(int until) {
-    until_text = place(until, all);
-    count = until_text + SLOW * 6 / 10 < all ? until_text + SLOW * 6 / 10 : all;
+    int p = place(until, all);
+    text_until(p);
+    count = p + SLOW * 6 / 10 < all ? p + SLOW * 6 / 10 : all;
 }
 
 /* another one behind it */
@@ -146,7 +163,8 @@ int voice_more(int number, int from, int until) {
     free(more);
     free(samples);
     samples = both;
-    all = until_text = count = count + SLOW / 5 + n;
+    all = count = count + SLOW / 5 + n;
+    text_until(count);
     last = number;
     return 1;
 }

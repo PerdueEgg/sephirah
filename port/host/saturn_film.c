@@ -4,10 +4,12 @@
 #include <string.h>
 #include "host.h"
 #include "../text/saturn.h"
+#include "../text/text.h"
 
 enum { WIDE = 352, HIGH = 224, EDGE = 8 };      /* the console shows 240 lines: 8 black ones above and below */
 typedef struct { unsigned at, size, when, long_; } Sample;
 static struct {
+    char name[16];
     int on, count, next_picture, next_sound, shown;
     unsigned sector, size, body, clock, rate, channels;
     Sample *samples;
@@ -210,6 +212,7 @@ int saturn_film_open(const char *name) {
     int i;
     saturn_film_close();
     snprintf(file, sizeof file, "%s.CAK", name);
+    snprintf(film.name, sizeof film.name, "%s", name);
     if (!saturn_file(file, &film.sector, &film.size)) {
         return 0;
     }
@@ -285,6 +288,7 @@ int saturn_film_go(double seconds) {
         }
     }
     film.time += seconds;
+    film_voices_at(film.time);
     return film.next_picture < film.count || film.time < last_until;
 }
 
@@ -294,5 +298,11 @@ const unsigned char *saturn_film_picture(int *w, int *h) {
     }
     *w = WIDE;
     *h = HIGH + 2 * EDGE;
+    if (saturn_patched()) {                     /* (the next picture of the file builds on this one, so it stays as it is) */
+        static unsigned char shown[sizeof picture];
+        memcpy(shown, picture, sizeof picture);
+        film_respell(film.name, film.time, shown, WIDE, EDGE);
+        return shown;
+    }
     return picture;
 }

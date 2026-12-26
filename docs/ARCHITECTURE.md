@@ -153,6 +153,9 @@ Where the PlayStation game has several texts for one of the remake's, `dialogue.
 The scenes that the remake made into cutscenes have files of their own (`EVENT_EN`): 2,048 bytes of text, then a list of steps, where 27 shows a line and 132 plays a recording. The port only reads the texts; which recordings belong to which line was taken from
 those lists once and is in `dialogue.txt` (its first lines explain the signs). Where the game breaks a sentence over several texts, the recording runs on into the next one.
 
+Films have written lines and music, no voices, and all of their scenes are among the remake's. `port/text/film_voices.c` says at which tenth of a second a recording begins; the times come from comparing the Japanese Saturn films with those that have
+English subtitles, dot by dot. The same file spells "Sephirah" in the two subtitles of the fans that have "Sefirah"; in their texts `from_fan` does it. Test option: `--film END03A,795` (its number of pictures).
+
 `language_text_update` holds the last picture of a text's time until its voice is through. The game ending the text (the button, or whoever spoke has gone: `text_set_wait`, `text_erase`) ends the voice as well. While somebody speaks the music is a little lower.
 
 ## The settings

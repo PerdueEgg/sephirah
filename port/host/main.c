@@ -385,6 +385,8 @@ int main(int argc, char **argv) {
         } else if (!strcmp(argv[i], "--items") && i + 1 < (unsigned)argc) {
             options.items = argv[++i];
             options.items_from = 750;
+        } else if (!strcmp(argv[i], "--film") && i + 1 < (unsigned)argc) {      /* tests: this one in place of the first one, END03A,795 */
+            options.film = argv[++i];
         } else if (!strcmp(argv[i], "--say") && i + 1 < (unsigned)argc) {
             options.say = argv[++i];
         } else if (!strcmp(argv[i], "--tour") && i + 1 < (unsigned)argc) {

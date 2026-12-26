@@ -251,6 +251,17 @@ static char *from_fan(int file, unsigned at, const Translation *own) {
         to--;
     }
     *to = 0;
+    for (i = 0; text[i]; i++) {                 /* one spelling everywhere, that of the official translation */
+        if (!strncmp(text + i, "Sefir", 5) && strlen(text) + 3 < sizeof text) {
+            memmove(text + i + 4, text + i + 3, strlen(text + i + 3) + 1);
+            memcpy(text + i + 2, "ph", 2);
+            if (!strncmp(text + i, "Sephirot", 8) && text[i + 8] != 'h') {
+                memmove(text + i + 9, text + i + 8, strlen(text + i + 8) + 1);
+                text[i + 8] = 'h';
+            }
+            to = text + strlen(text);
+        }
+    }
     if (kind && own && strlen(own->text) > 4 && !strcmp(own->text + strlen(own->text) - 4, " Box")) {
         kind = "Box";                           /* (the patch has a sword at the empty box) */
     }

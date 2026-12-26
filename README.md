@@ -124,7 +124,8 @@ The translation of the menus, items and messages is this project's own, with the
 - *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about nine of ten of the lines, those of its cutscenes included; where the remake says something else, the fan translation fills the gap.
 
 *Voice Acting* (F1, Audio; off by default) lets the characters speak: the English voices of the remake, read from the same `.iso`. They go with either translation, and fit the wording of *Official*. A text stays until its voice is through;
-the attack button skips both. The player is silent there too, and so are the lines that the remake does not have.
+the attack button skips both. The player is silent there too, and so are the lines that the remake does not have. The movies are voiced as well,
+from either disc.
 
 The disc with the English patch also works as the game's disc, so you do not need the Japanese one beside it. The menus, items and messages follow its wording then; with *Official* they have this project's own. Its small pictures for the kinds of items can be shown in front of their names (F1, Language, Item Icons). Sephirah looks for the other discs in its own folder, the folder above and the folders beside it, and beside the game's disc;
 if it does not find them, set them under F1, System. Without either, the conversations stay in Japanese.
