@@ -8,6 +8,7 @@
 #   =160       behind the number: the text is broken into lines of this many dots
 #   <A ~B      for messages that are put together from pieces ("Hungry Box" + "ate" + "Junk Sword"): A goes in front of the piece before it.
 #              Where the text stands alone it is B.
+#   ~          in front of the number: used instead of the other one with the Fan Translation (for what is not on its disc)
 #
 # A file english.txt beside sephirah.exe is used instead of this one, so a text can be tried out without building anything.
 # Names of items and creatures are those of the official English version of the remake.
@@ -1198,3 +1199,18 @@ a8c7d708 Warp Box
 94cbd976=160 Opening it warps you. Whether you land in another room or on the floor below is up to luck.
 1567b0e5 Align Torturer
 ad89e572=160 Lines up the enemies in the room in a single row.
+# The same in the fan translation's words; the names are those of nervetower.neocities.org
+~09127784 Wings of the Holy Ghost
+~49cce4a9=160 Imitation wings that raise max HP, max VT, ATK and DEF by 2 each.
+~6ca28ee7 Chaos Torturer
+~17b2704a=160 Shuffles every Grotesque on the floor into other rooms.
+~95bbbe75 Stair Bone
+~5d922f4b Treasure Bone
+~b0faad06 Box Worm
+~0d9dacf7=160 Attach it to a box to learn what is inside and whether it is trapped.
+~2d25db1e Emission Wings
+~e16d87fc=160 Wings that keep you from feeling strange or lustful.
+~a8c7d708 Flight Box
+~94cbd976=160 Opening it sends you flying to another room or to the floor below. Which one is up to luck.
+~1567b0e5 Alignment Torturer
+~ad89e572=160 Lines up the Grotesques in the room in a single row.

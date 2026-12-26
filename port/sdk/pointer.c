@@ -448,8 +448,21 @@ static void letter_show(u8 *self, s32 column, s32 row, s32 lit) {
     if (g_letter_high) {
         text_place(column * 16 + 0x30, row * 16 + 0x70, 1, 0, 0);
         text_show_line(0x801c6800, &g_letter_high, lit);
-    } else if (lit) {
-        picture_put(1, title_letter_none, column * 16 + ((((u32)g_title_page >> 12) + 0x70 + row * 16) << 10) + 0x30, 0, 16, 16);
+    } else {                                    /* no letter: the frame, or nothing where it was */
+        static u8 nothing[256];
+        picture_put(1, lit ? title_letter_none : nothing, column * 16 + ((((u32)g_title_page >> 12) + 0x70 + row * 16) << 10) + 0x30, 0, 16, 16);
+    }
+}
+
+/* With the patched disc there are only Latin letters, so the word that changes the kind of letters is empty and cannot be chosen. */
+extern int disc_is_patched(void);
+static s32 name_first_key(void) { return disc_is_patched() ? 1 : 0; }
+
+/* After the game's own step with the buttons */
+void pointer_name_after(u8 *self) {
+    if (IS_SET_UP(self) && !IN_LETTERS(self) && NAME_X(self) < name_first_key()) {
+        NAME_X(self) = g_title_repeated & 0x8000 ? 3 : 1;
+        name_keys_draw(self, NAME_X(self));
     }
 }
 
@@ -458,7 +471,7 @@ void pointer_name(u8 *self) {
     if (is) {
         column = in(0x38, 0x70, 17 * 16, 6 * 16) ? (x - 0x38) / 16 : -1;
         row = (y - 0x70) / 16;
-        for (key = 3; key >= 0 && !(in(name_key_places[key] + 4, 0x44, 400, 24)); key--) {
+        for (key = 3; key >= name_first_key() && !(in(name_key_places[key] + 4, 0x44, 400, 24)); key--) {
         }
         if (column >= 0 && column != 5 && column != 11) {
             controls_over(1);
@@ -474,7 +487,7 @@ void pointer_name(u8 *self) {
                 letter_show(self, column, row, 1);
                 sound_play(0xaa09, 0, 0);
             }
-        } else if (key >= 0) {
+        } else if (key >= name_first_key()) {
             controls_over(1);
             if (is & MOVED && (IN_LETTERS(self) || key != NAME_X(self))) {
                 if (IN_LETTERS(self)) {

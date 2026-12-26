@@ -7,8 +7,8 @@
 #include "text.h"
 
 extern const char text_english[], text_english_end[];         /* english.txt, put into the program by tools/build.py */
-static Translation *list;
-static int count;
+static Translation *list, by_fans[32];          /* by_fans: what is called otherwise with the fans' translation, but is not on their disc */
+static int count, by_fans_count;
 
 static int by_number(const void *a, const void *b) {
     unsigned x = ((const Translation *)a)->number, y = ((const Translation *)b)->number;
@@ -44,6 +44,14 @@ static void read(void) {
         if (*line == '#' || !*line) {
             continue;
         }
+        if (*line == '~') {
+            if (by_fans_count < 32) {
+                by_fans[by_fans_count].number = strtoul(line + 1, &end, 16);
+                by_fans[by_fans_count].room = *end == '=' ? strtol(end + 1, &end, 10) : 0;
+                by_fans[by_fans_count++].text = end + (*end == ' ');
+            }
+            continue;
+        }
         if (count == room) {
             list = realloc(list, (room = room * 2 + 512) * sizeof *list);
         }
@@ -75,7 +83,8 @@ unsigned text_number(const unsigned char *text) {
 int text_is_english(void) { return settings.english || disc_is_patched(); }
 
 const Translation *text_find(const unsigned char *text) {
-    Translation want;
+    Translation want, *own;
+    int i;
     if (!text_is_english()) {
         return 0;
     }
@@ -83,5 +92,9 @@ const Translation *text_find(const unsigned char *text) {
         read();
     }
     want.number = patched_number(text_number(text));
-    return dialogue_find(want.number, bsearch(&want, list, count, sizeof *list, by_number));
+    own = bsearch(&want, list, count, sizeof *list, by_number);
+    for (i = 0; i < by_fans_count && settings.dialogue == 1 && dialogue_have(1); i++) {
+        own = by_fans[i].number == want.number ? &by_fans[i] : own;
+    }
+    return dialogue_find(want.number, own);
 }

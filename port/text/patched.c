@@ -56,6 +56,7 @@ static void text_read(Fixed *f, char *p) {
                 if (two && n + 1 < f->size) {
                     f->all[n++] = 0xf8 + (turn >> 16) % 3;
                     f->all[n++] = 1 + (turn >> 20) % 0xf0;
+                    f->all[n - 1] += f->all[n - 2] == 0xfa && f->all[n - 1] == 0x11;     /* that one is the line under a name */
                 } else if (n < f->size) {
                     f->all[n++] = 1 + (turn >> 16) % 0xa0;
                 }
@@ -121,6 +122,10 @@ void patched_letters(const unsigned char *fan) {
                 letters[c * 64 + (row / 8 * 2 + x / 8) * 16 + row % 8 * 2 + x % 8 / 4] |= (*g >> (6 - 2 * (column % 4)) & 3) << (6 - 2 * (x % 4));
             }
         }
+    }
+    for (row = 13; row < 16; row++) {           /* the line under each letter of a name: light with a dark edge */
+        memset(letters + 0x311 * 64 + 32 + (row - 8) * 2, row == 14 ? 0x55 : 0xff, 2);
+        memset(letters + 0x311 * 64 + 48 + (row - 8) * 2, row == 14 ? 0x55 : 0xff, 2);
     }
 }
 
