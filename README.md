@@ -16,7 +16,7 @@ This is an early stage. The program starts, reads the disc, and runs the game's 
 | Depth adjustment (明暗調整) with its menus, the test, and the corridor in 3D | works |
 | Films, with their sound | work |
 | Title screen, name, settings, ranking, lists of what has been seen | work |
-| Memory card | works: `baroque.mcd` beside the program, in the form that emulators use too |
+| Saving | works: `baroque.mcd` beside the program, a memory card in the form that emulators use too, and more save slots than the original (below) |
 | Town, tower, creatures, items | playable; every floor of the tower starts and runs, little of it is checked closely yet |
 | Music and sound effects | work |
 | English | menus, items, messages; the conversations from a fan-translated disc or the PlayStation 2 remake's, if you have one of them (below) |
@@ -110,9 +110,18 @@ Of three more, only the names and descriptions are left on the discs. These are 
 All eight are about as common as other items of their kind, and stay usable if you turn the option off. They do not count toward the item collection. Their names follow the Translation setting; the fan names are Wings of the Holy Ghost, Chaos Torturer, Stair Bone, Treasure Bone, Box Worm,
 Emission Wings, Flight Box and Alignment Torturer, from nervetower.neocities.org.
 
+## Save Slots
+
+Every *New Game* gets a slot of its own, so several playthroughs can go on side by side. *Load Awakening* and *Resume* list them with name, run, ruleset, endings, play time and date. Slots can be deleted there. A slot is created when its game is first saved.
+
+- Each slot has its own awakening data and its own suspended game. As in the original, a suspended game is deleted when it is loaded.
+- The system data is shared by all slots: scenes, movies, item list, ranking, settings, and the Collector's storage with everything in it. A new game therefore starts with what earlier ones have put there.
+
+Slot 1 is the save on the memory card (`baroque.mcd`), together with the system data. The others are files in the folder `saves`. For a backup, copy both.
+
 ## Rulesets
 
-With a disc image of the Saturn version (Japan, T-33901G), every new game asks for a ruleset. The save keeps it.
+With a disc image of the Saturn version (Japan, T-33901G), every new game asks for a ruleset. The save keeps it, and it cannot be changed later.
 
 - *PS1*: the original PS1 balance
 - *Saturn*: the progression and balance of the Saturn version

@@ -285,7 +285,7 @@ dd0df005 [Back]|Return to the menu.
 # BP.MSB
 bc0e1325 New Game
 c5f84c9b Resume
-33c031f3 Last Awakening
+33c031f3 Load Awakening
 108c1df0 Options
 21480bb3 Ranking
 2228949b Change name

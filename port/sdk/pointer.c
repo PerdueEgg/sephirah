@@ -345,8 +345,12 @@ static void read_message(void) {                /* a click anywhere: it has been
     }
 }
 
-#define SAVE_SCREEN(name, function) \
+extern s32 slots_screen(u8 *self, s32 which);   /* port/sdk/slots.c */
+#define SAVE_SCREEN(name, function, first) \
     void name(u8 *self) { \
+        if (first) { \
+            return; \
+        } \
         s32 step = BEGINS(self) & 1 ? 0 : CARD_STEP(self); \
         if (step == 241 || step == 1 && self_is_copy || step == 3 && self_is_copy || step == 30 && self_is_copy) { \
             yes_no(self, 0); \
@@ -358,13 +362,13 @@ static void read_message(void) {                /* a click anywhere: it has been
         function(self); \
     }
 #define self_is_copy 1
-SAVE_SCREEN(pointer_save_copy, n_movie_save_copy_screen)
+SAVE_SCREEN(pointer_save_copy, n_movie_save_copy_screen, 0)
 #undef self_is_copy
 #define self_is_copy 0
-SAVE_SCREEN(pointer_save_load, n_movie_save_load_screen)
-SAVE_SCREEN(pointer_save_make, n_movie_save_make_screen)
-SAVE_SCREEN(pointer_save_check, n_movie_save_check_screen)
-SAVE_SCREEN(pointer_save_before_name, n_movie_save_before_name_screen)
+SAVE_SCREEN(pointer_save_load, n_movie_save_load_screen, slots_screen(self, 0))
+SAVE_SCREEN(pointer_save_make, n_movie_save_make_screen, slots_screen(self, 1))
+SAVE_SCREEN(pointer_save_check, n_movie_save_check_screen, 0)
+SAVE_SCREEN(pointer_save_before_name, n_movie_save_before_name_screen, 0)
 
 /* The questions after an ending. */
 extern __declspec(data) u16 g_pad_pressed;

@@ -68,6 +68,10 @@ unsigned char *card_open(void);                 /* 128 KB, or 0 */
 void card_empty(void);
 void card_seal(int frame);
 int card_store(void);
+enum { SAVE_SLOTS = 99 };                            /* games of their own (slots.c); 0 is the one on the card */
+unsigned char *slot_block(int slot, int which);
+int slot_store(int slot);
+void slot_stamp(unsigned char *block);
 
 typedef struct {
     const char *disc, *shots, *keys, *mouse, *press, *sound, *items, *say, *film, *other[4];

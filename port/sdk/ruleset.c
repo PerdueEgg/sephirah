@@ -29,7 +29,7 @@ static void draw(void) {
     for (n = 0; n < 2; n++) {
         language_say(names[n], LEFT + 12, CHOICES + 8 + 16 * n, 80, 1, n == place);
     }
-    language_say(helps[place], LEFT + 12, ABOUT + 8, ROOM, 3, 0);
+    language_say(helps[place], LEFT + 12, ABOUT + 8, ROOM, 2, 0);
 }
 
 static void move(s32 to) {
@@ -61,6 +61,7 @@ s32 rules_screen(u8 *self) {
         frame_draw_box(LEFT, CHOICES, WIDE, 6);
         frame_draw_box(LEFT, ABOUT, WIDE, 8);
         language_say("Ruleset", LEFT + 12, TITLE + 8, ROOM, 1, 0);
+        language_say("Cannot be changed mid-playthrough.", LEFT + 12, ABOUT + 40, ROOM, 1, 1);
         draw();
         title_frame_wait();
         title_fade_layer(1, 4);

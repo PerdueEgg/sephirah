@@ -276,3 +276,7 @@ Menus use the terms of other games: labels of one or two words in Title Case, de
 `port/sdk/depth.c`: the depth in cubits (its word is made of small letters in the bag's picture, copied into empty tiles of the gauge's and the card's) and the map over the running game (`map_draw` after each `scene_end`).
 Lines of the remake that are only true with such a setting are in `unsure[]` in `port/text/dialogue.c`: without it only the true part of the recording is heard, and the text is the other one. In `english.txt` a `?` before the number marks
 a line that is only used if neither the fans' disc nor the remake's has one; with the Japanese disc and the remake alone nothing stays Japanese but the films' written lines.
+
+## Save slots
+
+The game knows one saved game (`SAVE`), one suspended game (`CONT`) and the system data (`SYS`), three files on the memory card, and finds them by name. `port/sdk/card.c` gives it those of the slot in `card_slot`: slot 0 is the card's own, the others are files in `saves` (`port/host/slots.c`, both of a slot's files one behind the other). `SYS` is always the card's. `port/sdk/slots.c` draws the lists, in place of the game's question before it loads, and gives a new game the first empty slot. The date lies in 12 bytes of a card file's heading that nothing else uses.
