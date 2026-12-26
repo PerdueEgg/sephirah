@@ -225,6 +225,17 @@ void controls_mouse(float *turn, float *look) {
 
 /* ---- the mouse ---- */
 
+static int notches;
+static unsigned wheel_asked;
+static int wheel_taken(void) { return wheel_asked && video_blanks() + 1 - wheel_asked < 8; }
+int controls_wheel(void) {
+    int is = wheel_taken() ? notches : 0;
+    wheel_asked = video_blanks() + 1;
+    wheel[0] = wheel[1] = 0;
+    notches = 0;
+    return is;
+}
+
 void controls_event(const SDL_Event *e) {
     if ((e->type == SDL_EVENT_MOUSE_BUTTON_DOWN || e->type == SDL_EVENT_MOUSE_BUTTON_UP) && e->button.button == SDL_BUTTON_LEFT) {
         left_down = e->type == SDL_EVENT_MOUSE_BUTTON_DOWN;
@@ -249,6 +260,8 @@ void controls_event(const SDL_Event *e) {
         mouse_down |= 1u << e->button.button;
     } else if (e->type == SDL_EVENT_MOUSE_BUTTON_UP && e->button.button < 32) {
         mouse_down &= ~(1u << e->button.button);
+    } else if (e->type == SDL_EVENT_MOUSE_WHEEL && wheel_taken()) {
+        notches -= (int)e->wheel.y;
     } else if (e->type == SDL_EVENT_MOUSE_WHEEL && doing() != DOING_PLAY) {
         int i = e->wheel.y < 0, n = abs((int)e->wheel.y);
         wheel[i] = wheel[i] + n > 5 ? 5 : wheel[i] + n;
@@ -262,7 +275,7 @@ void controls_event(const SDL_Event *e) {
     }
 }
 
-/* --mouse "350 120 80 0, 360 120 80 1": from this picture on it is there, in the window; 1 = and clicks. For tests. */
+/* --mouse "350 120 80 0, 360 120 80 1": from this picture on it is there, in the window; 1 = and clicks, 2, 3 = turns the wheel up, down. For tests. */
 static void test_pointer(void) {
     static const char *p;
     static int on;
@@ -275,8 +288,12 @@ static void test_pointer(void) {
         point_moved |= point_x != x || point_y != y;
         point_x = x;
         point_y = y;
-        point_click = click && !click_starts ? 1 + point_asked : point_click;
-        start_from = click && click_starts ? video_blanks() : start_from;
+        if (click > 1) {
+            SDL_Event e = {.wheel = {.type = SDL_EVENT_MOUSE_WHEEL, .y = click == 2 ? 1 : -1}};
+            controls_event(&e);
+        }
+        point_click = click == 1 && !click_starts ? 1 + point_asked : point_click;
+        start_from = click == 1 && click_starts ? video_blanks() : start_from;
         on = 1;
         p += used + (p[used] == ',');
     }

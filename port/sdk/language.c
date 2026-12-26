@@ -449,6 +449,22 @@ static void language_frame_draw_box(u16 x, u16 y, u16 across, u32 down) {
     n_movie_frame_draw_box(x, y, across + wider * 2, down);
 }
 
+/* The box of the scene list: three lines, and every text there fits if it uses the whole width. */
+#define BOX_WIDE 328
+u8 *scenes_shown;                               /* the list's own memory, while it runs (port/sdk/pointer.c) */
+static s32 lay_out_box(const char *text) {      /* the patch's own ends of lines are for a box half as wide */
+    char flat[1200];
+    s32 i, to = 0;
+    for (i = 0; text[i] && to < sizeof flat - 1; i++) {
+        char c = text[i] == '|' ? ' ' : text[i];
+        if (c != ' ' || (to && flat[to - 1] != ' ')) {
+            flat[to++] = c;
+        }
+    }
+    flat[to] = 0;
+    return lay_out(flat, BOX_WIDE);
+}
+
 static u8 *language_text_show_line(s32 font, u8 *text, u8 shade) {
     const Translation *t = g_title_colors_256 == 1 ? text_find(text) : 0;
     s32 n, count, japanese, right = 0;
@@ -456,7 +472,7 @@ static u8 *language_text_show_line(s32 font, u8 *text, u8 shade) {
         return n_movie_text_show_line(font, text, shade);
     }
     japanese = japanese_wide(text, &n);
-    count = lay_out(says(t), t->room);
+    count = scenes_shown && g_letter_left == 0x11 && g_letter_y == 0xac ? lay_out_box(says(t)) : lay_out(says(t), t->room);
     for (n = 0; n < count; n++) {
         s32 wide = text_wide(lines[n]);
         right = wide > right ? wide : right;

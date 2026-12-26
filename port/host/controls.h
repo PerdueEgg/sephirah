@@ -25,6 +25,7 @@ void controls_mouse(float *turn, float *look);
  * time. Whoever asks says with controls_over whether something to choose lies under it: a click is "yes" then (which button that is: yes), and nothing otherwise. */
 int controls_pointer(int *x, int *y, unsigned yes);
 void controls_over(int is);
+int controls_wheel(void);                       /* notches since the last time, up = -1. While somebody asks every picture, the wheel is not up and down */
 int controls_mouse_held(void);                  /* the left button is down: for something that is drawn along */
 void controls_click_starts(int is);              /* the title picture: a click is Start */
 int controls_clicked(void);                     /* a click that means something else than "yes": 1 = there was one, and it is used up */

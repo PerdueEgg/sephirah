@@ -7,7 +7,7 @@
 #include "../host/controls.h"
 /* The mouse in the game's own menus. Each function here stands before one of the game's (port/host/patch.c), looks what lies under the pointer, and puts the choice there: directly where
  * the game keeps it as a number that it draws anew in every picture, else by pressing a direction for it. A click is the button for "yes" (port/host/controls.c), and only counts over
- * something that can be chosen. Turning the wheel is up and down, the right button goes back.
+ * something that can be chosen. Turning the wheel is up and down (in the lists of items and scenes it moves the list), the right button goes back.
  *
  * Places are in dots of the menus: what the game says in its texts, moved by 8 to the right, and on a floor by 8 down. */
 
@@ -150,6 +150,8 @@ extern void title_menu_draw(u16 change), start_menu_draw(u16 change), options_dr
 #define STEP(self) ((self)[0x40])
 #define COLUMN(self) (*(s8 *)((self) + 0x44))
 #define ROW(self) (*(s8 *)((self) + 0x45))
+extern u16 g_title_held;
+#define TOP(self) (*(s8 *)((self) + 0x46))
 #define CARD_STEP(self) ((self)[0x44])
 #define SAYS_NO(self) ((self)[0x49])
 #define KEY_WAIT(self) (((Thing *)(self))->key_wait)
@@ -274,14 +276,34 @@ void pointer_films(u8 *self) {
     n_movie_films_gallery(self);
 }
 
+/* The wheel moves a long list itself, a row for each notch, and the choice stays where it is on the screen. The list is put six rows before the wanted place, and the button that turns to
+ * the next page (R1) brings it there: so the game does the rest. */
+static s32 scroll(u8 *self, s32 last) {
+    s32 by = IS_SET_UP(self) && STEP(self) == 1 ? controls_wheel() : 0, to = TOP(self) + by;
+    to = to < 0 ? 0 : to > last ? last : to;
+    if (by && to != TOP(self) && !title_busy && !g_title_pressed && !(g_title_held & 0xf000)) {
+        TOP(self) = to - 6;
+        press_title(8);
+        return 1;
+    }
+    return 0;
+}
+
 void pointer_items(u8 *self) {
-    pictures(self, 0x17, 0x10, 0x18, 0x18, 13, 6, 0x150);
+    if (!scroll(self, 13)) {
+        pictures(self, 0x17, 0x10, 0x18, 0x18, 13, 6, 0x150);
+    }
     n_movie_items_gallery(self);
 }
 
 void pointer_cards(u8 *self) {
-    pictures(self, 0x30, 0x10, 0x18, 0x18, 13, 6, 0x10);
+    extern u8 *scenes_shown;                    /* port/sdk/language.c */
+    if (!scroll(self, 9)) {
+        pictures(self, 0x30, 0x10, 0x18, 0x18, 13, 6, 0x10);
+    }
+    scenes_shown = self;
     n_movie_cards_gallery(self);
+    scenes_shown = 0;
 }
 
 /* The list of games: a click changes between what they were like and how long they took. The wheel turns its pages. */
