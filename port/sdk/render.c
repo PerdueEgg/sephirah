@@ -9,6 +9,7 @@
 #include "rooms.h"
 #include "sdk/psx.h"
 #include "../host/settings.h"
+#include "../host/controls.h"
 extern void host_log(const char *format, ...);
 #include "../render/exact.h"
 #include "../render/render.h"
@@ -656,6 +657,10 @@ void render_scene_end(void) {
 }
 
 void render_frame_draw(void) {
+    extern __declspec(data) void *g_script;
+    if (controls_stage() && g_script) {         /* the bag, the chest and what is asked there: the world is not drawn then (walk_camera_turn) */
+        controls_doing(DOING_MENU, g_state.buttons);
+    }
     render_wide(1);
     n_frame_draw();
     render_wide(0);

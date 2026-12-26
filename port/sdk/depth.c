@@ -298,7 +298,7 @@ void map_player_update(Actor *self, Actor *other) {
 /* While the button is held: the controls are those of the running game, or the button would count as let go (port/host/controls.c). */
 void map_wait_release(void) {
     Moves m;
-    controls_doing(DOING_PLAY, g_state.buttons[0], g_button_map);
+    controls_doing(DOING_PLAY, g_state.buttons);
     controls_still();
     controls_moves(&m);                         /* where the mouse has gone meanwhile does not matter */
     n_menu_wait_release();

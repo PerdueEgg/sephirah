@@ -376,6 +376,8 @@ int main(int argc, char **argv) {
             options.keys = argv[++i];
         } else if (!strcmp(argv[i], "--mouse") && i + 1 < (unsigned)argc) {
             options.mouse = argv[++i];
+        } else if (!strcmp(argv[i], "--press") && i + 1 < (unsigned)argc) {
+            options.press = argv[++i];
         } else if (!strcmp(argv[i], "--sound") && i + 1 < (unsigned)argc) {
             options.sound = argv[++i];
         } else if (!strcmp(argv[i], "--watch") && i + 1 < (unsigned)argc) {

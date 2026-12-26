@@ -28,7 +28,6 @@ extern u16 g_step_sounds_no_shoes[2];
 extern __declspec(data) s32 g_eye_x, g_eye_y, g_eye_z, g_eye_back, g_screen_z;
 extern u32 g_turn_speed;
 extern u16 g_frames_to_check, g_confusion;
-extern __declspec(data) u16 g_button_cancel;
 extern Actor *contact_any(Actor *actor, Actor *first, s32 a2);
 extern void actor_set_speed(s32 speed, s16 up, s16 angle, Actor *actor);
 extern u16 player_step(Actor *player, s16 angle, s32 speed);
@@ -179,7 +178,7 @@ void walk_player(Actor *player) {
     Moves m;
     float ahead, side, along, across;
     s32 speed_ahead = 0x9000, speed_back = 0x4000, speed_side = 0x6000, distance, turn = 0;
-    controls_doing(DOING_PLAY, g_state.buttons[0], g_button_cancel);
+    controls_doing(DOING_PLAY, g_state.buttons);
     controls_moves(&m);
     if (options.tour) {
         tour(player);
@@ -261,7 +260,7 @@ void walk_camera_turn(s32 x, s32 y, s32 z) {
     s32 own = g_player.update == player_update || g_player.update == player_pushed_back;
     warp_tick();
     if (g_task) {
-        controls_doing(DOING_MENU, g_state.buttons[0], g_button_cancel);
+        controls_doing(DOING_MENU, g_state.buttons);
     }
     if (!may_look() || region != g_region) {
         g_look = 0;

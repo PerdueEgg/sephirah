@@ -12,7 +12,7 @@
 
 /* Everything is laid out on 480 x 270 dots (pixel.h): the pages at the left, what is on one beside them, and below what the chosen option does. */
 enum { SECTIONS = 11, CONTROLS = 7, ROWS = 20, SIDE_X = 6, SIDE_WIDE = 108, LEFT = 118, UPPER = 6, UPPER_HIGH = 196, SIDE = 13, SIDE_STEP = 16, STEP = 17, NAME = LEFT + 13, VALUE = 318,
-    BAR = 100, HELP = 206, ASK_LEFT = 90, ASK_WIDE = 300, ASK_TOP = 92 };
+    BAR = 100, KEYS = 236, KEYS_PAD = 362, HELP = 206, ASK_LEFT = 90, ASK_WIDE = 300, ASK_TOP = 92 };
 
 typedef struct {
     const char *name, *help;
@@ -20,7 +20,7 @@ typedef struct {
     int low, high, step;
     const char *const *names;
 } Row;
-enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER, WARP_NAMED, PRESET };
+enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER, WARP_NAMED, PRESET, HEADING };
 
 /* How to word these: 1 or 2 words that other games use, Title Case; a description of at most two short sentences that begins with what the option does. */
 static const char *const on_off[] = {"Off", "On"}, *const filters[] = {"Nearest", "Bilinear"}, *const depths[] = {"PS1", "Per-Pixel"}, *const crts[] = {"Off", "Subtle", "Strong"},
@@ -129,13 +129,14 @@ static const Row cheats[] = {
     {"Level Up", "Raises your level by 10.", 0, WARP, CHEAT_LEVEL},
     {"Story Progress", "Warps to town with the story set to after the selected ending." NO_SAVE, &story, WARP_NAMED, 0, 4, 1, endings},
 };
-static Row controls[ACTIONS + 1];
+static Row controls[ACTIONS + 4];             /* made in menu_toggle, with three headings and "Reset" */
 static const struct { const char *name; const Row *rows; int count; } sections[SECTIONS] = {
 #define ROWS_OF(name, rows) {name, rows, sizeof rows / sizeof *rows}
     ROWS_OF("Gameplay", gameplay), ROWS_OF("Language", language), ROWS_OF("Display", display), ROWS_OF("Graphics", graphics), ROWS_OF("Effects", effects), ROWS_OF("Audio", audio),
     ROWS_OF("Controls", handling), ROWS_OF("Keybinds", controls), ROWS_OF("System", computer), ROWS_OF("Warp", warps), ROWS_OF("Cheats", cheats),
 };
 
+static int column;                              /* of the keys: 0 = keyboard and mouse, 1 = controller */
 static int open, section, row, first, in_rows, waiting, sure, mouse_x, mouse_y;     /* waiting: for a key or button for this row; sure: asks once more */
 static unsigned held_before = ~0u, held_since;
 static float scale, off_x, off_y;
@@ -163,12 +164,16 @@ int menu_ask(const char *title, const char *const *names, const char *const *hel
 
 
 void menu_toggle(void) {
-    int i;
-    for (i = 0; i <= ACTIONS; i++) {
-        Row r = {i < ACTIONS ? action_names[i] : "Reset to Defaults", i < ACTIONS ? "Press Enter, then a key or button. Each action keeps the last two bindings. Delete clears them."
-            : "Resets all keybinds.", 0, i < ACTIONS ? KEY : AGAIN_KEYS, i};
-        controls[i] = r;
+    int i, to = 0;
+    for (i = 0; i < ACTIONS; i++) {
+        static const Row headings[] = {{"Gameplay", "", 0, HEADING}, {"Menus", "", 0, HEADING}, {"PS1 Buttons", "", 0, HEADING}};
+        Row r = {action_names[i], "Enter: rebind. Delete: clear. Left / Right: keyboard and mouse, or controller. Each action keeps its last two bindings on both.", 0, KEY, i};
+        if (i == 0 || i == FIRST_IN_MENUS || i == FIRST_PLAIN) {
+            controls[to++] = headings[i == 0 ? 0 : i == FIRST_IN_MENUS ? 1 : 2];
+        }
+        controls[to++] = r;
     }
+    controls[to] = (Row){"Reset to Defaults", "Resets all keybinds.", 0, AGAIN_KEYS};
     open = !open;
     waiting = sure = 0;
     held_before = ~0u;
@@ -259,6 +264,16 @@ static void choose(void) {
     }
 }
 
+/* The headings between the rows cannot be chosen. by: where to go on from one. */
+static void settle(int by) {
+    int n = sections[section].count;
+    while (now()->kind == HEADING) {
+        row = (row + (by < 0 ? n - 1 : 1)) % n;
+    }
+    first = row < first ? row : row >= first + fit() ? row - fit() + 1 : first;
+    first -= first == row && row && sections[section].rows[row - 1].kind == HEADING;
+}
+
 static void move(int x, int y) {
     if (ask.count) {
         ask.at = (ask.at + y + ask.count) % ask.count;
@@ -270,14 +285,20 @@ static void move(int x, int y) {
         row = first = 0;
     } else if (y) {
         row = (row + y + sections[section].count) % sections[section].count;
+        settle(y);
     } else if (!in_rows) {
         in_rows = x > 0;
+    } else if (now()->kind == KEY && column != (x > 0)) {
+        column = x > 0;
+        return;
+    } else if (now()->kind == KEY && x > 0) {
+        return;
     } else if (now()->at) {
         change(now(), x, 0);
     } else if (x < 0) {
         in_rows = 0;
     }
-    first = row < first ? row : row >= first + fit() ? row - fit() + 1 : first;
+    settle(1);
 }
 
 static void ok(void) {
@@ -288,6 +309,7 @@ static void ok(void) {
     }
     if (!in_rows) {
         in_rows = 1;
+        settle(1);
     } else {
         choose();
     }
@@ -306,16 +328,18 @@ static void back(void) {
     }
 }
 
-/* A new key goes in front, the one that was there behind it. One key does one thing. */
-static void bind(int first, int value) {
-    int i, *b = settings.binds[now()->low] + first;
+/* A new key goes in front, the one that was there behind it. One key does one thing on a floor, and one in the menus. */
+static void bind(int value) {
+    int i, first = column * 2, action = now()->low, *b = settings.binds[action] + first, from = action < FIRST_IN_MENUS ? 0 : action < FIRST_PLAIN ? FIRST_IN_MENUS : 0,
+        to = action < FIRST_IN_MENUS ? FIRST_IN_MENUS : action < FIRST_PLAIN ? FIRST_PLAIN : ACTIONS;
     if (value < 0) {
-        for (i = 0; i < SLOTS; i++) {
-            settings.binds[now()->low][i] = -1;
-        }
+        b[0] = b[1] = -1;
     } else if (b[0] != value) {
         for (i = 0; i < ACTIONS; i++) {
             int *o = settings.binds[i] + first;
+            if ((i < from || i >= to) && i < FIRST_PLAIN) {     /* (the plain buttons are the same everywhere) */
+                continue;
+            }
             if (o[1] == value) {
                 o[1] = -1;
             }
@@ -356,9 +380,13 @@ static void pointed(int click) {
     }
     for (i = 0; i < fit() && first + i < sections[section].count; i++) {
         if (inside(LEFT, top() + i * STEP, WIDE - LEFT - 6, STEP)) {
+            if (sections[section].rows[first + i].kind == HEADING) {
+                return;
+            }
             sure = row == first + i ? sure : 0;
             row = first + i;
             in_rows = 1;
+            column = now()->kind == KEY ? mouse_x >= KEYS_PAD - 6 : column;
             if (click && now()->kind == PERCENT) {
                 const Row *r = now();
                 int v = mouse_x < VALUE ? 0 : (mouse_x - VALUE) * (r->high - r->low) / BAR;
@@ -392,9 +420,9 @@ int menu_event(const SDL_Event *e) {
             if (k == SDL_SCANCODE_ESCAPE) {
                 waiting = 0;
             } else if (k == SDL_SCANCODE_DELETE) {
-                bind(0, -1);
-            } else if (!e->key.repeat && k != SDL_SCANCODE_F11) {
-                bind(0, k);
+                bind(-1);
+            } else if (!e->key.repeat && k != SDL_SCANCODE_F11 && !column) {
+                bind(k);
             }
             return 1;
         }
@@ -413,25 +441,37 @@ int menu_event(const SDL_Event *e) {
                 ok();
             }
             break;
+        case SDL_SCANCODE_DELETE:
+            if (in_rows && !ask.count && now()->kind == KEY) {
+                bind(-1);
+            }
+            break;
         case SDL_SCANCODE_ESCAPE: case SDL_SCANCODE_BACKSPACE: back(); break;
         default: return 0;
         }
         return 1;
     }
     if (waiting && e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
-        bind(2, e->gbutton.button);
+        if (column) {
+            bind(e->gbutton.button);
+        } else {                                /* a key is wanted, and somebody has only the controller in hand */
+            waiting = 0;
+            held_before = ~0u;
+        }
         return 1;
     }
-    if (waiting && e->type == SDL_EVENT_GAMEPAD_AXIS_MOTION && e->gaxis.value > 16000 && (e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || e->gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) {
-        bind(2, e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? TRIGGER_LEFT : TRIGGER_RIGHT);
+    if (waiting && column && e->type == SDL_EVENT_GAMEPAD_AXIS_MOTION && e->gaxis.value > 16000 && (e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || e->gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) {
+        bind(e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? TRIGGER_LEFT : TRIGGER_RIGHT);
         return 1;
     }
     if (scale > 0 && (e->type == SDL_EVENT_MOUSE_MOTION || e->type == SDL_EVENT_MOUSE_BUTTON_DOWN)) {
         mouse_x = (int)(((e->type == SDL_EVENT_MOUSE_MOTION ? e->motion.x : e->button.x) - off_x) / scale);
         mouse_y = (int)(((e->type == SDL_EVENT_MOUSE_MOTION ? e->motion.y : e->button.y) - off_y) / scale);
         if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN && waiting) {
-            if (e->button.button <= 5) {
-                bind(0, MOUSE_FIRST + e->button.button);
+            if (column) {
+                waiting = 0;
+            } else if (e->button.button <= 5) {
+                bind(MOUSE_FIRST + e->button.button);
             }
         } else {
             pointed(e->type == SDL_EVENT_MOUSE_BUTTON_DOWN);
@@ -439,8 +479,22 @@ int menu_event(const SDL_Event *e) {
         return 1;
     }
     if (e->type == SDL_EVENT_MOUSE_WHEEL && !waiting) {
-        in_rows = 1;
-        move(0, e->wheel.y > 0 ? -1 : 1);
+        int most = sections[section].count - fit(), was = first;
+        if (ask.count) {
+            move(0, e->wheel.y > 0 ? -1 : 1);
+            return 1;
+        }
+        first -= (int)e->wheel.y;               /* a list that is longer than there is room moves; the choice is what lies under the pointer then */
+        first = first > most ? most : first;
+        first = first < 0 ? 0 : first;
+        if (first != was) {
+            sure = 0;
+            row = row < first ? first : row >= first + fit() ? first + fit() - 1 : row;
+            row += now()->kind == HEADING ? row > first ? -1 : 1 : 0;
+            if (inside(LEFT, top(), WIDE - LEFT - 6, fit() * STEP)) {
+                pointed(0);
+            }
+        }
         return 1;
     }
     return 0;
@@ -548,7 +602,7 @@ static void row_draw(const Row *r, int y, int is) {
     unsigned color = is ? PIXEL_RED : PIXEL_WHITE;
     char say[80];
     const char *value = say;
-    pixel_text(NAME, y, r->name, color);
+    pixel_text(r->kind == HEADING ? NAME - 4 : NAME, y, r->name, r->kind == HEADING ? PIXEL_GREY : color);
     *say = 0;
     if (r->kind == SWITCH || r->kind == NAMED || r->kind == OTHER_KEYS) {
         value = r->names[r->at == &settings.english && disc_is_patched() ? 1 : *r->at];
@@ -573,16 +627,20 @@ static void row_draw(const Row *r, int y, int is) {
             value = "In-Game Only";
             color = PIXEL_GREY;
         }
-    } else if (r->kind == KEY && is && waiting) {
-        pixel_text(236, y, "Press a key or button...", color);
-        return;
     } else if (r->kind == KEY) {
-        static const int places[SLOTS] = {236, 300, 362, 420};
+        static const int places[SLOTS] = {KEYS, 300, KEYS_PAD, 420};
         int k;
         for (k = 0; k < SLOTS; k++) {
             const char *name = settings_bind_name(k, settings.binds[r->low][k], 0);
-            pixel_text(places[k], y, k % 2 && !strcmp(name, "-") ? "" : name, color);
+            unsigned lit = is && k / 2 == column ? PIXEL_RED : PIXEL_WHITE;
+            if (is && waiting && k / 2 == column) {
+                pixel_text(places[k], y, k % 2 ? "" : column ? "Press a button" : "Press a key", lit);
+            } else {
+                pixel_text(places[k], y, k % 2 && !strcmp(name, "-") ? "" : name, lit);
+            }
         }
+        return;
+    } else if (r->kind == HEADING) {
         return;
     } else if (r->kind == ENGLISH_DISC) {
         value = dialogue_have(r->low) ? "Found" : "Not Set";
@@ -613,8 +671,8 @@ void menu_draw(SDL_Renderer *to) {
             pixel_text(SIDE_X + 13, SIDE + i * SIDE_STEP, sections[i].name, i != section ? PIXEL_GREY : in_rows ? PIXEL_WHITE : PIXEL_RED);
         }
         if (section == CONTROLS) {
-            pixel_text(236, 14, "Keyboard / Mouse", PIXEL_GREY);
-            pixel_text(362, 14, "Controller", PIXEL_GREY);
+            pixel_text(KEYS, 14, "Keyboard / Mouse", in_rows && now()->kind == KEY && !column ? PIXEL_WHITE : PIXEL_GREY);
+            pixel_text(KEYS_PAD, 14, "Controller", in_rows && now()->kind == KEY && column ? PIXEL_WHITE : PIXEL_GREY);
         }
         for (i = 0; i < fit() && first + i < sections[section].count; i++) {
             row_draw(&sections[section].rows[first + i], top() + i * STEP, in_rows && first + i == row);

@@ -67,7 +67,7 @@ void card_seal(int frame);
 int card_store(void);
 
 typedef struct {
-    const char *disc, *shots, *keys, *mouse, *sound, *items, *say, *film, *other[4];
+    const char *disc, *shots, *keys, *mouse, *press, *sound, *items, *say, *film, *other[4];
     int tour;
     unsigned items_from;
     int frames, fast;                  /* fast: do not wait */

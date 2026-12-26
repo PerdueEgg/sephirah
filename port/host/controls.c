@@ -1,4 +1,4 @@
-/* Keyboard, mouse and controller. The game knows the console's fourteen buttons and two sticks; what is new (walking in any direction, looking around) goes to
+/* Keyboard, mouse and controller. What the player does (settings.h) becomes a button of the console by what the game is doing. The game knows the console's fourteen buttons and two sticks; what is new (walking in any direction, looking around) goes to
  * port/sdk/walk.c directly. The speeds, the dead zone and the curve of the sticks are zeptar's (port/platform/sticks.c, MIT License). */
 #include <SDL3/SDL.h>
 #include <math.h>
@@ -15,7 +15,8 @@ static SDL_Gamepad *pad;
 static unsigned mouse_down, wheel[2], wheel_since[2];          /* a bit for each of the mouse's buttons; the wheel: up, down: how many notches wait */
 static float mouse_turn, mouse_look;                            /* degrees that the game does not know yet */
 static int captured, stage_there;
-static unsigned doing_at[3], yes_button = 0x20, back_button = 0x40, moves_at;
+static unsigned doing_at[3], moves_at;
+static unsigned yes_button = 0x20, items_button = 0x10, back_button = 0x40, map_button = 0x40, sort_button = 0x80;
 static unsigned not_yet, was;                                   /* held when something else began: counts again once it has been let go */
 static unsigned escape_is, start_is;
 static int what_before;
@@ -27,16 +28,20 @@ int controls_captured(void) { return captured; }
 
 /* ---- what the game is doing ---- */
 
-void controls_doing(int what, unsigned yes, unsigned back) {
+void controls_doing(int what, const unsigned short buttons[5]) {
     doing_at[what] = video_blanks() + 1;
-    yes_button = yes;
-    back_button = back;
+    yes_button = buttons[0];
+    items_button = buttons[1];
+    back_button = buttons[2];
+    map_button = buttons[3];
+    sort_button = buttons[4];
     stage_there = 1;
 }
 
 void controls_left(void) {
     stage_there = 0;
     memset(doing_at, 0, sizeof doing_at);
+    yes_button = 0x20, items_button = 0x10, back_button = map_button = 0x40, sort_button = 0x80;    /* the other programs know nothing else */
 }
 
 /* ---- the pointer in the game's menus ---- */
@@ -96,7 +101,24 @@ static float axis(SDL_GamepadAxis a) {
     return v < -1 ? -1 : v;
 }
 
+/* --press "900 26 10, 950 43 3": the key with this number (SDL's, or as in settings.h; 2000 + a controller's button) is down from this picture on for so many. For tests. */
+static int pressed(int key) {
+    const char *p = options.press;
+    int from, which, count, used;
+    while (p && sscanf(p, "%d %d %d%n", &from, &which, &count, &used) == 3) {
+        if (which == key && (int)controls_ticks() >= from && (int)controls_ticks() < from + count) {
+            return 1;
+        }
+        p += used;
+        p += strspn(p, ", ");
+    }
+    return 0;
+}
+
 static int down(int key) {
+    if (options.press && pressed(key)) {
+        return 1;
+    }
     if (key >= MOUSE_FIRST) {
         return mouse_down >> (key - MOUSE_FIRST) & 1;
     }
@@ -107,13 +129,47 @@ static int down(int key) {
 }
 
 static int pad_down(int button) {
+    if (options.press && button >= 0 && pressed(2000 + button)) {
+        return 1;
+    }
     return !pad || button < 0 ? 0 : button == TRIGGER_LEFT ? axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 0.25f : button == TRIGGER_RIGHT ? axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 0.25f
            : SDL_GetGamepadButton(pad, button);
 }
 
-static int does(int action) {
+static int is_held(int action) {
     const int *b = settings.binds[action];
     return down(b[0]) || down(b[1]) || pad_down(b[2]) || pad_down(b[3]);
+}
+
+/* A key can mean one thing on a floor and another in a menu. What was held when the one ended does nothing in the other until it has been let go. */
+static unsigned char over[ACTIONS];
+static int does(int action) { return !over[action] && is_held(action); }
+
+static unsigned buttons_now(int what) {
+    static const struct { int action; unsigned button; } play[] = {{PAUSE, 0x800}, {TURN_LEFT, 0x8000}, {TURN_RIGHT, 0x2000}}, original[] = {{MOVE_AHEAD, 0x1000}, {MOVE_BACK, 0x4000}, {MOVE_LEFT, 4}, {MOVE_RIGHT, 8}},
+        menus[] = {{PAUSE, 0x800}, {MENU_UP, 0x1000}, {MENU_DOWN, 0x4000}, {MENU_LEFT, 0x8000}, {MENU_RIGHT, 0x2000}, {PAGE_BACK, 4}, {PAGE_NEXT, 8}};
+    unsigned is = (does(PLAIN_L2) ? 1 : 0) | (does(PLAIN_R2) ? 2 : 0) | (does(PLAIN_SELECT) ? 0x100 : 0);
+    int i;
+    if (what == DOING_PLAY) {
+        for (i = 0; i < 3; i++) {
+            is |= does(play[i].action) ? play[i].button : 0;
+        }
+        for (i = 0; i < 4 && !settings.modern; i++) {           /* (else controls_moves) */
+            is |= does(original[i].action) ? original[i].button : 0;
+        }
+        return is | (does(ATTACK) ? yes_button : 0) | (does(ITEMS) ? items_button : 0) | (does(MAP) ? map_button : 0);
+    }
+    for (i = 0; i < 7; i++) {
+        is |= does(menus[i].action) ? menus[i].button : 0;
+    }
+    is |= does(SORT) ? sort_button : 0;
+    if (does(ACCEPT) || (stage_there && what == DOING_OTHER && does(ATTACK))) {        /* a talk in a scene goes on with the button to strike as well */
+        return is | yes_button;
+    }
+    if (does(CANCEL) || (what == DOING_MENU && !(is & (4 | 8)) && (does(ITEMS) || does(MAP)))) {     /* what opened the bag or the map also closes it */
+        return is | back_button;
+    }
+    return is | (what == DOING_OTHER && does(ITEMS) ? items_button : 0);
 }
 
 /* 0 in the dead zone, then 0 to 1 */
@@ -130,12 +186,18 @@ static void stick(float *x, float *y, float curve) {
 }
 
 unsigned controls_pad(int *plain, unsigned char sticks[4]) {
-    static const unsigned arrows[4] = {0x1000, 0x4000, 0x8000, 0x2000};
+    static const unsigned arrows[2] = {0x1000, 0x4000};
     unsigned held = 0, now = video_blanks(), test = controls_test() & 0xffff;
     int i, what = doing(), focus = SDL_GetKeyboardFocus() == window;
-    for (i = 0; i < BUTTONS; i++) {
-        held |= does(FIRST_BUTTON + i) ? button_bits[i] : 0;
+    if (what != what_before) {                  /* walking goes on */
+        for (i = what == DOING_PLAY ? LOOK_LEVEL + 1 : 0; i < ACTIONS; i++) {
+            over[i] = 1;
+        }
     }
+    for (i = 0; i < ACTIONS; i++) {
+        over[i] &= is_held(i);
+    }
+    held |= buttons_now(what);
     if (point_click && !pointing()) {
         point_click = 0;
     } else if (point_click && point_asked > point_click) {      /* the menu has seen where it came */
@@ -153,9 +215,6 @@ unsigned controls_pad(int *plain, unsigned char sticks[4]) {
         }
     }
     if (settings.modern && what != DOING_PLAY) {
-        for (i = 0; i < 4; i++) {               /* the keys to walk with choose in a menu */
-            held |= does(i) ? arrows[i] : 0;
-        }
         for (i = 0; i < 2; i++) {               /* a notch of the wheel: held for three pictures, then let go for three */
             if (wheel[i] && now - wheel_since[i] >= 6) {
                 wheel[i]--;
@@ -164,7 +223,7 @@ unsigned controls_pad(int *plain, unsigned char sticks[4]) {
             held |= now - wheel_since[i] < 3 ? arrows[i] : 0;
         }
     }
-    if (focus && SDL_GetKeyboardState(0)[SDL_SCANCODE_ESCAPE]) {        /* always: back, or the game's pause. What it is when it is pressed, it stays. */
+    if ((focus || options.press) && down(SDL_SCANCODE_ESCAPE)) {        /* always: back, or the game's pause. What it is when it is pressed, it stays. */
         escape_is = escape_is ? escape_is : what == DOING_MENU ? back_button : stage_there ? 0x800 : 0x840;
         held |= escape_is;
     } else {
@@ -189,7 +248,10 @@ unsigned controls_pad(int *plain, unsigned char sticks[4]) {
     return ~(held | test) & 0xffff;
 }
 
-void controls_let_go(void) { not_yet = 0xffff; }
+void controls_let_go(void) {
+    not_yet = 0xffff;
+    memset(over, 1, sizeof over);
+}
 
 /* ---- walking and looking ---- */
 
@@ -220,7 +282,7 @@ void controls_still(void) { still_at = video_blanks() + 1; }
 void controls_mouse(float *turn, float *look) {
     int is = doing() == DOING_PLAY && !(still_at && video_blanks() + 1 - still_at < 8);
     *turn = is ? mouse_turn : 0;
-    *look = is ? mouse_look : 0;
+    *look = is && settings.look ? mouse_look : 0;           /* (else the game takes no notice of it) */
 }
 
 /* ---- the mouse ---- */
@@ -276,7 +338,7 @@ void controls_event(const SDL_Event *e) {
 }
 
 /* --mouse "350 120 80 0, 360 120 80 1": from this picture on it is there, in the window; 1 = and clicks, 2, 3 = turns the wheel up, down. For tests. */
-static void test_pointer(void) {
+static void test_pointer(int menu) {
     static const char *p;
     static int on;
     int at, x, y, click, used;
@@ -288,7 +350,18 @@ static void test_pointer(void) {
         point_moved |= point_x != x || point_y != y;
         point_x = x;
         point_y = y;
-        if (click > 1) {
+        if (menu) {
+            SDL_Event e = {.motion = {.type = SDL_EVENT_MOUSE_MOTION, .x = x, .y = y}};
+            SDL_PushEvent(&e);
+            if (click == 1) {
+                e = (SDL_Event){.button = {.type = SDL_EVENT_MOUSE_BUTTON_DOWN, .button = SDL_BUTTON_LEFT, .x = x, .y = y}};
+                SDL_PushEvent(&e);
+            } else if (click) {
+                e = (SDL_Event){.wheel = {.type = SDL_EVENT_MOUSE_WHEEL, .y = click == 2 ? 1 : -1}};
+                SDL_PushEvent(&e);
+            }
+            point_click = 0;
+        } else if (click > 1) {
             SDL_Event e = {.wheel = {.type = SDL_EVENT_MOUSE_WHEEL, .y = click == 2 ? 1 : -1}};
             controls_event(&e);
         }
@@ -329,7 +402,7 @@ void controls_tick(SDL_Window *in, int menu) {
     }
     hide = !menu && video_blanks() - moved_at > 90;
     hidden = hide;
-    test_pointer();
+    test_pointer(menu);
     if (hide != shown_as_hidden) {
         shown_as_hidden = hide;
         (hide ? SDL_HideCursor : SDL_ShowCursor)();

@@ -241,6 +241,13 @@ void moment_between(const Moment *was, const Moment *now, float part, const Lead
         }
         turn_eye(eye, 0, more);
         up += more;
+        /* A flat sky goes along, as the game moves it: 512 dots for once around, and the tower by the sine of its direction (ground_background_turn, ground_sun_turn). */
+        x = lead->turned - (old->turned + (now->eye.turned - old->turned) * part);
+        sky[0] -= now->sky[0] ? x * 512 / 360 : 0;
+        if (now->sky[1]) {
+            float is = around(-(now->sky[1] - 1) - 0x88) + sky[1], way = asinf(is > 256 ? 1 : is < -256 ? -1 : is / 256);
+            sky[1] += 256 * (sinf(way - x / 57.29578f) - sinf(way));
+        }
     }
     memcpy(seen->m, eye, sizeof eye);
     seen->up = up;

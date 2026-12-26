@@ -199,6 +199,8 @@ keys and the sticks want. The game's side tells it whether one walks or is in a 
   that; it is moved so that it only turns. Whatever else moves the player (a scene, the lift, death) brings the eyes back to straight ahead.
 - **The mouse at once.** The game takes 20 to 30 pictures a second. What the mouse has moved since the last of them is added to the camera of each picture shown
   (`Lead` in `port/render/between.c`), so turning is as quick as the screen.
+- **Actions, not buttons.** What the player binds are actions (`port/host/settings.h`), those on a floor and those in menus. `buttons_now` in `port/host/controls.c` makes the console's buttons of them, by what the
+  game is doing: its side says so in every frame (`controls_doing`), with the five buttons that the save has for striking, the bag, back, the map and sorting. What is held when one state ends does nothing in the next.
 - **The mouse in the menus** (`port/sdk/pointer.c`). The mouse belongs to the camera only while the player walks. A function of ours stands before each of the game's menus, looks what lies
   under the pointer, and puts the choice there, or presses a direction where the game draws only the step from one line to the next. A click is then the game's button for "yes"
   (`controls_pad`), and only counts over something that can be chosen. The places are those the game gives its texts. For tests, `--mouse` moves and clicks at given pictures.

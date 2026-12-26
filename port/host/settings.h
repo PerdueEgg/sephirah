@@ -1,9 +1,12 @@
 #ifndef SETTINGS_H
 #define SETTINGS_H
 /* What the player can choose (the F1 menu, port/host/menu.c); kept in sephirah.ini beside the program. Only plain C types: the game's side reads it too. */
-#define BUTTONS 14                              /* of the console */
-/* What can be bound: first what is new, then the console's buttons. Four slots each: two for keys and the mouse's buttons, two for the controller's. */
-enum { MOVE_AHEAD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, LOOK_UP, LOOK_DOWN, LOOK_LEVEL, FIRST_BUTTON, ACTIONS = FIRST_BUTTON + BUTTONS };
+/* What can be bound: what one does on a floor, what one does in menus, and three of the console's buttons that hardly do anything. The same key can be one of the first and one of the second.
+ * Which button of the console that is depends on what the game is doing (port/host/controls.c). Four slots each: two for keys and the mouse's buttons, two for the controller's. */
+enum { MOVE_AHEAD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, TURN_LEFT, TURN_RIGHT, LOOK_UP, LOOK_DOWN, LOOK_LEVEL, ATTACK, ITEMS, MAP, PAUSE,
+    MENU_UP, MENU_DOWN, MENU_LEFT, MENU_RIGHT, ACCEPT, CANCEL, SORT, PAGE_BACK, PAGE_NEXT, PLAIN_L2, PLAIN_R2, PLAIN_SELECT, ACTIONS };
+#define FIRST_IN_MENUS MENU_UP
+#define FIRST_PLAIN PLAIN_L2
 #define SLOTS 4
 #define MOUSE_FIRST 1000                        /* SDL's numbers for keys are smaller; 1001 = the left button, 1002 = the wheel, 1003 = the right one */
 #define TRIGGER_LEFT 100                        /* behind SDL's own numbers for a controller's buttons */
@@ -36,7 +39,6 @@ typedef struct {
 } Settings;
 extern Settings settings;
 extern const char *const action_names[ACTIONS], *const action_marks[ACTIONS];   /* for the player; for the file */
-extern const unsigned button_bits[BUTTONS];     /* as the console has them */
 void settings_load(void);
 void settings_save(void);
 void settings_default_controls(void);

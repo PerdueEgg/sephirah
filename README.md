@@ -35,22 +35,26 @@ This is an early stage. The program starts, reads the disc, and runs the game's 
 
 Start `sephirah.exe` and choose the disc's `.cue` file; it is remembered after that.
 
-| | Mouse and keyboard | Controller |
+| On a floor | Mouse and keyboard | Controller |
 |---|---|---|
 | Walk | W A S D | left stick |
 | Look around, up and down | mouse (or arrow keys, R / V) | right stick |
 | Look straight ahead again | middle button, Home | right stick pressed in |
-| Strike, talk, OK | left button, Space | RT, A |
-| Map, cancel | right button, M | B |
-| Items (△) | Tab, E | Y |
-| □ | F, X | X |
-| L1 / R1 | Q | LB / RB |
-| L2 / R2 | 1 / 2 | LT |
+| Attack, talk | left button, Space | RT, A |
+| Items | Tab, E | Y |
+| Map | M, right button | B |
 | Pause | Escape, Enter | Start |
-| Select | Backspace | Back |
 
-In the game's menus, point at a choice and click it; the arrows of the lists and galleries can be clicked, and the brightness bar can be dragged. W A S D, the arrow keys and the mouse wheel choose too, and the right button or Escape goes back.
-Every key and button can be changed (F1, Keybinds). F1, Controls has the speeds, and brings back the PlayStation's controls if you prefer them; walking and the picture are then as they were on the console.
+| In menus | Mouse and keyboard | Controller |
+|---|---|---|
+| Choose | mouse, W A S D, arrow keys | D-pad |
+| Accept | left button, Space, Enter | A, RT |
+| Cancel | right button, Backspace, Escape | B |
+| Sort items | F | X |
+| Previous / next page | Q / R | LB / RB |
+
+In the game's menus, point at a choice and click it; the arrows of the lists and galleries can be clicked, and the brightness bar can be dragged. The mouse wheel moves long lists and turns the pages of the bag. The buttons for Items and Map also close what they opened.
+Every action can be changed (F1, Keybinds), for keyboard and mouse and for the controller. A key can do one thing on a floor and another in the menus. F1, Controls has the speeds, and brings back the PlayStation's controls if you prefer them; walking and the picture are then as they were on the console.
 
 Walking has the game's own speeds. A strike goes straight ahead, as always, wherever you look.
 
