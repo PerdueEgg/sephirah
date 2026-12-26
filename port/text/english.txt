@@ -1,4 +1,5 @@
 # The game's texts in English.
+# (After a number is added here or in dialogue.txt, patched.txt has to be made again, or the text is missing with the patched disc.)
 #
 # Each line: a number, a space, the text. The number is made from the Japanese text (its bytes on the disc, port/host/language.c), so a text is found
 # wherever the game has it, and nothing of the game is in this file.
@@ -34,7 +35,7 @@ b873a731 <-~down
 a804da3c drained
 790b80bb #
 f42999e5 Your legs have gone numb
-6ec75b8a State
+6ec75b8a State:
 36aaad6f Paralysis
 f64e6212 Confusion
 6a266943 Poison
@@ -1225,3 +1226,5 @@ c6e0fd78 Here, I'll return
 438ca749 to you.
 # The Collector's hint about the dot that the bag shows in front of a known thing's name: the remake speaks of a color, and the fan translation leaves the dot out
 d9c8f081 See the dot in front of some item names?|Those are already on the Item List.|I want to see the ones that aren't.
+# the colon behind "State", which has it already: an empty place
+332a8fdc  

@@ -99,6 +99,15 @@ void patched_letters(const unsigned char *fan) {
                 from = wide[i][1], all = two = 1;
             }
         }
+        if (c == 0xb0) {                        /* a dot in the middle: what stands in front of a known thing's name, and between two states */
+            for (row = 5; row < 11; row++) {
+                for (column = 5; column < 11; column++) {
+                    unsigned in = row > 5 && row < 10 && column > 5 && column < 10;
+                    letters[c * 64 + (row / 8 * 2 + column / 8) * 16 + row % 8 * 2 + column % 8 / 4] |= (in ? 1 : 3) << (6 - 2 * (column % 4));
+                }
+            }
+            continue;
+        }
         if (!two && all) {                      /* our own letters, as everywhere */
             static const char signs[] = "?!-'\"\"()[]<>,.";
             unsigned char dots[16 * 16];

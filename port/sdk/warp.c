@@ -126,6 +126,15 @@ void warp_tick(void) {
         g_progress.visit = wanted_floor;
         return;
     }
+    if (what == 89) {                           /* tests: the Collector's chest, with what is in the bag */
+        extern void chest_open(void);
+        extern __declspec(data) u16 g_chest_size;
+        g_chest_size = 10;
+        memcpy((Item *)0x8010bf10, g_state.bag, 10 * sizeof(Item));
+        memset(g_state.bag, 0, 10 * sizeof(Item));
+        chest_open();
+        return;
+    }
     if (what == 90) {                           /* tests: how far the Worker Angel's story is */
         extern __declspec(data) u8 g_worker_2_stories;
         g_worker_2_stories = wanted_floor, *(u32 *)((u8 *)&g_state + 0x218) |= wanted_floor >> 8;

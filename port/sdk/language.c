@@ -197,6 +197,9 @@ static u16 language_text_draw(u8 *text, s16 x, s16 y, s32 color, u16 flags) {
     const Translation *t = 0;
     const char *say;
     s32 n, count, wide = 0, japanese = 0, empty, tiles;
+    if (settings.known_color && text == TEXT(0xa4) && x == 3 && y == 14) {
+        return x;                               /* the dot of a known thing */
+    }
     if (text != (u8 *)message) {
         t = text_find(text);
         if (!t) {
@@ -271,8 +274,13 @@ static char *two_names(char *to, char *end, u8 *a, u8 *b) {
 }
 
 s32 language_list;                              /* 1 = the list of things is being drawn (also for port/sdk/progress.c) */
+extern u8 item_is_known(u16 id);
 static u16 language_item_name_draw(Item *item, u16 x, u16 y, s32 look) {
     s32 in_list = language_list;
+    if (settings.known_color && y == 14 && look == 0x1000 && x >= 3 && x <= 5) {    /* the name above the description */
+        look = item->flags & 0x8000 && item_is_known(item->id) ? look : 0;
+        x = x == 5 ? 4 : x;
+    }
     if ((item->flags & 0x8000) && (item->id & 0xff00) == 0xd00 && item->id != 0xd17 && parasite_is_mixed(item)) {
         s32 both = item_two_ids(item);
         if (two_names(message, message + sizeof message - 1, item_text(both & 0xffff), item_text((u32)both >> 16))) {
@@ -738,6 +746,7 @@ const struct { const char *name; void *function; } port_instead[] = {
 /* --items 101,302: things in the bag from the beginning, all of them known. For tests. */
 extern void item_make(void *place, u16 id);
 extern u16 bag_add(Item *item);
+extern void item_know(u16 id);
 void test_items(void) {
     static s32 done;
     const char *p = options.items;
@@ -751,6 +760,10 @@ void test_items(void) {
         item_make(&item, strtoul(p, (char **)&p, 16));
         item.flags |= 0x8000;
         bag_add(&item);
+        if (*p == '+') {                        /* and on the item list */
+            item_know(item.id);
+            p++;
+        }
         p += *p == ',';
     }
 }

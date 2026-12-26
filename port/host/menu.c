@@ -29,6 +29,7 @@ static const char *const on_off[] = {"Off", "On"}, *const filters[] = {"Nearest"
     *const languages[] = {"Japanese", "English"}, *const ways[] = {"Original", "Modern"}, *const talks[] = {"Japanese", "Fan Translation", "Official (PS2)"}, *const percent[] = {"%"};
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 
+static const char *const markers[] = {"Dot (PS1)", "Color (PS2)"};
 static const Row gameplay[] = {
     {"Skip Movies", "Press Start to skip any movie. When off, only movies you have already seen can be skipped.", &settings.skip_films, SWITCH, 0, 1, 1, on_off},
     {"Saturn Animations", "Restores Saturn animations missing on PS1, such as the swaying Hungones and spinning fans on floor 16.", &settings.lost_moves, SWITCH, 0, 1, 1, on_off},
@@ -36,6 +37,7 @@ static const Row gameplay[] = {
     {"Seamless Music", "Keeps music playing between floors, as on Saturn. When off, music restarts on every floor.", &settings.lost_music, SWITCH, 0, 1, 1, on_off},
     {"Missable Scene", "Unlocks the Collector's missable scene after three runs in a row without hitting him. The PS1 item list limit is removed.", &settings.missable, SWITCH, 0, 1, 1, on_off},
     {"Cut Items", "Adds eight cut items to the items you can find: two wings, two torturers, two bones, a parasite and a box.", &settings.cut_items, SWITCH, 0, 1, 1, on_off},
+    {"Collected Marker", "Marks items already on the Item List in the inventory description. Dot adds a dot; Color shows collected names in red and others in white.", &settings.known_color, SWITCH, 0, 1, 1, markers},
 };
 static const Row language[] = {
     {"Language", "Language of all text.", &settings.english, SWITCH, 0, 1, 1, languages},

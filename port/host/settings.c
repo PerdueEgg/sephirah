@@ -25,7 +25,7 @@ static const struct { const char *name; int *at, low, high; } numbers[] = {
     {"volume", &settings.volume, 0, 100}, {"music", &settings.music, 0, 100}, {"effects", &settings.effects, 0, 100}, {"voice", &settings.voice, 0, 100}, {"voices", &settings.voices, 0, 1},
     {"english", &settings.english, 0, 1}, {"skip_films", &settings.skip_films, 0, 1}, {"saturn_films", &settings.saturn_films, 0, 1},
     {"dialogue", &settings.dialogue, 1, 2}, {"film_words", &settings.film_words, 0, 1}, {"item_icons", &settings.item_icons, 0, 1},
-    {"lost_moves", &settings.lost_moves, 0, 1}, {"lost_sounds", &settings.lost_sounds, 0, 1}, {"lost_music", &settings.lost_music, 0, 1}, {"missable", &settings.missable, 0, 1}, {"cut_items", &settings.cut_items, 0, 1}, {"modern", &settings.modern, 0, 1}, {"look", &settings.look, 0, 1}, {"mouse_speed", &settings.mouse_speed, 0, 500}, {"mouse_invert", &settings.mouse_invert, 0, 1},
+    {"lost_moves", &settings.lost_moves, 0, 1}, {"lost_sounds", &settings.lost_sounds, 0, 1}, {"lost_music", &settings.lost_music, 0, 1}, {"missable", &settings.missable, 0, 1}, {"cut_items", &settings.cut_items, 0, 1}, {"known_color", &settings.known_color, 0, 1}, {"modern", &settings.modern, 0, 1}, {"look", &settings.look, 0, 1}, {"mouse_speed", &settings.mouse_speed, 0, 500}, {"mouse_invert", &settings.mouse_invert, 0, 1},
     {"stick_speed", &settings.stick_speed, 20, 300}, {"stick_invert", &settings.stick_invert, 0, 1}, {"dead_zone", &settings.dead_zone, 0, 60},
 };
 

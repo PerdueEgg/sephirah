@@ -387,6 +387,10 @@ static const Translation *find(Place *p, const Translation *own) {
     return own;
 }
 
+/* The Collector's hint: how the bag shows what is on the list is a setting, and the remake speaks of the color */
+#define HINT 0xd9c8f081
+static const Translation hint_color = {HINT, 0, 0, "See how some item names are red?|Those are already on the Item List.|I want to see the ones that aren't."};
+
 /* The remake's file for a text also has the number of its voice, at 1036; -1 = none, as for everything the player says. */
 int dialogue_voice(unsigned number) {
     Place want, *p;
@@ -395,6 +399,9 @@ int dialogue_voice(unsigned number) {
     static int together = -1;                   /* what the last line was a part of */
     int voice, from = 0, until = 0, before = together;
     together = -1;
+    if (number == HINT && !settings.known_color) {
+        return 0;
+    }
     want.number = number;
     p = place_count && remake ? bsearch(&want, places, place_count, sizeof *places, by_number) : 0;
     if (!p) {
@@ -468,6 +475,9 @@ const Translation *dialogue_find(unsigned number, const Translation *own) {
     Place want, *p;
     unsigned at, picture;
     int i;
+    if (number == HINT && (!settings.known_color || settings.dialogue != 2)) {
+        return settings.known_color && own ? &hint_color : own;
+    }
     if (made_for != settings.dialogue * 2 + text_icons()) {
         made_for = settings.dialogue * 2 + text_icons();
         for (i = 0; i < place_count; i++) {

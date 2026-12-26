@@ -108,6 +108,10 @@ The Saturn disc also provides its movies (F1, Graphics, Movies): the opening is 
 
 The Saturn values are read from your disc image, the Japanese one or the one with the English patch 1.0.1. With the patch its movies have English subtitles, and the lines that only the Saturn has are the fan translation's. Sephirah finds it next to the PS1 disc image, or you can set it under F1, System.
 
+## Collected Marker
+
+The inventory marks items that are already on the Item List, above the description: with a dot in front of the name, as on PS1, or with a red name instead of a white one, as on PS2 (F1, Gameplay).
+
 ## Warp
 
 F1, **Warp** takes you to any floor, the training dungeon and the restored features. Saving is disabled after a warp until you return to the title screen.
