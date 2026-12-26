@@ -30,7 +30,11 @@ int dialogue_voice(unsigned number);            /* says it: 0 = nobody does, 1 =
 int voice_open(const char *path);
 int voice_there(void);
 int voice_start(int number, int from, int until);
+int voice_goes_on(int number, int from, int until);
+int voice_more(int number, int from, int until);
+void voice_leave(int until);
 int voice_plays(void);
+int voice_number(void);
 void voice_stop(void);
 void voice_heard(void);
 void voice_mix(short *sound, int much, int loud);

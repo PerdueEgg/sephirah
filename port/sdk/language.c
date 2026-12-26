@@ -555,33 +555,34 @@ static s32 grid_line(const char *line, u8 *to) {
  * A text stays until its voice is through, unless the player presses the button; when it goes, the voice stops. */
 extern void n_text_update(void), n_text_erase(u16 x0, u16 y0, u16 x1, u16 y1), n_text_set_wait(u16 wait);
 static s32 spoken;                              /* 1 = this text alone, 2 = several one after another, by the game's own clock */
-static void language_text_erase(u16 x0, u16 y0, u16 x1, u16 y1) {
+static void voice_text_ends(void) {
     if (spoken == 1) {
         spoken = 0;
-        voice_stop();
+        if (voice_plays()) {                    /* before its time. (Otherwise it may go on a little, for a next line that is the rest of the sentence.) */
+            voice_stop();
+        }
     }
+}
+static void language_text_erase(u16 x0, u16 y0, u16 x1, u16 y1) {
+    voice_text_ends();
     n_text_erase(x0, y0, x1, y1);
 }
 static void language_text_set_wait(u16 wait) {  /* the game ends it itself: whoever spoke has gone */
-    if (spoken == 1 && wait < 3) {
-        spoken = 0;
-        voice_stop();
+    if (wait < 3) {
+        voice_text_ends();
     }
     n_text_set_wait(wait);
 }
 static void language_text_update(void) {
     s32 waits;
-    if (spoken) {
-        voice_heard();
-        if (spoken == 1 && voice_plays() && !g_text && g_text_wait == 1) {
-            g_text_wait = 2;
-        }
+    voice_heard();
+    if (spoken == 1 && voice_plays() && !g_text && g_text_wait == 1) {
+        g_text_wait = 2;
     }
     waits = !g_text && g_text_wait;
     n_text_update();
-    if (spoken == 1 && (!g_text_tile || waits && !g_text_wait)) {
-        spoken = 0;
-        voice_stop();
+    if (!g_text_tile || waits && !g_text_wait) {
+        voice_text_ends();
     }
 }
 

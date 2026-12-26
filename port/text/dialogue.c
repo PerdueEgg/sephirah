@@ -11,7 +11,7 @@
 
 /* ---- the two translations ---- */
 
-enum { TALKS = 1590, TALK_SIZE = 2048 };
+enum { TALKS = 1590, SCENES = 54, ALL_TALKS = TALKS + SCENES, TALK_SIZE = 2048 };   /* the scenes: only their texts, behind the others */
 enum { FANS = 8, FONT = 5, MENUS = 6, FAN_FILES = 12 };        /* from MENUS on: the menus; from FANS on: the Saturn disc's */
 static const struct { const char *name; char letter; } fan_files[FAN_FILES] = {
     {"ETC\\ALLMSG.MSB", 'a'}, {"MSG\\MSG0.MSB", '0'}, {"MSG\\MSG1.MSB", '1'}, {"MSG\\MSG2.MSB", '2'}, {"ETC\\ITEM.MSB", 'i'}, {"ETC\\FONT.BIN", 'f'}, {"ETC\\BP.MSB", 'b'}, {"ETC\\CUD.MSB", 'c'},
@@ -101,6 +101,8 @@ static int remake_open(const char *path) {
     Image m;
     unsigned sector, size, data, i, first = 0;
     unsigned char *dir;
+    struct { char name[20]; unsigned at; } scenes[SCENES], scene;
+    int scene_count = 0, k;
     if (!image_open(&m, path)) {
         return 0;
     }
@@ -118,11 +120,27 @@ static int remake_open(const char *path) {
             }
         }
     }
+    for (i = 0; i + 32 <= size && i < 4096 && !scene_count; i += 32) {
+        if (!strcmp((char *)dir + i, "EVENT_EN") && word(dir + i + 24) == SCENES && word(dir + i + 28) + 28 * SCENES <= size) {
+            for (; scene_count < SCENES; scene_count++) {       /* by their names */
+                const unsigned char *at = dir + word(dir + i + 28) + 28 * scene_count;
+                snprintf(scene.name, sizeof scene.name, "%.16s", (const char *)at);
+                scene.at = word(at + 24);
+                for (k = scene_count; k > 0 && strcmp(scenes[k - 1].name, scene.name) > 0; k--) {
+                    scenes[k] = scenes[k - 1];
+                }
+                scenes[k] = scene;
+            }
+        }
+    }
     free(dir);
     if (first) {
         free(remake);
-        remake = malloc(TALKS * TALK_SIZE);
+        remake = calloc(ALL_TALKS, TALK_SIZE);
         image_read(&m, data + first / 2048, TALKS * TALK_SIZE, remake);
+        for (k = 0; k < scene_count; k++) {
+            image_read(&m, data + scenes[k].at / 2048, TALK_SIZE, remake + (TALKS + k) * TALK_SIZE);
+        }
     }
     image_close(&m);
     return first ? 1 : -1;
@@ -252,7 +270,7 @@ static char *from_fan(int file, unsigned at, const Translation *own) {
 /* " 120 121.30.25": files of the remake, whole or a piece of one (from where, how much) */
 static char *from_remake(const char *what) {
     static const struct { unsigned char a, b; const char *say; } signs[] = {
-        {0x81, 0x63, "..."}, {0x81, 0x67, "\""}, {0x81, 0x68, "\""}, {0x81, 0x83, "<"}, {0x81, 0x84, ">"}, {0x81, 0x62, ""}, {0x81, 0x40, " "}, {0x81, 0x47, ";"}, {0x81, 0x60, "~"},
+        {0x81, 0x63, "..."}, {0x81, 0x67, "\""}, {0x81, 0x68, "\""}, {0x81, 0x83, "<"}, {0x81, 0x84, ">"}, {0x81, 0x62, ""}, {0x81, 0x40, " "}, {0x81, 0x47, ";"}, {0x81, 0x60, "~"}, {0x81, 0x66, "'"},
     };
     static char text[2600];
     char *to = text;
@@ -265,18 +283,18 @@ static char *from_remake(const char *what) {
             much = *next == '.' ? strtoul(next + 1, &next, 10) : much;
         }
         what = next + strcspn(next, " ");       /* (behind @: dialogue_voice) */
-        if (n >= TALKS || from >= TALK_SIZE) {
+        if (n >= ALL_TALKS || from >= TALK_SIZE) {
             continue;
         }
         s = remake + n * TALK_SIZE;
         end = s + (from + much > TALK_SIZE ? TALK_SIZE : from + much);
         if (to > text) {
-            *to++ = '|';
+            *to++ = n >= TALKS ? ' ' : '|';
         }
         for (s += from; s < end && *s && to < text + sizeof text - 8; s++) {
             if (*s >= 0x81) {
                 for (i = 0; i < sizeof signs / sizeof *signs; i++) {
-                    if (signs[i].a == s[0] && signs[i].b == s[1]) {
+                    if (signs[i].a == s[0] && signs[i].b == s[1] && (*signs[i].say != ' ' || to > text && to[-1] != ' ' && to[-1] != '|')) {
                         to += sprintf(to, "%s", signs[i].say);
                     }
                 }
@@ -288,6 +306,9 @@ static char *from_remake(const char *what) {
                 s++;
             } else if (*s >= ' ' && !(*s == ' ' && (to == text || to[-1] == ' ' || to[-1] == '|'))) {
                 *to++ = *s;
+                if (*s == ',' && (s[1] | 32) >= 'a' && (s[1] | 32) <= 'z') {     /* one of theirs lacks its space */
+                    *to++ = ' ';
+                }
             }
         }
         while (to > text && to[-1] == ' ') {
@@ -343,7 +364,7 @@ static const Translation *find(Place *p, const Translation *own) {
         if (which == 2 && remake) {
             const char *what = strchr(p->what, ':');
             what = what ? strchr(what, ' ') : p->what;
-            if (what && *what == ' ') {
+            if (what && *what == ' ' && what[1] != '-') {
                 p->made[2].text = from_remake(what);
                 p->made[2].number = number;
                 p->made[2].room = 0;
@@ -370,11 +391,48 @@ int dialogue_voice(unsigned number) {
     }
     what = strchr(p->what, ':');
     what = what ? strchr(what, ' ') : p->what;
-    if (!what || *what != ' ' || (n = strtoul(what + 1, 0, 10)) >= TALKS) {
+    if (!what || *what != ' ') {
+        return 0;
+    }
+    part = strchr(what, '@');
+    if (part && part[1] == '+') {               /* the line before says it too */
+        together = before;
+        return before >= 0 && voice_plays() ? 2 : 0;
+    }
+    if (part && part[1] == 's') {
+        together = voice = strtoul(part + 2, 0, 10);
+        return voice == before || voice_start(voice, 0, 0) ? 2 : 0;
+    }
+    if (part && part[1] == 'c') {               /* recordings one after the other: number.from.until, ~ = cut within a sentence; the next line goes on there */
+        const char *other = strchr(part, '|');
+        char *next;
+        int said = 0;
+        part++;
+        if (other && (int)strtoul(other + 1, 0, 10) == voice_number()) {
+            part = other;
+        }
+        do {
+            voice = strtoul(part + 1, &next, 10);
+            from = *next == '.' ? strtoul(next + 1, &next, 10) : 0;
+            until = *next == '.' ? strtoul(next + 1, &next, 10) : 0;
+            if (said ? voice_more(voice, from, until) : voice_goes_on(voice, from, until) || voice_start(voice, from, until)) {
+                said = 1;
+                if (options.frames) {
+                    host_log("voice %d from %d to %d%s", voice, from, until, *next == '~' ? " and on" : "");
+                }
+            }
+            if (*next == '~') {
+                voice_leave(until);
+                next++;
+            }
+            part = next;
+        } while (*next == ',');
+        return said;
+    }
+    if ((n = strtoul(what + 1, 0, 10)) >= TALKS) {
         return 0;
     }
     voice = (int)word(remake + n * TALK_SIZE + 1036);
-    part = strchr(what, '@');
     if (part && part[1] < '0') {                /* the first of the lines says all of them */
         together = voice;
         return voice >= 0 && (voice == before || voice_start(voice, 0, 0)) ? 2 : 0;

@@ -13,12 +13,14 @@ enum { FIRST = 0xba, VOICES = 1934, TABLE = 5 * 2048, SLOW = 22050, FADE = 1300 
 static Image disc;
 static unsigned begins, places[TABLE / 4];
 static short *samples;                          /* what is being said */
-static int count, at, half, fades, unheard;
+static int all, count, at, half, fades, unheard;        /* all: how much there is; count: where it ends now */
+static int until_text, last = -1;               /* until_text: so far the text has to wait for it; last: the recording */
 
 static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
 
 int voice_there(void) { return !!disc.file; }
-int voice_plays(void) { return at < count && !fades; }
+int voice_plays(void) { return at < until_text && at < count && !fades; }
+int voice_number(void) { return last; }
 void voice_stop(void) { fades = at < count && !fades ? FADE : fades; }
 void voice_heard(void) { unheard = 0; }         /* the game goes on: said for each of its pictures */
 
@@ -47,13 +49,14 @@ int voice_open(const char *path) {
     return 1;
 }
 
-/* from, until: hundredths of a second; until 0 = to its end */
-int voice_start(int number, int from, int until) {
+/* a recording's dots; 0 = there is none */
+static short *voice_read(int number, int *n) {
     static const int before[5] = {0, 60, 115, 98, 122}, before_that[5] = {0, 0, -52, -55, -60};
     unsigned char *d;
+    short *to;
     unsigned long_, i, k;
-    int one = 0, two = 0, first, n = 0;
-    count = at = half = fades = 0;
+    int one = 0, two = 0;
+    *n = 0;
     if (!disc.file || number < 0 || number >= VOICES) {
         return 0;
     }
@@ -69,15 +72,14 @@ int voice_start(int number, int from, int until) {
     }
     i = d[12] << 24 | d[13] << 16 | d[14] << 8 | d[15];
     long_ = i < long_ - 48 ? i + 48 : long_;
-    free(samples);
-    samples = malloc((long_ / 16 * 28 + 1) * sizeof *samples);
+    to = malloc((long_ / 16 * 28 + 1) * sizeof *to);
     for (i = 48; i + 16 <= long_ && d[i + 1] != 7; i += 16) {
         int shift = d[i] & 15, kind = d[i] >> 4 < 5 ? d[i] >> 4 : 0;
         for (k = 0; k < 28; k++) {
             int s = (short)((k & 1 ? d[i + 2 + k / 2] >> 4 : d[i + 2 + k / 2] & 15) << 12) >> shift;
             s += (one * before[kind] + two * before_that[kind] + 32) >> 6;
             s = s > 32767 ? 32767 : s < -32768 ? -32768 : s;
-            samples[n++] = s;
+            to[(*n)++] = s;
             two = one;
             one = s;
         }
@@ -86,16 +88,66 @@ int voice_start(int number, int from, int until) {
         }
     }
     free(d);
-    first = from * (SLOW / 50) / 2;
-    count = until && until * (SLOW / 50) / 2 < n ? until * (SLOW / 50) / 2 : n;
-    at = first < count ? first : count;
-    for (k = 0; k < 220 && first && at + k < (unsigned)count; k++) {      /* no click where it is cut */
-        samples[at + k] = samples[at + k] * (int)k / 220;
+    return to;
+}
+
+static int place(int hundredths, int most) {
+    int p = hundredths * (SLOW / 50) / 2;
+    return hundredths && p < most ? p : most;
+}
+
+/* from, until: hundredths of a second; until 0 = to its end */
+int voice_start(int number, int from, int until) {
+    int k;
+    free(samples);
+    samples = voice_read(number, &all);
+    until_text = count = place(until, all);
+    at = from ? place(from, all) : 0;
+    half = fades = unheard = 0;
+    last = samples ? number : -1;
+    for (k = 0; k < 220 && at && at + k < count; k++) {         /* no click where it begins in the middle */
+        samples[at + k] = samples[at + k] * k / 220;
     }
-    for (k = 0; k < 220 && count < n && count - 1 - (int)k > at; k++) {
-        samples[count - 1 - k] = samples[count - 1 - k] * (int)k / 220;
+    return !!samples;
+}
+
+/* The next line's piece of the same recording, which is still to be heard: it just goes on. */
+int voice_goes_on(int number, int from, int until) {
+    int p = place(from, all);
+    if (number != last || at >= count || !from || p != until_text) {
+        return 0;
     }
-    unheard = 0;
+    until_text = count = place(until, all);
+    fades = 0;
+    return 1;
+}
+
+/* It was cut within a sentence: it goes on a little, for the next line. */
+void voice_leave(int until) {
+    until_text = place(until, all);
+    count = until_text + SLOW * 6 / 10 < all ? until_text + SLOW * 6 / 10 : all;
+}
+
+/* another one behind it */
+int voice_more(int number, int from, int until) {
+    int n, first, k;
+    short *more = voice_read(number, &n), *both;
+    if (!more) {
+        return 0;
+    }
+    first = from ? place(from, n) : 0;
+    n = place(until, n) - first;
+    both = malloc((count + SLOW / 5 + n + 1) * sizeof *both);
+    memcpy(both, samples, count * sizeof *both);
+    memset(both + count, 0, SLOW / 5 * sizeof *both);
+    for (k = 0; k < n; k++) {
+        both[count + SLOW / 5 + k] = more[first + k];
+    }
+    free(more);
+    free(samples);
+    samples = both;
+    all = until_text = count = count + SLOW / 5 + n;
+    last = number;
     return 1;
 }
 
@@ -111,6 +163,9 @@ void voice_mix(short *sound, int much, int loud) {
 #define S(i) (at + (i) >= 0 && at + (i) < count ? samples[at + (i)] : 0)
         int s = half ? (3 * (S(-2) + S(3)) - 25 * (S(-1) + S(2)) + 150 * (S(0) + S(1))) / 256 : S(0), c;
         s = (int)((long long)s * loud >> 16);
+        if (count < all && count - at < 220) {  /* no click where it is cut */
+            s = s * (count - at) / 220;
+        }
         if (fades) {
             s = s * fades / FADE;
             if (!--fades) {

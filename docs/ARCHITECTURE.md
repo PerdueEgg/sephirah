@@ -150,6 +150,9 @@ Films with subtitles are the same size at the same place on the patched disc, so
 Where the PlayStation game has several texts for one of the remake's, `dialogue.txt` also says from when to when each of them is heard. These times were measured by laying the English words over the recordings with a speech recognizer
 (PocketSphinx) and cutting at the quietest moment between two of them. Lines called out by a crowd share one recording; the first of them plays all of it.
 
+The scenes that the remake made into cutscenes have files of their own (`EVENT_EN`): 2,048 bytes of text, then a list of steps, where 27 shows a line and 132 plays a recording. The port only reads the texts; which recordings belong to which line was taken from
+those lists once and is in `dialogue.txt` (its first lines explain the signs). Where the game breaks a sentence over several texts, the recording runs on into the next one.
+
 `language_text_update` holds the last picture of a text's time until its voice is through. The game ending the text (the button, or whoever spoke has gone: `text_set_wait`, `text_erase`) ends the voice as well. While somebody speaks the music is a little lower.
 
 ## The settings

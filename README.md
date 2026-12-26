@@ -121,7 +121,7 @@ The translation of the menus, items and messages is this project's own, with the
 
 - *Fan translation*: the PlayStation disc with the English patch 1.0.2 applied to it. The translation is by [The Nerve Tower](https://nervetower.neocities.org/), whose site also has
   notes on the game's story and words; the patch is by Plissken. The names of things follow it too, and the films get its subtitles.
-- *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about four of five of the lines; where the remake says something else, the fan translation fills the gap.
+- *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about nine of ten of the lines, those of its cutscenes included; where the remake says something else, the fan translation fills the gap.
 
 *Voice Acting* (F1, Audio; off by default) lets the characters speak: the English voices of the remake, read from the same `.iso`. They go with either translation, and fit the wording of *Official*. A text stays until its voice is through;
 the attack button skips both. The player is silent there too, and so are the lines that the remake does not have.
