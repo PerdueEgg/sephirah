@@ -201,6 +201,10 @@ time, into memory of our own from `0x80c00000` on (`port/host/guests.c`): every 
 guest's entry then takes the place of one of the floor's own in its list of creatures. Rooms ask for people by their place in that list, so people keep theirs. Pictures of creatures and people go to
 `0x80e80000`, 128 KB for each kind, and the sound banks of the floor are exchanged too.
 
+**The missable scene** (`port/sdk/scene.c`). Number 100 of the scene list is the Collector's line about not being used to pain. The game asks for three tries, no blow to him in the whole saved
+game, and fewer than 20 items in the item list; the list is kept with the scores and never shrinks, so not even a new game brings the line back. Talking to him does not matter. With the setting
+the list does not count, and three whole tries without a blow are enough; the try of the last blow is kept in an unused place of his record in the saved game.
+
 **Cut items** (`port/sdk/cut.c`). Five of the eight items are complete in the Saturn's program, but every chance to find them is 0, and this version has no numbers for them. They stand behind the last item of their
 kinds (0x40e, 0xa19, 0xc18, 0xc19, 0xd18), so nothing else moves, also not in saved games. `item_info` answers for them with tables of our own; the functions that would look them up in a table by number
 (`bone_strike`, `torturer_strike` and so on) are asked first. Which items are known is one bit each: theirs are the ones behind the last of the 242, and `items_known_count` leaves them out, because the

@@ -208,8 +208,9 @@ void rules_log(void) {
         g_enemy_stats[17].experience, g_enemy_stats[17].drops[0]);
 }
 
+extern void collector_comes(void);
 /* The Collector came to the town with the PlayStation version. */
 #define COLLECTOR(n) \
     Actor *(*before_collector_##n##_make)(void); \
-    Actor *restored_collector_##n(void) { return rules_saturn() ? 0 : before_collector_##n##_make(); }
+    Actor *restored_collector_##n(void) { collector_comes(); return rules_saturn() ? 0 : before_collector_##n##_make(); }
 COLLECTOR(1) COLLECTOR(2) COLLECTOR(3) COLLECTOR(4) COLLECTOR(5) COLLECTOR(6) COLLECTOR(7) COLLECTOR(8) COLLECTOR(9)

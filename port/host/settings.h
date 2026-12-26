@@ -25,6 +25,7 @@ typedef struct {
     int mouse_speed, mouse_invert, stick_speed, stick_invert, dead_zone;        /* percent */
     int binds[ACTIONS][SLOTS];                  /* SDL's numbers; -1 = none */
     int lost_moves, lost_sounds, lost_music;    /* what the PlayStation version had lost (port/sdk/restored.c, warp.c) */
+    int missable;                               /* the scene that could be missed for good can be had (port/sdk/scene.c) */
     int cut_items;                              /* five items that no version ever gave (port/sdk/cut.c) can be found */
     int unhurt;                                 /* not kept: nothing hurts the player */
     int dark_now;                               /* not chosen: the player is in darkness (for the Saturn's light) */

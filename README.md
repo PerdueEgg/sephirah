@@ -69,6 +69,9 @@ Some features of the Saturn original are missing from the PS1 version. F1, **Gam
 - *Saturn Ambience*: room ambience on floors 10 to 16 and the Tower enemy's rumble
 - *Seamless Music*: music keeps playing between floors
 
+*Missable Scene* (on by default) opens a scene of the scene list that could be lost for good on the PlayStation. The Collector's line about pain needed fewer than 20 items in the item list, which
+never shrinks, and that he had never been hit. Now any three runs in a row without hitting him are enough.
+
 *Cut Items* (off by default) adds eight items that were cut. Five are finished in the Saturn version, but no version ever lets you find one:
 
 - *Spirit Wings*: HP, VT, ATK, DEF and critical rate +2, or +4 together with the sword and the coat of three elements
