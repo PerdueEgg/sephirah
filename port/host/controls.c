@@ -410,3 +410,36 @@ void controls_tick(SDL_Window *in, int menu) {
 }
 
 SDL_Gamepad *controls_gamepad(void) { return pad; }
+
+static bool SDLCALL test_rumble(void *own, Uint16 low, Uint16 high) {
+    host_log("%u: rumbles %04x %04x", video_blanks(), low, high);
+    return true;
+}
+
+/* A little longer than until the next time, so that it ends by itself when the game stands still. */
+void controls_rumble(int big, int small) {
+    static int was_big, was_small;
+    static unsigned at;
+    if (options.pad == 1) {
+        SDL_VirtualJoystickDesc is;
+        SDL_INIT_INTERFACE(&is);
+        options.pad = 2;
+        is.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+        is.naxes = SDL_GAMEPAD_AXIS_COUNT;
+        is.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+        is.name = "Test";
+        is.Rumble = test_rumble;
+        if (!SDL_AttachVirtualJoystick(&is)) {
+            host_log("no test controller: %s", SDL_GetError());
+        }
+    }
+    if (!settings.vibration) {
+        big = small = 0;
+    }
+    if (pad && (big != was_big || small != was_small || ((big || small) && video_blanks() - at >= 6))) {
+        SDL_RumbleGamepad(pad, big * 257, small ? 0x8000 : 0, big || small ? 200 : 0);
+        at = video_blanks();
+    }
+    was_big = big;
+    was_small = small;
+}

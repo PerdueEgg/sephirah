@@ -280,3 +280,9 @@ a line that is only used if neither the fans' disc nor the remake's has one; wit
 ## Save slots
 
 The game knows one saved game (`SAVE`), one suspended game (`CONT`) and the system data (`SYS`), three files on the memory card, and finds them by name. `port/sdk/card.c` gives it those of the slot in `card_slot`: slot 0 is the card's own, the others are files in `saves` (`port/host/slots.c`, both of a slot's files one behind the other). `SYS` is always the card's. `port/sdk/slots.c` draws the lists, in place of the game's question before it loads, and gives a new game the first empty slot. The date lies in 12 bytes of a card file's heading that nothing else uses.
+
+## The game's own settings
+
+The settings of the title program and the brightness of `BRIGHT.BIN` are the ones of `sephirah.ini`; `port/sdk/options.c` writes them into the game's places before they are used, and takes over what is changed there. The game itself always plays at its loudest: volumes and mono are made where all sound is mixed (`port/host/audio.c`).
+
+Brightness is a factor of the game's light, 0.23 to 2.23 with 1.23 as the middle. With the PlayStation's light it multiplies, as on the console. On the Saturn the same number, with the same range, goes into its sum (`corner + 32 * light - 32`), so that one end is black and the other is fog. Here the finished color is multiplied instead, less so the brighter it is; a tenth of what is added goes into the sum, for the shadows (`scene_fragment` in `port/render/shaders.h`).

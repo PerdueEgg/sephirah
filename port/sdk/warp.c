@@ -290,14 +290,17 @@ s32 warp_save_store(GameState *game, s32 how) {
     return n_save_store(game, how);
 }
 
-extern void slots_game_begins(void);
+extern void slots_game_begins(void), options_before_load(void), options_after_load(void);
 s32 warp_is_on(void) { return warped; }
 
 s32 warp_save_load(GameState *game) {
     asked = -1;
     going = warped = 0;
     {
-        s32 how = n_save_load(game);
+        s32 how;
+        options_before_load();
+        how = n_save_load(game);
+        options_after_load();
         slots_game_begins();
         rules_begin(how);
         return how;

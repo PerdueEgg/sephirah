@@ -57,6 +57,7 @@ union SDL_Event;
 int menu_open(void);
 void menu_toggle(void);
 int menu_in_setup(void);
+void menu_open_keys(void);                      /* opens it with the keybinds */
 void menu_setup(int new);                         /* opens it as the setup of the first start */
 int menu_event(const union SDL_Event *e);       /* 1 = the menu has used it */
 void menu_buttons(unsigned held);               /* what the controller holds, for moving in the menu */
@@ -75,7 +76,7 @@ void slot_stamp(unsigned char *block);
 
 typedef struct {
     const char *disc, *shots, *keys, *mouse, *press, *sound, *items, *say, *film, *other[4];
-    int tour, setup;
+    int tour, setup, pad;
     unsigned items_from;
     int frames, fast;                  /* fast: do not wait */
     unsigned watch;

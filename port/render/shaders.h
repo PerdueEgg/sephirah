@@ -95,9 +95,12 @@ static const char *const fragment_shader = "#version 330 core\n"
 "    if (part == 1 && through || part == 2 && !through) discard;\n"
 "    if ((flags & 32u) != 0u) {\n"
 "        float most = max(max(l.r, l.g), max(l.b, 0.001));\n"
-"        vec3 g = own() * 255.0 / 8.0 + 32.0 * left_there(z / far.x, r.a) * clamp((1.0 - z * far.y) * far.z, 0.0, 1.0) * most * mix(vec3(1.0), l.rgb / most, 0.5) - 32.0;\n"
+"        vec3 g = own() * 255.0 / 8.0 + 32.0 * left_there(z / far.x, r.a) * clamp((1.0 - z * far.y) * far.z, 0.0, 1.0) * (1.23 + max(most - 1.23, 0.0) * 0.10) * mix(vec3(1.0), l.rgb / most, 0.5) - 32.0;\n"
 "        g = clamp(g, 0.0, 31.0);\n"
 "        o = (textured ? clamp(dot5 + g - 16.0, 0.0, 31.0) : g) / 31.0;\n"
+        /* The brightness (1.23 = as it is). On the console it goes into the sum above, with the same range: at one end all is black, at the other all is fog. Here all colors get more or less by the
+         * same factor, less so the brighter they are, so that nothing is lost at either end. A tenth of what is added goes into the sum all the same, or black shadows would stay black. */
+"        float by = most / 1.23; o *= by <= 1.0 ? by : by / (1.0 + (by - 1.0) * max(o.r, max(o.g, o.b)));\n"
 "    } else {\n"
 "        vec3 lit = (flags & 4096u) != 0u ? clamp(own() * l.rgb * (1.0 - dark_at(z)), 0.0, 1.0) : c.rgb;\n"
 "        o = !textured ? lit : (flags & 2u) != 0u ? dot5 / 31.0 : min(dot5 / 31.0 * lit * (255.0 / 128.0), 1.0);\n"
@@ -168,7 +171,7 @@ static const char *const corners_fragment = "#version 330 core\n"
 
 static const char *const world_fragment = "#version 330 core\n"
 "uniform sampler2D picture, depth, shade;\n"
-"uniform vec4 looks, more; uniform int seed; out vec4 o;\n"      /* looks: corners, dark edges, grain, deeper shadows; more: colors apart, dots of the picture for one of the console's, brightness */
+"uniform vec4 looks, more; uniform int seed; out vec4 o;\n"      /* looks: corners, dark edges, grain, deeper shadows; more: colors apart, dots of the picture for one of the console's */
 "uint mixed(uint x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }\n"
 "float corner(ivec2 p) {\n"                      /* smoothed over 4 x 4, but only what is about as far away */
 "    float w0 = texelFetch(depth, p, 0).r, sum = 0.0, all = 0.0; ivec2 h = p / 2, most = textureSize(shade, 0) - 1;\n"
@@ -188,7 +191,6 @@ static const char *const world_fragment = "#version 330 core\n"
 "        ivec2 most = ivec2(size) - 1;\n"
 "        c = vec3(lit(clamp(ivec2(gl_FragCoord.xy + off), ivec2(0), most)).r, lit(p).g, lit(clamp(ivec2(gl_FragCoord.xy - off), ivec2(0), most)).b);\n"
 "    } else c = lit(p);\n"
-"    if (more.z != 1.0) c = pow(c, vec3(1.0 / more.z));\n"
 "    if (looks.w > 0.0) c *= (1.0 - looks.w) + looks.w * c * 1.25 / (c + 0.25);\n"
 "    if (looks.y > 0.0) { float a = size.x / size.y; c *= 1.0 - looks.y * 0.85 * smoothstep(0.25, 1.0, length(mid * vec2(a, 1.0)) / (0.5 * length(vec2(a, 1.0)))); }\n"
 "    if (looks.z > 0.0) {\n"

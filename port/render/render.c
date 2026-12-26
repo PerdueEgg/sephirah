@@ -283,7 +283,7 @@ static void world_effects(void) {
         return;
     }
     world_finished = 1;
-    if (!corners_dark && !settings.edges && !settings.grain && !settings.deeper && settings.bright == 100 && !settings.colors_apart) {
+    if (!corners_dark && !settings.edges && !settings.grain && !settings.deeper && !settings.colors_apart) {
         return;
     }
     scene_copy(corners_dark);
@@ -300,7 +300,7 @@ static void world_effects(void) {
     with(1, copy_depth);
     with(2, shade);
     glUniform4f(glGetUniformLocation(world_program, "looks"), corners_dark / 100.0f, settings.edges / 100.0f, settings.grain / 100.0f, settings.deeper / 100.0f);
-    glUniform4f(glGetUniformLocation(world_program, "more"), settings.colors_apart / 100.0f, scale, settings.bright / 100.0f, 0);
+    glUniform4f(glGetUniformLocation(world_program, "more"), settings.colors_apart / 100.0f, scale, 0, 0);
     glUniform1i(glGetUniformLocation(world_program, "seed"), (int)(clock_now * 0.4));
     gl_BindTexture(GL_TEXTURE_2D, copy_color);
     gl_DrawArrays(GL_TRIANGLE_STRIP, 0, 4);

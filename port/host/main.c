@@ -484,6 +484,8 @@ int main(int argc, char **argv) {
             options.rules = atoi(argv[++i]);
         } else if (!strcmp(argv[i], "--unlock")) {
             settings.unlocked = 1;
+        } else if (!strcmp(argv[i], "--pad")) {                                  /* tests: a controller that is not there, which says when it rumbles */
+            options.pad = 1;
         } else if (!strcmp(argv[i], "--setup")) {
             options.setup = 1;
         } else if (!strcmp(argv[i], "--fast")) {

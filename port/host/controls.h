@@ -26,6 +26,8 @@ void controls_mouse(float *turn, float *look);
 int controls_pointer(int *x, int *y, unsigned yes);
 void controls_over(int is);
 int controls_wheel(void);                       /* notches since the last time, up = -1. While somebody asks every picture, the wheel is not up and down */
+void controls_rumble(int big, int small);        /* every picture: how strongly the console's two motors run, 0 to 255 and 0 or 1 */
+void menu_open_keys(void);                      /* port/host/menu.c */
 int controls_mouse_held(void);                  /* the left button is down: for something that is drawn along */
 void controls_click_starts(int is);              /* the title picture: a click is Start */
 int controls_clicked(void);                     /* a click that means something else than "yes": 1 = there was one, and it is used up */

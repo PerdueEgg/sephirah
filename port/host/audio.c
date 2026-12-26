@@ -145,7 +145,7 @@ static void speakers_play(const short *sound, int count) {
 void audio_blank(void) {
     static short sound[2048 * 2];
     static double samples, until_tick;
-    int left, done = 0;
+    int left, done = 0, n;
     speakers_open();
     spu_set_voice_gain(loud(settings.effects));
     if (speakers) {
@@ -155,7 +155,6 @@ void audio_blank(void) {
     left = (int)samples;
     samples -= left;
     while (left > 0) {
-        int n;
         if (until_tick < 1) {
             sound_tick();
             until_tick += (double)RATE / TICKS;
@@ -167,6 +166,9 @@ void audio_blank(void) {
         left -= n;
     }
     voice_mix(sound, done, loud(settings.voice));
+    for (n = 0; settings.mono && n < done; n++) {
+        sound[2 * n] = sound[2 * n + 1] = (sound[2 * n] + sound[2 * n + 1]) / 2;
+    }
     speakers_play(sound, done);
     if (options.sound) {                        /* --sound FILE: everything that is to be heard, for tests */
         static FILE *file;

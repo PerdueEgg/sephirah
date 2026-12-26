@@ -8,7 +8,7 @@
 #include "host.h"
 #include "settings.h"
 
-Settings settings = {.new_picture = 1, .window = 720, .samples = 4, .finer = 4, .view = 53, .reach = 1, .fog = 100, .bright = 100, .motion = 1, .depth = 1, .volume = 100, .music = 100, .effects = 100, .voice = 100, .english = 1, .skip_films = 1, .film_sound = 1, .dialogue = 1, .film_words = 1,
+Settings settings = {.new_picture = 1, .window = 720, .samples = 4, .finer = 4, .view = 53, .reach = 1, .fog = 100, .bright = 100, .menu_memory = 1, .vibration = 1, .motion = 1, .depth = 1, .volume = 100, .music = 100, .effects = 100, .voice = 100, .english = 1, .skip_films = 1, .film_sound = 1, .dialogue = 1, .film_words = 1,
     .missable = 1, .map_live = 1, .modern = 1, .look = 1, .mouse_speed = 100, .stick_speed = 100, .dead_zone = 15};
 const char *const action_marks[ACTIONS] = {"forward", "backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "look_up", "look_down", "look_center", "attack", "items", "map", "pause",
     "menu_up", "menu_down", "menu_left", "menu_right", "accept", "cancel", "sort", "previous_page", "next_page", "L2", "R2", "select"};
@@ -19,7 +19,7 @@ static const struct { const char *name; int *at, low, high; } numbers[] = {
     {"new_picture", &settings.new_picture, 0, 1}, {"resolution", &settings.resolution, 0, 9}, {"smooth_pictures", &settings.smooth_pictures, 0, 1},
     {"aspect", &settings.aspect, 0, 5}, {"saturn_light", &settings.saturn_light, 0, 1}, {"fullscreen", &settings.fullscreen, 0, 1}, {"window", &settings.window, 240, 4320}, {"smooth", &settings.smooth, 0, 1},
     {"samples", &settings.samples, 1, 8}, {"finer", &settings.finer, 1, 16}, {"view", &settings.view, 40, 100}, {"reach", &settings.reach, 0, 1}, {"fog", &settings.fog, 50, 400},
-    {"corners", &settings.corners, 0, 100}, {"edges", &settings.edges, 0, 100}, {"grain", &settings.grain, 0, 100}, {"deeper", &settings.deeper, 0, 100}, {"bright", &settings.bright, 50, 200}, {"motion", &settings.motion, 0, 1}, {"depth", &settings.depth, 0, 1},
+    {"corners", &settings.corners, 0, 100}, {"edges", &settings.edges, 0, 100}, {"grain", &settings.grain, 0, 100}, {"deeper", &settings.deeper, 0, 100}, {"brightness", &settings.bright, BRIGHT_LEAST, BRIGHT_MOST}, {"menu_memory", &settings.menu_memory, 0, 1}, {"mono", &settings.mono, 0, 1}, {"vibration", &settings.vibration, 0, 1}, {"motion", &settings.motion, 0, 1}, {"depth", &settings.depth, 0, 1},
     {"colors_apart", &settings.colors_apart, 0, 100}, {"television", &settings.television, 0, 2},
     {"volume", &settings.volume, 0, 100}, {"music", &settings.music, 0, 100}, {"effects", &settings.effects, 0, 100}, {"voice", &settings.voice, 0, 100}, {"voices", &settings.voices, 0, 1},
     {"english", &settings.english, 0, 1}, {"skip_films", &settings.skip_films, 0, 1}, {"saturn_films", &settings.saturn_films, 0, 1}, {"film_sound", &settings.film_sound, 0, 1},

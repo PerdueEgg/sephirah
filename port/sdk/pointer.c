@@ -212,6 +212,8 @@ void pointer_start_menu(u8 *self) {
 }
 
 /* The options: what a line is set to can be clicked; the volumes go there step by step. */
+extern s32 options_before(u8 *self);            /* port/sdk/options.c */
+extern void options_after(void);
 void pointer_options(u8 *self) {
     static s32 wanted = -1, wanted_at;
     s32 is = IS_SET_UP(self) ? title_point() : 0, line = is ? line_at(0x28, 0x130, 0x34, 0x18, 6) : -1, now;
@@ -242,7 +244,10 @@ void pointer_options(u8 *self) {
             KEY_WAIT(self) = 0;
         }
     }
-    n_movie_options_screen(self);
+    if (!options_before(self)) {
+        n_movie_options_screen(self);
+        options_after();
+    }
 }
 
 /* The buttons: the first line is changed by a click, "end" lies below. What each button does is set with the controller. */

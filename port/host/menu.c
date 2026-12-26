@@ -32,6 +32,7 @@ static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 static const char *const markers[] = {"Dot (PS1)", "Color (PS2)"}, *const depth_units[] = {"Floors (PS1)", "Cubits (PS2)"}, *const map_modes[] = {"Hold (PS1)", "Toggle (PS2)"};
 static const char *const presets[] = {"PS1", "Saturn", "PS2", "Custom"};
 #define RULESET_HELP "Ruleset highlighted when starting a new game. Saturn has larger floors and tougher enemies, and requires the Saturn disc."
+static const char *const memories[] = {"Default", "Remember"}, *const outputs[] = {"Stereo", "Mono"};
 static const char *const suspends[] = {"Delete", "Keep"};
 static int preset;                              /* only to be shown: preset_is() */
 static const Row gameplay[] = {
@@ -41,6 +42,7 @@ static const Row gameplay[] = {
     {"Old Suspends", "Delete removes a slot's suspended game when a newer awakening is saved. Keep: original behavior.", &settings.old_suspends, SWITCH, 0, 1, 1, suspends},
     {"Scene List Fix", "Prevents a scene from being permanently missed. Off: original behavior.", &settings.missable, SWITCH, 0, 1, 1, on_off},
     {"Cut Items", "Adds eight cut items to the items you can find: two wings, two torturers, two bones, a parasite and a box.", &settings.cut_items, SWITCH, 0, 1, 1, on_off},
+    {"Menu Memory", "Remember reopens the inventory at the last selected item. Default starts at the top.", &settings.menu_memory, SWITCH, 0, 1, 1, memories},
     {"Collected Marker", "Marks items already on the Item List in the inventory description. Dot adds a dot; Color shows collected names in red and others in white.", &settings.known_color, SWITCH, 0, 1, 1, markers},
     {"Depth Display", "Unit for the current depth in the HUD, the inventory and between floors. One floor is 100 Cubits.", &settings.cubits, SWITCH, 0, 1, 1, depth_units},
     {"Map Mode", "Toggle keeps the map on screen without pausing. Hold pauses the game while the Map button is held.", &settings.map_live, SWITCH, 0, 1, 1, map_modes},
@@ -73,7 +75,7 @@ static const Row graphics[] = {
     {"Fog Distance", "Distance at which fog starts. Higher values increase visibility.", &settings.fog, PERCENT, 50, 400, 10, percent},
 };
 static const Row effects[] = {
-    {"Brightness", "Brightness of the 3D scene. Text and HUD are not affected.", &settings.bright, PERCENT, 50, 200, 5, percent},
+    {"Brightness", "Brightness of the 3D scene. Text and HUD are not affected. The brightness test is under Options on the title screen.", &settings.bright, PERCENT, 20, 180, 5, percent},
     {"Ambient Occlusion", "Soft shadows in corners and where objects meet the floor.", &settings.corners, PERCENT, 0, 100, 5, percent},
     {"Deeper Shadows", "Darkens shadows while keeping highlights.", &settings.deeper, PERCENT, 0, 100, 5, percent},
     {"Vignette", "Darkens the screen corners.", &settings.edges, PERCENT, 0, 100, 5, percent},
@@ -88,6 +90,7 @@ static const Row audio[] = {
     {"Sound Effects", "Volume of footsteps, attacks, creatures, ambience and menus.", &settings.effects, PERCENT, 0, 100, 5, percent},
     {"Voice Acting", "English voices of the PS2 version for dialogue. Requires its disc.", &settings.voices, SWITCH, 0, 1, 1, on_off},
     {"Voice Volume", "Volume of the voice acting.", &settings.voice, PERCENT, 0, 100, 5, percent},
+    {"Sound Output", "Mono plays the same sound on both sides.", &settings.mono, SWITCH, 0, 1, 1, outputs},
 };
 static const Row handling[] = {
     {"Control Scheme", "Modern supports mouse look and dual analog sticks. Classic uses the PS1 controls. Changing the scheme resets keybinds.", &settings.modern, OTHER_KEYS, 0, 1, 1, ways},
@@ -97,6 +100,7 @@ static const Row handling[] = {
     {"Stick Sensitivity", "Camera speed with the right stick.", &settings.stick_speed, PERCENT, 20, 300, 5, percent},
     {"Invert Stick Y", "Inverts vertical look on the right stick.", &settings.stick_invert, SWITCH, 0, 1, 1, on_off},
     {"Dead Zone", "Stick movement ignored around the center. Increase to stop stick drift.", &settings.dead_zone, PERCENT, 0, 60, 1, percent},
+    {"Vibration", "Controller vibration when taking damage.", &settings.vibration, SWITCH, 0, 1, 1, on_off},
 };
 static const Row computer[] = {
     {"Game Disc", "PS1 disc image, Japanese or with fan patch 1.0.2 applied. Selecting another restarts the program; unsaved progress is lost.", 0, OTHER_DISC},
@@ -239,6 +243,16 @@ void menu_toggle(void) {
     if (!open) {
         settings_save();
     }
+}
+
+void menu_open_keys(void) {
+    if (open || setup) {
+        return;
+    }
+    menu_toggle();
+    section = CONTROLS;
+    row = in_rows = 1;
+    first = column = 0;
 }
 
 static const Page *page(void) { return setup ? &steps[section] : &sections[section]; }

@@ -8,6 +8,8 @@ enum { MOVE_AHEAD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, TURN_LEFT, TURN_RIGHT, LOOK
 #define FIRST_IN_MENUS MENU_UP
 #define FIRST_PLAIN PLAIN_L2
 #define SLOTS 4
+#define BRIGHT_LEAST 19
+#define BRIGHT_MOST 181
 #define MOUSE_FIRST 1000                        /* SDL's numbers for keys are smaller; 1001 = the left button, 1002 = the wheel, 1003 = the right one */
 #define TRIGGER_LEFT 100                        /* behind SDL's own numbers for a controller's buttons */
 #define TRIGGER_RIGHT 101
@@ -18,7 +20,8 @@ typedef struct {
     int view, reach, fog;                       /* degrees across (53 = the game's); 1 = the world is drawn as far as anything can be seen; how far the dark is, 100 = the game's */
     int corners, edges, grain, deeper, colors_apart, television;     /* effects, 0 to 100; television: 0, 1, 2 */
     int motion, depth;                          /* pictures between the game's; 1 = what is nearer covers what is farther, 0 = the console's order of drawing */
-    int bright;                                 /* 100 = as it is */
+    int bright;                                 /* 100 = the game's own; the game's brightness screen has the same one (port/sdk/options.c) */
+    int menu_memory, mono, vibration;           /* these too are also in the game's own settings, and music and effects below */
     int fullscreen, window, smooth;             /* window: how high, in dots */
     int volume, music, effects, voice;          /* 0 to 100 */
     int voices;                                 /* the remake's voices for the conversations (port/text/voice.c) */

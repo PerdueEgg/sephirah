@@ -110,14 +110,16 @@ Of three more, only the names and descriptions are left on the discs. These are 
 All eight are about as common as other items of their kind, and stay usable if you turn the option off. They do not count toward the item collection. Their names follow the Translation setting; the fan names are Wings of the Holy Ghost, Chaos Torturer, Stair Bone, Treasure Bone, Box Worm,
 Emission Wings, Flight Box and Alignment Torturer, from nervetower.neocities.org.
 
+The game's own *Settings* and *Brightness* (title screen, Options) and the F1 menu change the same settings: brightness, music and effects volume, stereo or mono, menu memory and vibration. They apply to all save slots and are kept in `sephirah.ini`. *Controller* there opens the keybinds. A controller vibrates when you take damage, as on the PS1.
+
 ## Save Slots
 
 Every *New Game* gets a slot of its own, so several playthroughs can go on side by side. *Load Awakening* and *Resume* list them with name, run, ruleset, endings, play time and date. Slots can be deleted there. A slot is created when its game is first saved.
 
 - Each slot has its own awakening data and its own suspended game. As in the original, a suspended game is deleted when it is loaded.
-- The system data is shared by all slots: scenes, movies, item list, ranking, settings, and the Collector's storage with the items in it. A new game therefore starts with what earlier ones have put there. Only stored crystals belong to their own slot.
+- The system data is shared by all slots: scenes, movies, item list, ranking, and the Collector's storage with the items in it. A new game therefore starts with what earlier ones have put there. Only stored crystals belong to their own slot.
 - A suspended game that is older than a newly saved awakening is deleted. *Old Suspends* (F1, Gameplay), Keep: it stays, as in the original; if you resume it and save after it, the slot goes back to that point. *Resume* warns about such games.
-- The system data is written together with an awakening or a suspended game, and by *Save* in the options; never on its own. Returning to the title without saving takes back everything since then, just as closing the program does. (The original kept the system data in memory.)
+- The system data is written together with an awakening or a suspended game; never on its own. Returning to the title without saving takes back everything since then, just as closing the program does. (The original kept the system data in memory.)
 
 Slot 1 is the save on the memory card (`baroque.mcd`), together with the system data. The others are files in the folder `saves`. For a backup, copy both.
 

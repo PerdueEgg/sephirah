@@ -7,6 +7,7 @@
 static void (*g_every_blank)(void);
 static u8 *g_pad_data;
 static s32 g_pad_plain;
+static u8 *g_motors;                            /* what the game wants of the two motors; the console looks there all the time */
 
 extern void disc_turns(void);
 extern void test_items(void), test_say(void);
@@ -40,6 +41,7 @@ void blank(void) {
         g_pad_data[1] = g_pad_plain ? 0x41 : 0x73;
         g_pad_data[2] = held >> 8;
         g_pad_data[3] = held;
+        controls_rumble(g_motors && !g_pad_plain ? g_motors[1] : 0, g_motors && !g_pad_plain && g_motors[0] == 1);
     }
     if (g_every_blank) {
         g_every_blank();
@@ -76,8 +78,8 @@ void PadInitDirect(void *a, void *b) {
 
 void PadStartCom(void) {}
 s32 PadGetState(s32 port) { return g_pad_plain ? 2 : 6; }               /* found; its motors are known */
-s32 PadInfoMode(s32 port, s32 what, s32 n) { return 0; }
-void PadSetAct(s32 port, u8 *data, s32 size) {}
+s32 PadInfoMode(s32 port, s32 what, s32 n) { return g_pad_plain ? 0 : 7; }    /* 7 = with sticks and motors */
+void PadSetAct(s32 port, u8 *data, s32 size) { g_motors = data; }
 s32 PadSetActAlign(s32 port, u8 *data) { return 1; }
 
 /* the number that Sony's rand goes on from, where the console has it */
