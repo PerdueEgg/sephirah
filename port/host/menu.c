@@ -76,6 +76,8 @@ static const Row audio[] = {
     {"Master Volume", "Overall volume.", &settings.volume, PERCENT, 0, 100, 5, percent},
     {"Music", "Volume of music and movies.", &settings.music, PERCENT, 0, 100, 5, percent},
     {"Sound Effects", "Volume of footsteps, attacks, creatures, ambience and menus.", &settings.effects, PERCENT, 0, 100, 5, percent},
+    {"Voice Acting", "English voices of the PS2 version for dialogue. Requires its disc.", &settings.voices, SWITCH, 0, 1, 1, on_off},
+    {"Voice Volume", "Volume of the voice acting.", &settings.voice, PERCENT, 0, 100, 5, percent},
 };
 static const Row handling[] = {
     {"Control Scheme", "Modern supports mouse look and dual analog sticks. Original uses the PS1 controls. Changing the scheme resets keybinds.", &settings.modern, OTHER_KEYS, 0, 1, 1, ways},
@@ -90,7 +92,7 @@ static const Row computer[] = {
     {"Game Disc", "PS1 disc image, Japanese or with fan patch 1.0.2 applied. Selecting another restarts the program; unsaved progress is lost.", 0, OTHER_DISC},
     {"Fan Translation Disc", "Track 1 (.bin) of the PS1 disc with fan patch 1.0.2 applied. Used for dialogue and subtitles.", 0, ENGLISH_DISC, 1},
     {"Saturn Disc", "Track 1 (.bin) of the Saturn disc, Japanese or with fan patch 1.0.1 applied. Used for the Saturn ruleset and movies.", 0, ENGLISH_DISC, 3},
-    {"PS2 Disc", "Disc image (.iso) of the US PS2 version. Used for the official dialogue.", 0, ENGLISH_DISC, 2},
+    {"PS2 Disc", "Disc image (.iso) of the US PS2 version. Used for the official dialogue and voice acting.", 0, ENGLISH_DISC, 2},
     {"Quit Game", "Closes the program. Unsaved progress is lost.", 0, QUIT},
 };
 static int warp_to = 1, warp_below = 1;

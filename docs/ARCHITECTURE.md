@@ -144,6 +144,14 @@ kinds of things, from its own font.
 
 Films with subtitles are the same size at the same place on the patched disc, so a sector of a film is simply read from there (`disc_read_raw`).
 
+### The voices
+
+`port/text/voice.c` plays the remake's voices. Its file for a text has the number of the recording (at 1036; -1 = the player, who does not speak), and `SOUND_EN/BRQSOUND.SFS` begins with the places of all recordings, 186 before the first voice.
+Where the PlayStation game has several texts for one of the remake's, `dialogue.txt` also says from when to when each of them is heard. These times were measured by laying the English words over the recordings with a speech recognizer
+(PocketSphinx) and cutting at the quietest moment between two of them. Lines called out by a crowd share one recording; the first of them plays all of it.
+
+`language_text_update` holds the last picture of a text's time until its voice is through. The game ending the text (the button, or whoever spoke has gone: `text_set_wait`, `text_erase`) ends the voice as well. While somebody speaks the music is a little lower.
+
 ## The settings
 
 `port/host/menu.c` draws them over the finished picture, and `port/host/video.c` keeps the game waiting inside the blank of a picture until they are closed: the

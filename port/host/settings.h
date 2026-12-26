@@ -17,7 +17,8 @@ typedef struct {
     int motion, depth;                          /* pictures between the game's; 1 = what is nearer covers what is farther, 0 = the console's order of drawing */
     int bright;                                 /* 100 = as it is */
     int fullscreen, window, smooth;             /* window: how high, in dots */
-    int volume, music, effects;                 /* 0 to 100 */
+    int volume, music, effects, voice;          /* 0 to 100 */
+    int voices;                                 /* the remake's voices for the conversations (port/text/voice.c) */
     int english, skip_films, saturn_films;
     int item_icons;                             /* the patch's small pictures in front of the names of things */
     int dialogue, film_words;                   /* 1 = the fans' translation, 2 = the names and conversations of the remake; films with the fans' subtitles */

@@ -6,6 +6,7 @@
 #include "../spu/spu.h"
 #include "host.h"
 #include "settings.h"
+#include "../text/text.h"
 
 #define RATE 44100
 #define BLANKS 59.826
@@ -88,8 +89,14 @@ static void cd_sample(spu_s16 *left, spu_s16 *right, spu_s16 *heard_left, spu_s1
         *left = waiting[from % HELD][0];
         *right = waiting[from++ % HELD][1];
     }
-    *heard_left = *left * loud(settings.music) >> 16;
-    *heard_right = *right * loud(settings.music) >> 16;
+    {
+        static int lower;                       /* somebody speaks: the music steps back a little, within a third of a second */
+        int music;
+        lower += voice_plays() ? lower < 16384 : -(lower > 0);
+        music = (int)((long long)loud(settings.music) * (65536 - lower * 27 / 16) >> 16);
+        *heard_left = *left * music >> 16;
+        *heard_right = *right * music >> 16;
+    }
 }
 
 /* ---- the PC ---- */
@@ -159,6 +166,7 @@ void audio_blank(void) {
         done += n;
         left -= n;
     }
+    voice_mix(sound, done, loud(settings.voice));
     speakers_play(sound, done);
     if (options.sound) {                        /* --sound FILE: everything that is to be heard, for tests */
         static FILE *file;

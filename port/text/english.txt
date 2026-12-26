@@ -1214,3 +1214,12 @@ ad89e572=160 Lines up the enemies in the room in a single row.
 ~94cbd976=160 Opening it sends you flying to another room or to the floor below. Which one is up to luck.
 ~1567b0e5 Alignment Torturer
 ~ad89e572=160 Lines up the Grotesques in the room in a single row.
+# Seven lines of conversations that the fan translation has left in Japanese (ALLMSG.MSB); the first is heard before the last shot
+86291644 Now, fire the Angelic Rifle.|Purify the mad Absolute God.
+~86291644 Now, fire the Angelic Rifle.|Purify the mad God of Creation and Preservation.
+6645c8ee The others like me brought me|some items. I'm so grateful.
+df88c857 Which one do I have to return|for you to forgive me?
+8d7d5dc6 You already
+75cea959 have plenty.
+c6e0fd78 Here, I'll return
+438ca749 to you.

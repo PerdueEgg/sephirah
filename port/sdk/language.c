@@ -550,10 +550,49 @@ static s32 grid_line(const char *line, u8 *to) {
     return n * 8 + 1;
 }
 
+/* ---- the voices ----
+ *
+ * A text stays until its voice is through, unless the player presses the button; when it goes, the voice stops. */
+extern void n_text_update(void), n_text_erase(u16 x0, u16 y0, u16 x1, u16 y1), n_text_set_wait(u16 wait);
+static s32 spoken;                              /* 1 = this text alone, 2 = several one after another, by the game's own clock */
+static void language_text_erase(u16 x0, u16 y0, u16 x1, u16 y1) {
+    if (spoken == 1) {
+        spoken = 0;
+        voice_stop();
+    }
+    n_text_erase(x0, y0, x1, y1);
+}
+static void language_text_set_wait(u16 wait) {  /* the game ends it itself: whoever spoke has gone */
+    if (spoken == 1 && wait < 3) {
+        spoken = 0;
+        voice_stop();
+    }
+    n_text_set_wait(wait);
+}
+static void language_text_update(void) {
+    s32 waits;
+    if (spoken) {
+        voice_heard();
+        if (spoken == 1 && voice_plays() && !g_text && g_text_wait == 1) {
+            g_text_wait = 2;
+        }
+    }
+    waits = !g_text && g_text_wait;
+    n_text_update();
+    if (spoken == 1 && (!g_text_tile || waits && !g_text_wait)) {
+        spoken = 0;
+        voice_stop();
+    }
+}
+
 static void language_text_start(u8 *text, u16 x, u16 y, u16 mode, s32 window, u16 speed, u16 pause) {
     const Translation *t = text_find(text);
     s32 n, wide = 0, left, top, room, grid;
     n_text_start(text, x, y, mode, window, speed, pause);
+    spoken = settings.voices ? dialogue_voice(patched_number(text_number(text))) : 0;
+    if (!spoken) {
+        voice_stop();
+    }
     if (below_here()) {
         g_game_flags |= 0x10;                   /* as everywhere else: port/sdk/below.c */
     }
@@ -688,7 +727,7 @@ static void language_text_write(s32 flags) {
 }
 
 const struct { const char *name; void *function; } port_instead[] = {
-    {"text_start", language_text_start}, {"text_write", language_text_write},
+    {"text_start", language_text_start}, {"text_update", language_text_update}, {"text_erase", language_text_erase}, {"text_set_wait", language_text_set_wait}, {"text_write", language_text_write},
     {"text_draw", language_text_draw}, {"message_show", language_message_show}, {"item_name_draw", language_item_name_draw},
     {"text_show_line", language_text_show_line}, {"text_write_line", language_text_write_line}, {"name_screen", language_name_screen},
     {"text_set_font", language_text_set_font}, {"item_list_draw", language_item_list_draw}, {"label_draw", language_label_draw}, {"screen_clear", language_screen_clear}, {"frame_draw_box", language_frame_draw_box}, {"picture_put", language_picture_put},

@@ -134,6 +134,9 @@ const char *dialogue_where(int which) { return where[which - 1]; }
 /* which: 1 = the fans' translation, 2 = the remake. 1 = it is that; -1 = it is, but another version; 0 = something else */
 int dialogue_open(int which, const char *path) {
     int i, k, ok = which == 1 ? fan_open(path) : which == 2 ? remake_open(path) : saturn_open(path);
+    if (ok > 0 && which == 2) {
+        voice_open(path);
+    }
     if (ok > 0) {
         snprintf(where[which - 1], sizeof where[0], "%s", path);
         for (i = FANS; which == 3 && i < FAN_FILES; i++) {  /* the lines that only the Saturn has, in English, if it is the patched disc */
@@ -261,7 +264,7 @@ static char *from_remake(const char *what) {
             from = strtoul(next + 1, &next, 10);
             much = *next == '.' ? strtoul(next + 1, &next, 10) : much;
         }
-        what = next;
+        what = next + strcspn(next, " ");       /* (behind @: dialogue_voice) */
         if (n >= TALKS || from >= TALK_SIZE) {
             continue;
         }
@@ -350,6 +353,44 @@ static const Translation *find(Place *p, const Translation *own) {
         }
     }
     return own;
+}
+
+/* The remake's file for a text also has the number of its voice, at 1036; -1 = none, as for everything the player says. */
+int dialogue_voice(unsigned number) {
+    Place want, *p;
+    const char *what, *part;
+    unsigned n;
+    static int together = -1;                   /* what the last line was a part of */
+    int voice, from = 0, until = 0, before = together;
+    together = -1;
+    want.number = number;
+    p = place_count && remake ? bsearch(&want, places, place_count, sizeof *places, by_number) : 0;
+    if (!p) {
+        return 0;
+    }
+    what = strchr(p->what, ':');
+    what = what ? strchr(what, ' ') : p->what;
+    if (!what || *what != ' ' || (n = strtoul(what + 1, 0, 10)) >= TALKS) {
+        return 0;
+    }
+    voice = (int)word(remake + n * TALK_SIZE + 1036);
+    part = strchr(what, '@');
+    if (part && part[1] < '0') {                /* the first of the lines says all of them */
+        together = voice;
+        return voice >= 0 && (voice == before || voice_start(voice, 0, 0)) ? 2 : 0;
+    }
+    if (part) {
+        char *next;
+        from = strtoul(part + 1, &next, 10);
+        until = *next == '.' ? strtoul(next + 1, 0, 10) : 0;
+    }
+    if (!voice_start(voice, from, until)) {
+        return 0;
+    }
+    if (options.frames) {
+        host_log("voice %d from %d to %d", voice, from, until);
+    }
+    return 1;
 }
 
 const Translation *dialogue_find(unsigned number, const Translation *own) {

@@ -24,6 +24,17 @@ int dialogue_have(int which);
 const char *dialogue_where(int which);
 int dialogue_film_sector(unsigned sector, unsigned char to[2336]);     /* from the film with subtitles; 0 = there is none */
 
+int dialogue_voice(unsigned number);            /* says it: 0 = nobody does, 1 = it is that text alone, 2 = several texts together */
+
+/* voice.c: the remake's voices */
+int voice_open(const char *path);
+int voice_there(void);
+int voice_start(int number, int from, int until);
+int voice_plays(void);
+void voice_stop(void);
+void voice_heard(void);
+void voice_mix(short *sound, int much, int loud);
+
 /* patched.c: the disc with the English patch as the game's disc */
 void patched_open(const unsigned char *fan);    /* its FONT.BIN */
 void patched_sector(const char *name, unsigned at, unsigned char *d);
