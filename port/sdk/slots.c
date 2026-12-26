@@ -335,3 +335,35 @@ s32 slots_screen(u8 *self, s32 which) {
     }
     return 1;
 }
+
+/* Back at the title, everything is as if the program had just been started: the system data in memory (scenes, items, ranking, the Collector's storage) goes, and is read from the card
+ * again when it is needed. The original keeps it, so that a game left without saving went back to its last saving, but the storage did not. */
+extern void scores_file_new(void);
+#include "../host/host.h"
+static s32 has_played;
+
+static void tell(const char *when) {            /* for tests */
+    s32 n, ranks = 0, things = 0;
+    u8 *seen = (u8 *)SCORES + 0xf98;
+    for (n = 0; n < 50; n++) {
+        ranks += SCORES->scores[n].fate != 0xff;
+        things += *(u16 *)(0x8010bf10 + 44 * n) != 0;
+    }
+    if (options.frames) {
+        host_log("%s: %d in the ranking, %d in the storage of %d, items known %02x %02x, state %d", when, (int)ranks, (int)things, *(u16 *)0x8010bf0c, seen[0], seen[1], g_scores_state);
+    }
+}
+
+void slots_game_begins(void) {
+    has_played = 1;
+    tell("a game begins");
+}
+
+void slots_title(void) {
+    if (has_played) {
+        has_played = 0;
+        tell("back at the title");
+        scores_file_new();
+        g_scores_state = 0;
+    }
+}

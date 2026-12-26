@@ -117,7 +117,7 @@ Every *New Game* gets a slot of its own, so several playthroughs can go on side 
 - Each slot has its own awakening data and its own suspended game. As in the original, a suspended game is deleted when it is loaded.
 - The system data is shared by all slots: scenes, movies, item list, ranking, settings, and the Collector's storage with the items in it. A new game therefore starts with what earlier ones have put there. Only stored crystals belong to their own slot.
 - A suspended game that is older than a newly saved awakening is deleted. *Old Suspends* (F1, Gameplay), Keep: it stays, as in the original; if you resume it and save after it, the slot goes back to that point. *Resume* warns about such games.
-- The system data is written together with an awakening or a suspended game, and by *Save* in the options; never on its own.
+- The system data is written together with an awakening or a suspended game, and by *Save* in the options; never on its own. Returning to the title without saving takes back everything since then, just as closing the program does. (The original kept the system data in memory.)
 
 Slot 1 is the save on the memory card (`baroque.mcd`), together with the system data. The others are files in the folder `saves`. For a backup, copy both.
 

@@ -175,7 +175,9 @@ static void press_title(u16 button) {
 static s32 title_point(void) { return title_busy ? 0 : controls_pointer(&x, &y, YES); }
 
 extern void n_movie_warning_screen_show(void);
+extern void slots_title(void);                  /* port/sdk/slots.c */
 void pointer_press_start(void) {
+    slots_title();
     controls_click_starts(1);
     n_movie_warning_screen_show();
     controls_click_starts(0);
