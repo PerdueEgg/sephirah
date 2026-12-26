@@ -92,6 +92,7 @@ s32 CdControl(u8 command, u8 *param, u8 *result) {
         if (param) {
             g_sector = CdPosToInt((CdlLOC *)param);
         }
+        g_mode = 0x48;                          /* always music. After a film the drive is still set to its speed and to all pieces of the file at once, which the title's settings then play */
         if (kept.on && !kept.fades && g_mode & 0x40 && kept.start == g_sector && kept.file == g_file && kept.channel == g_channel) {
             g_sector = kept.sector;
             g_voice = kept.voice;

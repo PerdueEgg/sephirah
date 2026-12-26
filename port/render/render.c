@@ -74,6 +74,7 @@ static GLuint program, show_program, memory, target, target_frame, corners, corn
 static GLuint darkness;                         /* the light table (darkness_bring) */
 static GLint at_part, at_from, at_finer, at_far, home_from;
 static float across = 1;                       /* the new picture's dots across, for one of its dots down: more for a wide one */
+static int covered;                             /* the next program's picture lies where this one still seems to be seen */
 static int wide_now, wide_shown, world_here, world_finished;      /* the world is in this picture; the effects are too */
 static int works, on, scale, most_scale, most_wide, drawn[4], anything_drawn;       /* drawn: where the console's picture has changed by drawing, and memory has not */
 
@@ -115,6 +116,7 @@ void render_wide(int is) {
 }
 void render_shown(void) {
     wide_shown = wide_now;
+    covered = 0;
     if (!wide_now) {
         records_forget();
     }
@@ -1033,6 +1035,11 @@ void render_loaded(int x, int y, int w, int h) {
     if (recording) {                            /* for tables of colors and the like: they are in the picture's own copy of the memory */
         return;
     }
+    /* The title comes into the memory while the game's last picture is still the one to be seen. To draw that again now would leave it on top of the title. */
+    if (wide_shown && x % 384 == 0 && w >= 384 && y == 0 && h >= 240) {
+        records_forget();
+        covered = 1;
+    }
     if (scene_is >= 0 && x < scene_is + 384 && x + w > scene_is && y < 240) {
         flush();
         scene_close();
@@ -1310,7 +1317,7 @@ void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, int
     gl_Viewport((ww - wide) / 2, (wh - high) / 2, wide, high);
     controls_picture((ww - wide) / 2, (wh - high) / 2, wide, high, film || !d.w ? 384 : d.w, d.h ? d.h : 240, on && wide_shown && !film ? across : 1);
     if (on && !d.rgb24 && !film) {
-        if (d.enabled && d.w && d.h) {
+        if (d.enabled && d.w && d.h && !covered) {
             float edge = 0.5f / scale, side = edge / across;             /* (not into what lies beside it) */
             television(target, (d.x + side) / 1024.0f, (d.y + d.h - edge) / 512.0f, (d.x + d.w - side) / 1024.0f, (d.y + edge) / 512.0f, (ww - wide) / 2, (wh - high) / 2, wide, high);
         }

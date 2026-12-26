@@ -80,6 +80,7 @@ static s32 stand_near(s32 x, s32 z, s32 far) {
 }
 
 extern s32 cheat_do(s32 what, s32 how);
+static s32 stay;
 
 /* As if the player had seen so many endings. What has been said in the conversations stays. */
 static void story_set(s32 ends) {
@@ -115,6 +116,7 @@ void warp_tick(void) {
     }
     if (what == 99) {                           /* tests: the floor is over / so often tried */
         g_game_flags |= 0x4000;
+        stay = wanted_floor;                    /* 1 = and the menu between the floors waits */
         return;
     }
     if (what == 98) {
@@ -264,7 +266,7 @@ u16 warp_status_screen(void) {
         for_below = 0;
         g_progress.flags &= ~STORY_END_4;
     }
-    controls_auto(going || options.warp ? g_state.buttons[0] : 0);      /* "Continue" chooses itself */
+    controls_auto(going || (options.warp && !stay) ? g_state.buttons[0] : 0);       /* "Continue" chooses itself */
     music_keep(1);                             /* it goes on from floor to floor, as on the Saturn */
     stops = n_status_screen();
     music_keep(0);

@@ -35,7 +35,7 @@ static int preset;                              /* only to be shown: preset_is()
 static const Row gameplay[] = {
     {"Preset", "Sets Collected Marker, Depth Display, Map Mode, Translation and Voice Acting. Remake matches the PS2 version and requires its disc.", &preset, PRESET, 0, 1, 1, presets},
     {"Skip Movies", "Press Start to skip any movie. When off, only movies you have already seen can be skipped.", &settings.skip_films, SWITCH, 0, 1, 1, on_off},
-    {"Missable Scene", "Prevents a scene from being permanently missed.", &settings.missable, SWITCH, 0, 1, 1, on_off},
+    {"Scene List Fix", "Prevents a scene from being permanently missed. Off: original behavior.", &settings.missable, SWITCH, 0, 1, 1, on_off},
     {"Cut Items", "Adds eight cut items to the items you can find: two wings, two torturers, two bones, a parasite and a box.", &settings.cut_items, SWITCH, 0, 1, 1, on_off},
     {"Collected Marker", "Marks items already on the Item List in the inventory description. Dot adds a dot; Color shows collected names in red and others in white.", &settings.known_color, SWITCH, 0, 1, 1, markers},
     {"Depth Display", "Unit for the current depth in the HUD, the inventory and between floors. One floor is 100 Cubits.", &settings.cubits, SWITCH, 0, 1, 1, depth_units},

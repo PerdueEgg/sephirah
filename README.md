@@ -71,7 +71,7 @@ Some features of the Saturn original are missing from the PS1 version. These are
 
 *Grates* (F1, Graphics): the metal grates of floors 1 to 9. PS1 has a redrawn lattice, Saturn the original slats. No Saturn disc is needed.
 
-*Missable Scene* (F1, Gameplay; on by default) prevents a scene from being permanently missed.
+*Scene List Fix* (F1, Gameplay; on by default) prevents a scene from being permanently missed. Off is how the original game behaves.
 
 *Cut Items* (off by default) adds eight items that were cut. Five are finished in the Saturn version, but no version ever lets you find one:
 
