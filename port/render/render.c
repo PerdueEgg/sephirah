@@ -869,7 +869,7 @@ int render_polygon(const unsigned *w) {
             memcpy(c[i].at, exact[i]->is.corner.at, sizeof c[i].at);
             c[i].job = exact[i]->is.corner.job;
             c[i].front[0] = exact_ways(&k, &eye)[c[i].job].kind == WAY_FACING ? 24 : 0;     /* a flat picture of something round: its feet are not to sink into the floor */
-            c[i].front[1] = world_faces * 1e-6f;       /* what lies in one plane: the later one is seen, as on the console */
+            c[i].front[1] = exact[0]->is.corner.level * 4e-6f + world_faces * 1e-9f;     /* what lies in one plane: exact.c; then the later one, as on the console. Every face has its own number. */
         }
         if (lit || plain) {
             memcpy(c[i].raw, &color[i]->is.color.raw, 3);

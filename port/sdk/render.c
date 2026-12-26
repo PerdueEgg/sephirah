@@ -138,6 +138,7 @@ extern DepthNode *g_depth_node;
 #define MORE_JOBS 4000
 static s32 g_more_used;                         /* (see render_part_draw) */
 static s32 g_floor_now;                         /* what is drawn stands still */
+static s32 g_part_now;                          /* which part of a square of the floor comes next */
 static s32 g_scene_drawn;                       /* the world is behind what is flat */
 
 static float g_view_by = 1;                     /* more or less than 53 degrees wide: the world is drawn smaller or larger */
@@ -369,6 +370,7 @@ void render_floor_draw(Vec3 *pos, SVec3 *angle) {
             if (is.vz > g_reach + 0x80000 && !all_around() || !in_picture(is.vx, walk_look() ? is.vy : 0, is.vz, (walk_look() ? 14 : 9) * 65536.0f)) {        /* 5.7 to its corner; things stand out of it */
                 continue;
             }
+            g_part_now = 0;
             if (model < 0xec) {
                 square_draw(&g_floor->models_a[model], 0, &at, what & 0xc000, square_colors(square, g_model_colors & 0x8000));
                 if ((what & 0xf00) == 0x100) {
@@ -480,6 +482,7 @@ s32 render_model_draw(DrawJob *view, TexturedModel *model, SVec3 *turn, Vec3 *po
     return result;
 }
 
+extern u32 g_work_flags;
 void render_job_run(DrawJob *job, Matrix *m) {
     Frame *frame = g_frame, *more = (Frame *)0x80800000 + g_frame_index * MORE_FRAMES + g_more_used;
     if (!exact_open) {
@@ -515,7 +518,9 @@ void render_job_run(DrawJob *job, Matrix *m) {
     }
     exact_job(job->model, g_faces_camera == 2 ? WAY_HAND : g_faces_camera ? WAY_FACING : g_floor_now ? WAY_STILL : WAY_THING);
     g_frame = more;
+    exact_part(g_floor_now ? g_part_now++ : -1, &g_work_flags);
     n_game_job_run(job, m);
+    exact_part(-1, 0);
     g_frame = frame;
 }
 

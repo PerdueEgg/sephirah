@@ -42,6 +42,20 @@ void exact_job(const void *model, int kind) {
     job_new = 1;
 }
 
+static int part_now = -1;
+static const unsigned *face_flags;
+void exact_part(int part, const unsigned *flags) {
+    part_now = part;
+    face_flags = flags;
+}
+
+/* Posters, signs and pipes lie in one plane with the wall. The game marks what comes first: a wall goes by its farthest corner (0x400), what lies on it by the middle (0x200) or the nearest one (0).
+ * On the console that only decides together with the distance, so it could change with every step, and flicker. Of the same kind the earlier part of the square is on top, as there. */
+static unsigned level(void) {
+    unsigned flags = face_flags ? *face_flags & 0x600 : 0;
+    return part_now < 0 ? 128 : (flags & 0x400 ? 0 : flags ? 32 : 64) + (part_now < 15 ? 15 - part_now : 0) * 2;
+}
+
 const Way *exact_ways(int *count, Eye *eye) {
     *count = way_count;
     *eye = eye_now;
@@ -89,6 +103,7 @@ static short beside(float at, float middle, float z, int most) {
  * puts see-through faces in order by where they lie over each other. It works out the fourth corner first. (Which models are looked at at all is decided
  * before, in port/sdk/render.c.) */
 static short fourth[2];
+static struct { double at[3]; short place[3]; } fourth_point;       /* the face's third corner as one goes around it; worked out before the others */
 static void into_picture(int way, int most) {
     int i, low = fourth[way], high = low;
     for (i = 0; i < 3; i++) {
@@ -155,6 +170,10 @@ void exact_project(int three) {
         } else {
             fourth[0] = stgte.sxy[2][0];
             fourth[1] = stgte.sxy[2][1];
+            fourth_point.at[0] = points[2].x;
+            fourth_point.at[1] = points[2].y;
+            fourth_point.at[2] = points[2].z;
+            memcpy(fourth_point.place, points[2].at, sizeof points[2].at);
         }
         stgte.flag = 0;
     }
@@ -170,6 +189,13 @@ void exact_nclip(void) {
             a[i][0] = points[i].x;
             a[i][1] = points[i].y;
             a[i][2] = points[i].z;
+        }
+        /* A triangle is a face with one corner twice. If that is among the three that are asked here, the console cannot tell and shows it from both sides: such pieces of the walls beside the
+         * arches flickered with the wall behind them, and faces of the spheres in town showed through. The fourth corner decides then. Around the face the order is 0, 1, fourth, 2. */
+        if (!memcmp(points[0].at, points[1].at, sizeof points[0].at)) {
+            memcpy(a[1], fourth_point.at, sizeof a[1]);
+        } else if (!memcmp(points[0].at, points[2].at, sizeof points[0].at)) {
+            memcpy(a[2], fourth_point.at, sizeof a[2]);
         }
         d = a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0]) + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]);
         /* Many faces are triangles with one corner twice: 0, which the game keeps. That must not become a little less than 0: smaller than a dot counts as 0. */
@@ -212,6 +238,7 @@ void exact_store(unsigned reg, void *at) {
     if (reg >= 12 && reg <= 14) {
         Exact *e = exact_new(at, *(unsigned *)at);
         memcpy(&e->is.corner, &points[reg - 12], sizeof points[0]);
+        e->is.corner.level = level();
     } else if (reg >= 20 && reg <= 22) {
         Exact *e = exact_new(at, *(unsigned *)at);
         memcpy(&e->is.color, &colors[reg - 20], sizeof colors[0]);

@@ -92,9 +92,14 @@ a quick hand turns right around in that time. The game puts a see-through face j
 (`BEHIND` in exact.c); else it would push such faces out of the drawing order.
 If the computer is too slow, pictures are left out and the game keeps its speed.
 
-**Depth.** With "Exact" the graphics card compares distances. Of two faces in one plane the later one is seen (`Corner.front`), as on the console; flat pictures of
+**Depth.** With "Exact" the graphics card compares distances. Of two faces in one plane the one that the game marks as lying on top is seen (`level` in
+`port/render/exact.c`, `Corner.front`), at any distance; the console decides that together with the distance, so it could change with a step. Flat pictures of
 round things count as a little nearer, so their feet do not sink into the floor; what can be seen through is
 drawn after everything solid, the farthest first (`draw_see_through`).
+
+**Triangles.** A triangle is stored as a face with one corner twice. The console asks three of the four corners which way a face looks; if the two equal ones are among them it cannot tell, and shows the
+face from both sides. 34 models have such triangles: beside the arches of nearly every floor, where they flickered with the wall of the next room, and in the domes in town, whose solid inner shell showed
+through. `exact_nclip` asks the fourth corner then.
 
 **The effects.** The game's 384 x 240 are drawn into a scene of their own (`scene_open` in render.c) with several samples, 10 bits a color and the distance.
 When the first flat thing after the world comes, `world_effects` works the effects in, so gauges and texts stay clean; `scene_close` puts the picture where the

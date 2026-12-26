@@ -6,7 +6,7 @@ typedef struct {
     unsigned word, stamp;                       /* what the console's own word was, and in which picture */
     union {
         struct { float x, y, z; } point;        /* on the screen, times how far away; and how far away: so it can lie behind the camera too */
-        struct { float x, y, z; short at[3]; unsigned short job; } corner;       /* the same, with its place in the model and the way there */
+        struct { float x, y, z; short at[3]; unsigned short job; unsigned level; } corner;       /* the same, with its place in the model and the way there; of two faces in one plane the higher level is seen */
         struct { unsigned raw; short light[3], dark; } color;          /* before the light: the corner's own color, the light, 0x1000 = nothing is left of it */
         struct { float u, v; unsigned char least_u, least_v, most_u, most_v; } dot;      /* in the picture; and where this picture begins and ends */
     } is;
@@ -31,6 +31,7 @@ typedef struct {
 } Eye;
 void exact_scene(const Eye *eye);               /* a new picture of the world */
 void exact_job(const void *model, int kind);
+void exact_part(int part, const unsigned *flags);  /* what is drawn now is this part of a square of the floor, -1 = something else; where the game keeps the flags of its face */
 const Way *exact_ways(int *count, Eye *eye);    /* of the last one */
 
 /* the game's side (port/override/sdk/gte.h, port/sdk/render.c) */
