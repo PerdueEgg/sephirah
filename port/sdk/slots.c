@@ -135,7 +135,7 @@ static void about(s32 which) {
     line(2, say, which);
 }
 
-static void rows(void) {
+static void rows(s32 which) {
     s32 n;
     char say[40];
     for (n = 0; n < SHOWN; n++) {
@@ -147,7 +147,7 @@ static void rows(void) {
         if (i >= count) {
             continue;
         }
-        save = (SaveFile *)(card_slot_file(list[i], 0) ? card_slot_file(list[i], 0) : card_slot_file(list[i], 1));
+        save = (SaveFile *)card_slot_file(list[i], which);       /* an old suspended game can be of an earlier run than the awakening */
         sprintf(say, "%d", (int)list[i] + 1);
         language_say(say, LEFT + 12, y, 20, 1, lit);
         sprintf(say, "Run %d", save->state.tries + 1);
@@ -167,7 +167,7 @@ static void draw(s32 which) {
     if (at >= first + SHOWN) {
         first = at - SHOWN + 1;
     }
-    rows();
+    rows(which);
     about(which);
 }
 
