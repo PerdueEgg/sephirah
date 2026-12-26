@@ -4,6 +4,8 @@
 #include "scene.h"
 #include "math3d.h"
 #include "frame.h"
+#include "model.h"
+#include "scratch.h"
 #include "rooms.h"
 #include "sdk/psx.h"
 #include "../host/settings.h"
@@ -16,6 +18,22 @@ extern void host_log(const char *format, ...);
 extern void n_game_quad_add_16(POLY_GT4 *from, POLY_GT4 *p, u32 *order);
 extern void n_game_quad_add_4(POLY_GT4 *from, POLY_GT4 *p, u32 *order);
 extern void n_game_picture_split(POLY_GT4 *from, POLY_GT4 *a, POLY_GT4 *b, POLY_GT4 *c, POLY_GT4 *d);
+
+/* The console cuts what is near into 4 or 16 pieces, because its pictures bend. A parallelogram looks the same either way. In any other face the picture and the shape change with the cutting, so
+ * they shifted when one came closer. So the distance does not count: such a face is always cut as from close up, and a parallelogram never. */
+extern s32 n_game_face_finish_picture(s32 cut, POLY_GT4 *p, FaceVert *a, FaceVert *b, FaceVert *c, FaceVert *last);
+s32 render_face_finish_picture(s32 cut, POLY_GT4 *p, FaceVert *a, FaceVert *b, FaceVert *c, FaceVert *last) {
+    static s32 inside;                          /* the game's function calls itself for the pieces */
+    s32 result;
+    if (exact_open && !inside && cut >= 0) {
+        enum { LITTLE = 4 };                    /* what the models' whole numbers leave: a sixteenth of a unit */
+        cut = abs(a->x + last->x - b->x - c->x) <= LITTLE && abs(a->y + last->y - b->y - c->y) <= LITTLE && abs(a->z + last->z - b->z - c->z) <= LITTLE ? 0 : 2;
+    }
+    inside++;
+    result = n_game_face_finish_picture(cut, p, a, b, c, last);
+    inside--;
+    return result;
+}
 
 /* Faces that are too big for the console in one piece are not for us. */
 void render_quad_add_16(POLY_GT4 *from, POLY_GT4 *p, u32 *order) {
@@ -301,7 +319,8 @@ void render_scene_begin(void) {
             g_fog_was = g_fog_far;
             g_parts_was = g_parts_far;
         }
-        g_fog_far = g_parts_far = g_reach - g_screen_z;
+        g_fog_far = g_reach - g_screen_z;
+        g_parts_far = 0x7fffffff;               /* beyond it the squares lose some of their parts */
         exact_open = 1;
         for (n = 0; n < 3; n++) {
             g_view.m.m[0][n] = (s32)floorf(g_view.m.m[0][n] * by / 4096.0f * g_view_by + 0.5f);
@@ -346,6 +365,69 @@ static s32 in_picture(float x, float y, float z, float size) {
         size += z * 0.2f;
     }
     return z > -size && x - z * wide < size * sqrtf(1 + wide * wide) && y - z * high < size * sqrtf(1 + high * high);
+}
+
+/* The squares of a floor are 128 units wide, and what goes on in the next one has to meet there. Many corners are a little short of the edge, up to 9 of 4,096: one sees through the seam, as between
+ * the halves of the domes in town. They are put on it, and what is next to a whole unit along the edge is put there, so that both sides agree. */
+static void corners_meet(FloorModels *piece) {
+    enum { EDGE = 4096, SHORT = 9, UNIT = 64, BESIDE = 7 };
+    s32 n, i, k;
+    for (; piece->parts; piece++) {
+        for (n = 0; n < piece->count; n++) {
+            ModelPart *part = &piece->parts[n];
+            s16 *at = (s16 *)part->model->verts, place[3] = {part->x, part->y, part->z};
+            Matrix m;
+            if ((part->turn_x | part->turn_y | part->turn_z) & 1023) {
+                continue;
+            }
+            matrix_rotation(part->turn_x, part->turn_y, part->turn_z, &m);
+            for (i = 0; i < part->model->vert_count; i++, at += 3) {
+                s32 is[3], off[3], on_edge = 0;
+                for (k = 0; k < 3; k++) {
+                    is[k] = (m.m[k][0] * at[0] + m.m[k][1] * at[1] + m.m[k][2] * at[2]) / 4096 + place[k] * UNIT;
+                    on_edge |= k != 1 && abs(abs(is[k]) - EDGE) <= SHORT;
+                }
+                if (!on_edge) {
+                    continue;
+                }
+                for (k = 0; k < 3; k++) {
+                    s32 near = k != 1 && abs(abs(is[k]) - EDGE) <= SHORT ? is[k] < 0 ? -EDGE : EDGE : (is[k] + (is[k] < 0 ? -UNIT / 2 : UNIT / 2)) / UNIT * UNIT;
+                    off[k] = k != 1 && abs(near) == EDGE || abs(near - is[k]) <= BESIDE ? near - is[k] : 0;
+                }
+                for (k = 0; k < 3; k++) {
+                    at[k] += (m.m[0][k] * off[0] + m.m[1][k] * off[1] + m.m[2][k] * off[2]) / 4096;
+                }
+            }
+        }
+    }
+}
+
+/* The red picture of the domes in town is 126 dots wide and was filled up to 128 with one dark color: a black line where the halves meet. The last real column goes on instead. */
+static void picture_to_its_edge(FloorData *floor) {
+    enum { RED = 3, LINE = 64 };                /* two dots to a byte */
+    FloorImage *image = &floor->images[RED];
+    u8 *line = (u8 *)0x80181800 + image->at;
+    s32 n;
+    if (floor->image_count <= RED || image->width != 128 || image->height != 128) {
+        return;
+    }
+    for (n = 0; n < 128; n++) {
+        if (line[n * LINE + LINE - 1] != 0xdd) {        /* another picture */
+            return;
+        }
+    }
+    for (n = 0; n < 128; n++, line += LINE) {
+        line[LINE - 1] = (line[LINE - 2] >> 4) * 0x11;
+    }
+}
+
+/* A floor has been loaded, and its pictures are about to go to the video memory. */
+extern void n_floor_images_load(FloorData *floor);
+void render_floor_load(FloorData *floor) {
+    corners_meet(floor->models_a);
+    corners_meet(floor->models_b);
+    picture_to_its_edge(floor);
+    n_floor_images_load(floor);
 }
 
 /* The floor: every square that may be in the picture. The game looks at five squares around the player, and asks only how far the middle of a square is from
@@ -482,7 +564,6 @@ s32 render_model_draw(DrawJob *view, TexturedModel *model, SVec3 *turn, Vec3 *po
     return result;
 }
 
-extern u32 g_work_flags;
 void render_job_run(DrawJob *job, Matrix *m) {
     Frame *frame = g_frame, *more = (Frame *)0x80800000 + g_frame_index * MORE_FRAMES + g_more_used;
     if (!exact_open) {
@@ -518,7 +599,7 @@ void render_job_run(DrawJob *job, Matrix *m) {
     }
     exact_job(job->model, g_faces_camera == 2 ? WAY_HAND : g_faces_camera ? WAY_FACING : g_floor_now ? WAY_STILL : WAY_THING);
     g_frame = more;
-    exact_part(g_floor_now ? g_part_now++ : -1, &g_work_flags);
+    exact_part(g_floor_now ? g_part_now++ : -1, (const unsigned *)&g_work_flags);
     n_game_job_run(job, m);
     exact_part(-1, 0);
     g_frame = frame;

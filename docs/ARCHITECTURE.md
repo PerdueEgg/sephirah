@@ -97,6 +97,12 @@ If the computer is too slow, pictures are left out and the game keeps its speed.
 round things count as a little nearer, so their feet do not sink into the floor; what can be seen through is
 drawn after everything solid, the farthest first (`draw_see_through`).
 
+**The same detail at any distance.** The console cuts a face into 4 or 16 pieces when it is near, as its pictures bend. For a parallelogram (four of five faces) that changes nothing here; any other face
+changed its shape and picture a little at that moment. `render_face_finish_picture` cuts these always, as from close up, and the parallelograms never. A square far away kept only some of its parts; that is off.
+
+**Seams.** When a floor is loaded, `corners_meet` in `port/sdk/render.c` puts corners that end up to 9/64 of a unit before the edge of their square on it, so that one cannot see through between two squares.
+The red picture of the domes in town had two dark columns at its edge; `picture_to_its_edge` fills them.
+
 **Triangles.** A triangle is stored as a face with one corner twice. The console asks three of the four corners which way a face looks; if the two equal ones are among them it cannot tell, and shows the
 face from both sides. 34 models have such triangles: beside the arches of nearly every floor, where they flickered with the wall of the next room, and in the domes in town, whose solid inner shell showed
 through. `exact_nclip` asks the fourth corner then.
