@@ -84,7 +84,7 @@ int render_on(void) { return on; }
 #define OWN 1.6f                                /* 384 x 240 */
 
 static void flush(void), scene_close(void), record_begin(void), record_end(void), records_forget(void);
-static int recording, world_faces;
+static int recording, world_faces, thing_faces;
 static float shape(void) {                      /* across / down */
     static const float shapes[] = {0, OWN, 16 / 9.0f, 21 / 9.0f, 32 / 9.0f, 4 / 3.0f};
     int w, h;
@@ -108,7 +108,7 @@ void render_wide(int is) {
     }
     record_end();
     wide_now = is;
-    world_here = world_finished = world_faces = 0;
+    world_here = world_finished = world_faces = thing_faces = 0;
     if (is && on) {
         record_begin();
     }
@@ -853,6 +853,7 @@ int render_polygon(const unsigned *w) {
     begin(op & 2, page >> 5 & 3, 18, all);
     world_here |= all && wide_now;
     world_faces += all;
+    thing_faces += all && exact[0]->is.corner.level >= LEVEL_THINGS;
     c[0].how[0] = (op & 2 ? THROUGH : 0) | (page >> 5 & 3) << 3 | (op & 4 && op & 1 ? RAW : 0) | (lit ? SATURN : 0) | (all ? WORLD : 0) | (plain ? LIT : 0) | (n == 4 && (lit || plain) ? FOUR : 0);
     if (op & 4) {
         picture_of(c, page, table);
@@ -869,7 +870,9 @@ int render_polygon(const unsigned *w) {
             memcpy(c[i].at, exact[i]->is.corner.at, sizeof c[i].at);
             c[i].job = exact[i]->is.corner.job;
             c[i].front[0] = exact_ways(&k, &eye)[c[i].job].kind == WAY_FACING ? 24 : 0;     /* a flat picture of something round: its feet are not to sink into the floor */
-            c[i].front[1] = exact[0]->is.corner.level * 4e-6f + world_faces * 1e-9f;     /* what lies in one plane: exact.c; then the later one, as on the console. Every face has its own number. */
+            /* What lies in one plane: exact.c. Creatures are flat pictures in several layers, all in one plane: there the later one is seen, as on the console, each a clear step before the last. The last part
+             * only gives every face a number of its own. */
+            c[i].front[1] = exact[0]->is.corner.level * 4e-6f + (exact[0]->is.corner.level >= LEVEL_THINGS ? thing_faces * 1e-6f : 0) + world_faces * 1e-9f;
         }
         if (lit || plain) {
             memcpy(c[i].raw, &color[i]->is.color.raw, 3);

@@ -42,6 +42,7 @@ void exact_store(unsigned reg, void *at);
 Exact *exact_new(const void *at, unsigned word);
 
 /* the renderer's */
+#define LEVEL_THINGS 128                        /* from here on: what is not part of the floor */
 const Exact *exact_find(const void *at, unsigned mask);        /* 0 = nothing is known */
 void exact_next_picture(void);
 #endif

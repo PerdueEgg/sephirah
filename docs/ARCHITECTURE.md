@@ -93,7 +93,8 @@ a quick hand turns right around in that time. The game puts a see-through face j
 If the computer is too slow, pictures are left out and the game keeps its speed.
 
 **Depth.** With "Exact" the graphics card compares distances. Of two faces in one plane the one that the game marks as lying on top is seen (`level` in
-`port/render/exact.c`, `Corner.front`), at any distance; the console decides that together with the distance, so it could change with a step. Flat pictures of
+`port/render/exact.c`, `Corner.front`), at any distance; the console decides that together with the distance, so it could change with a step. Creatures are
+several flat pictures in one plane, so there each face is a clear step before the one drawn before it (`thing_faces`). Flat pictures of
 round things count as a little nearer, so their feet do not sink into the floor; what can be seen through is
 drawn after everything solid, the farthest first (`draw_see_through`).
 

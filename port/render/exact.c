@@ -53,7 +53,7 @@ void exact_part(int part, const unsigned *flags) {
  * On the console that only decides together with the distance, so it could change with every step, and flicker. Of the same kind the earlier part of the square is on top, as there. */
 static unsigned level(void) {
     unsigned flags = face_flags ? *face_flags & 0x600 : 0;
-    return part_now < 0 ? 128 : (flags & 0x400 ? 0 : flags ? 32 : 64) + (part_now < 15 ? 15 - part_now : 0) * 2;
+    return part_now < 0 ? LEVEL_THINGS : (flags & 0x400 ? 0 : flags ? 32 : 64) + (part_now < 15 ? 15 - part_now : 0) * 2;
 }
 
 const Way *exact_ways(int *count, Eye *eye) {
