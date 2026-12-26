@@ -30,6 +30,7 @@ void controls_click_starts(int is);              /* the title picture: a click i
 int controls_clicked(void);                     /* a click that means something else than "yes": 1 = there was one, and it is used up */
 
 /* from the picture's side: where it is in the window, and how many of the console's dots it has; across: how much wider the world is than those (port/render/render.c) */
+void controls_where(float at[4]);                /* left, top, width, height */
 void controls_picture(float x, float y, float wide, float high, float dots_wide, float dots_high, float across);
 
 unsigned controls_pad(int *plain, unsigned char sticks[4]);     /* the controller as the console hears it: a bit is 0 when held */

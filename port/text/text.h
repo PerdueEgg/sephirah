@@ -24,6 +24,7 @@ int dialogue_have(int which);
 const char *dialogue_where(int which);
 int dialogue_film_sector(unsigned sector, unsigned char to[2336]);     /* from the film with subtitles; 0 = there is none */
 
+char *dialogue_scene(int scene, int first, int last);  /* the remake's lines of a scene, to be freed; 0 = there are none */
 int dialogue_voice(unsigned number);            /* says it: 0 = nobody does, 1 = it is that text alone, 2 = several texts together */
 
 /* voice.c: the remake's voices */
@@ -44,6 +45,18 @@ void film_voices_begin(const char *name, int from_saturn);
 void film_voices_at(double seconds);
 void film_voices_end(void);
 void film_respell(const char *name, double seconds, unsigned char *picture, int wide, int top);
+
+/* film_words.c: our own written lines over the PlayStation's films */
+struct SDL_Renderer;
+int film_words_wanted(void);                    /* the player wants English ones */
+int film_words_has(const char *name);           /* there are some for this film */
+void film_words_begin(const char *name);
+void film_words_at(double seconds);
+void film_words_end(void);
+int film_words_run(void);
+void film_words_clean(unsigned char *picture, int wide, int high);     /* RGBA: without the Japanese ones */
+unsigned film_words_state(void);                /* the same number = what film_words_draw draws is the same; 0 = nothing */
+void film_words_draw(struct SDL_Renderer *to, const float at[4]);      /* at: left, top, width, height of the film */
 
 /* patched.c: the disc with the English patch as the game's disc */
 void patched_open(const unsigned char *fan);    /* its FONT.BIN */

@@ -156,6 +156,10 @@ those lists once and is in `dialogue.txt` (its first lines explain the signs). W
 Films have written lines and music, no voices, and all of their scenes are among the remake's. `port/text/film_voices.c` says at which tenth of a second a recording begins; the times come from comparing the Japanese Saturn films with those that have
 English subtitles, dot by dot. The same file spells "Sephirah" in the two subtitles of the fans that have "Sefirah"; in their texts `from_fan` does it. Test option: `--film END03A,795` (its number of pictures).
 
+`port/text/film_words.c` puts written lines of ours over the PlayStation's films. The Japanese ones are part of the pictures: a table says when and in which rectangle they stand; there the letters (bright, without color, on a dark edge) are looked
+for in each picture and filled from what is around them. The new ones are drawn like the settings menu, at the window's resolution, into the same picture that goes over the game's (`menu_picture` in `port/host/video.c`), and only when something about them
+changes. `port/sdk/cd.c` can put the Saturn's sound in the place of the film's own: for each sector of sound, as much of the other one, so that both stay together.
+
 `language_text_update` holds the last picture of a text's time until its voice is through. The game ending the text (the button, or whoever spoke has gone: `text_set_wait`, `text_erase`) ends the voice as well. While somebody speaks the music is a little lower.
 
 ## The settings

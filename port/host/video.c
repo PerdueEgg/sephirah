@@ -7,6 +7,8 @@
 #include "settings.h"
 #include "controls_host.h"
 #include "../render/render.h"
+#include "../text/text.h"
+#include <string.h>
 
 #define BLANKS 59.826                           /* a second, on the console without interlace */
 
@@ -156,12 +158,28 @@ static void shot(int w, int h) {
     }
 }
 
-/* The menu for OpenGL: SDL draws it into a picture of its own. */
-static SDL_Surface *menu_picture(void) {
+/* The menu, and what is written over a film, for OpenGL: SDL draws it into a picture of its own. new: it is not as it was */
+static SDL_Surface *menu_picture(int *new) {
     static SDL_Surface *s;
     static SDL_Renderer *own;
+    static unsigned was;
+    static float was_at[4];
+    unsigned words = film_words_state();
+    float at[4];
     int w, h;
+    if (!words && !menu_open()) {
+        was = 0;
+        return 0;
+    }
     SDL_GetWindowSizeInPixels(window, &w, &h);
+    controls_where(at);
+    if (!menu_open() && words == was && s && s->w == w && s->h == h && !memcmp(at, was_at, sizeof at)) {
+        *new = 0;
+        return s;
+    }
+    *new = 1;
+    was = menu_open() ? 0 : words;
+    memcpy(was_at, at, sizeof at);
     if (!s || s->w != w || s->h != h) {
         menu_forget();
         SDL_DestroyRenderer(own);
@@ -172,7 +190,10 @@ static SDL_Surface *menu_picture(void) {
     SDL_SetRenderDrawBlendMode(own, SDL_BLENDMODE_NONE);
     SDL_SetRenderDrawColor(own, 0, 0, 0, 0);
     SDL_RenderClear(own);
-    menu_draw(own);
+    film_words_draw(own, at);
+    if (menu_open()) {
+        menu_draw(own);
+    }
     SDL_RenderPresent(own);
     return s;
 }
@@ -188,13 +209,16 @@ static int film_there(int *w, int *h) {          /* one of the Saturn's films: n
 }
 
 static void show_modern(void) {
-    int w = 0, h = 0, film = film_there(&w, &h);
+    int w = 0, h = 0, new = 0, film = film_there(&w, &h);
+    SDL_Surface *over;
     GpuDisplay d;
     gpu_get_display(&d);
     if (!film && (!render_on() || d.rgb24)) {
         gpu_display_rgba(pixels, &w, &h);
+        film_words_clean(pixels, w, h);
     }
-    render_show(w && h ? pixels : 0, w, h, menu_open() ? menu_picture() : 0, clock_is, film);
+    over = menu_picture(&new);
+    render_show(w && h ? pixels : 0, w, h, over, new, clock_is, film);
     if (wanted()) {
         shot(w, h);
     }
@@ -220,6 +244,9 @@ static void show(void) {
         SDL_RenderPresent(renderer);
         return;
     }
+    if (!film) {
+        film_words_clean(pixels, w, h);
+    }
     if (!picture || w != have_w || h != have_h) {
         SDL_DestroyTexture(picture);
         picture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, w, h);
@@ -239,6 +266,7 @@ static void show(void) {
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     SDL_RenderTexture(renderer, picture, 0, &to);
+    film_words_draw(renderer, &to.x);
     if (menu_open()) {
         menu_draw(renderer);
         shot(w, h);

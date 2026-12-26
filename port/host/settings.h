@@ -20,8 +20,9 @@ typedef struct {
     int volume, music, effects, voice;          /* 0 to 100 */
     int voices;                                 /* the remake's voices for the conversations (port/text/voice.c) */
     int english, skip_films, saturn_films;
+    int film_sound;                             /* 1 = the PlayStation's films with the Saturn's sound */
     int item_icons;                             /* the patch's small pictures in front of the names of things */
-    int dialogue, film_words;                   /* 1 = the fans' translation, 2 = the names and conversations of the remake; films with the fans' subtitles */
+    int dialogue, film_words;                   /* 1 = the fans' translation, 2 = the names and conversations of the remake; films with English written lines */
     int modern, look;                           /* 1 = mouse, two sticks, walking in any direction; 1 = one can look up and down */
     int mouse_speed, mouse_invert, stick_speed, stick_invert, dead_zone;        /* percent */
     int binds[ACTIONS][SLOTS];                  /* SDL's numbers; -1 = none */

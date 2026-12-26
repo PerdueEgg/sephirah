@@ -42,6 +42,9 @@ void audio_cd_stop(void);
 int saturn_film_open(const char *name);         /* "OP01": port/host/saturn_film.c */
 int saturn_film_go(double seconds);
 void saturn_film_close(void);
+int saturn_film_sound(const char *name);        /* only its sound, for the PlayStation's film of that name; 0 = not there, or not the same */
+int saturn_film_sounds(void);
+void saturn_film_hear(double seconds);          /* so much more of it */
 const unsigned char *saturn_film_picture(int *w, int *h);       /* 0 = none is running */
 void audio_blank(void);                         /* the sound of one picture's time */
 

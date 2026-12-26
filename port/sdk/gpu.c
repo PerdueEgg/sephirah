@@ -99,7 +99,8 @@ void PutDrawEnv(DRAWENV *env) {
 }
 
 void SetDrawEnv(DR_ENV *to, DRAWENV *env) { setlen(to, environment(to->code, env)); }
-void PutDispEnv(DISPENV *env) { gpu_set_display(env->shown.x, env->shown.y, env->shown.w, env->shown.h, env->interlaced, env->rgb24); }
+/* The films say 224 lines, but the console shows 240 whatever is said: 8 black ones, the film, 8 black ones. */
+void PutDispEnv(DISPENV *env) { gpu_set_display(env->shown.x, env->shown.y, env->shown.w, env->rgb24 && env->shown.h == 224 ? 240 : env->shown.h, env->interlaced, env->rgb24); }
 
 /* ---- lists of things to draw: each begins with the length and 24 bits of the next one's address ---- */
 

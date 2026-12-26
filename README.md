@@ -104,9 +104,20 @@ With a disc image of the Saturn version (Japan, T-33901G), every new game asks f
   - the Coffin Man's and the Archangel's Saturn dialogue in the town, and the lines that only the Saturn has for the Sentry Angel, Longneck and other characters. Lines that only the PS1 version has are left out
   - items you give to a Sense Sphere lie next to one in the town in your next life (up to ten)
 
-The Saturn disc also provides its movies (F1, Graphics, Movies): the opening is a different one, and the sound is 44.1 kHz stereo.
+The Saturn values are read from your disc image, the Japanese one or the one with the English patch 1.0.1. With the patch, the lines that only the Saturn has are the fan translation's. Sephirah finds it next to the PS1 disc image, or you can set it under F1, System.
 
-The Saturn values are read from your disc image, the Japanese one or the one with the English patch 1.0.1. With the patch its movies have English subtitles, and the lines that only the Saturn has are the fan translation's. Sephirah finds it next to the PS1 disc image, or you can set it under F1, System.
+## Movies
+
+The PS1 movies have the better picture, the Saturn's the better sound: six of them are about nine times louder there, and without the PS1's hiss. So the PS1 movies play with the Saturn's sound if you have its disc
+(F1, Audio, Movie Audio). To see the Saturn's movies, with their different opening, choose them under F1, Graphics, Movies.
+
+The PS1 movies have the Japanese lines in the picture. *Movie Subtitles* (F1, Language) paints them over and writes English ones at the resolution of your window. They follow *Translation*: with *Official* they are the
+remake's, read from its disc, and fit the voices; with *Fan Translation* they are this project's own translation, because the fan patch has its movie lines only as pictures. So are the last 18 lines of the last movie in both cases, which the
+remake only speaks. The Saturn's movies have English subtitles with the patch's disc.
+
+## Presets
+
+*Preset* (F1, Gameplay) sets five options at once: Collected Marker, Depth Display, Map Mode, Translation and Voice Acting. *Original* is the PS1 version with the fan translation; *Remake* is the PS2 version's way, with its text and voices. Controls and graphics stay as they are.
 
 ## Collected Marker
 
@@ -142,7 +153,7 @@ The translation of the menus, items and messages is this project's own, with the
 **The conversations** are not part of this project. Sephirah reads them from a disc image of yours, and you can change between them at any time (F1, Language, Translation):
 
 - *Fan translation*: the PlayStation disc with the English patch 1.0.2 applied to it. The translation is by [The Nerve Tower](https://nervetower.neocities.org/), whose site also has
-  notes on the game's story and words; the patch is by Plissken. The names of things follow it too, and the films get its subtitles.
+  notes on the game's story and words; the patch is by Plissken. The names of things follow it too.
 - *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about nine of ten of the lines, those of its cutscenes included; where the remake says something else, the fan translation fills the gap. Without the fan translation, this project's own lines do.
 
 *Voice Acting* (F1, Audio; off by default) lets the characters speak: the English voices of the remake, read from the same `.iso`. They go with either translation, and fit the wording of *Official*. A text stays until its voice is through;

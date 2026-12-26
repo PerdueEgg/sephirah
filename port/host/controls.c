@@ -51,6 +51,8 @@ void controls_picture(float x, float y, float wide, float high, float dots_wide,
     picture.dots_wide = dots_wide, picture.dots_high = dots_high, picture.across = across;
 }
 
+void controls_where(float at[4]) { at[0] = picture.x, at[1] = picture.y, at[2] = picture.wide, at[3] = picture.high; }
+
 static int pointing(void) { return asked_at && video_blanks() + 1 - asked_at < 8 && !hidden && !captured; }
 
 int controls_pointer(int *x, int *y, unsigned yes) {

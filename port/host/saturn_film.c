@@ -10,7 +10,7 @@ enum { WIDE = 352, HIGH = 224, EDGE = 8 };      /* the console shows 240 lines: 
 typedef struct { unsigned at, size, when, long_; } Sample;
 static struct {
     char name[16];
-    int on, count, next_picture, next_sound, shown;
+    int on, count, next_picture, next_sound, shown, only_sound;
     unsigned sector, size, body, clock, rate, channels;
     Sample *samples;
     double time, owed;
@@ -251,9 +251,42 @@ int saturn_film_open(const char *name) {
     return 1;
 }
 
+static void sound_go(double seconds) {
+    static short sound[65536];
+    film.owed += seconds;
+    while (film.owed > 0 && film.next_sound < film.count) {
+        Sample *s = &film.samples[film.next_sound++];
+        if (s->when == 0xffffffff) {
+            unsigned char *d = sample_read(s);
+            int n = sound_read(d, s->size, sound, sizeof sound / 4), i;
+            free(d);
+            for (i = 0; i < n; i += 2048) {
+                audio_cd(sound + i * film.channels, n - i < 2048 ? n - i : 2048, film.rate, film.channels);
+            }
+            film.owed -= n / (double)film.rate;
+        }
+    }
+}
+
+/* These begin at the same moment and are the same music on both discs; six of them were recorded far too quietly for the PlayStation's few bits. */
+int saturn_film_sound(const char *name) {
+    static const char *const same[] = {"TITLE01", "OP01", "END01A", "END01B", "END02B1", "END02B2", "END03A", "END03B", "END04", "MULTILG"};
+    unsigned i;
+    for (i = 0; i < sizeof same / sizeof *same && strcmp(same[i], name); i++) {
+    }
+    if (i == sizeof same / sizeof *same || !saturn_film_open(name)) {
+        return 0;
+    }
+    film.owed = -0.05;                          /* the PlayStation's own begins to be heard that much later: more has to wait before it flows */
+    film.only_sound = 1;
+    return 1;
+}
+
+int saturn_film_sounds(void) { return film.on && film.only_sound; }
+void saturn_film_hear(double seconds) { sound_go(seconds); }
+
 /* seconds: since the last time. 0 = it is over */
 int saturn_film_go(double seconds) {
-    static short sound[65536];
     static double last_until;
     if (!film.on) {
         return 0;
@@ -274,19 +307,7 @@ int saturn_film_go(double seconds) {
         last_until = ((s->when & 0x7fffffff) + s->long_) / (double)film.clock;
         film.shown = 1;
     }
-    film.owed += seconds;
-    while (film.owed > 0 && film.next_sound < film.count) {
-        Sample *s = &film.samples[film.next_sound++];
-        if (s->when == 0xffffffff) {
-            unsigned char *d = sample_read(s);
-            int n = sound_read(d, s->size, sound, sizeof sound / 4), i;
-            free(d);
-            for (i = 0; i < n; i += 2048) {
-                audio_cd(sound + i * film.channels, n - i < 2048 ? n - i : 2048, film.rate, film.channels);
-            }
-            film.owed -= n / (double)film.rate;
-        }
-    }
+    sound_go(seconds);
     film.time += seconds;
     film_voices_at(film.time);
     return film.next_picture < film.count || film.time < last_until;

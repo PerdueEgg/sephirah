@@ -181,7 +181,7 @@ int dialogue_open(int which, const char *path) {
 }
 
 int dialogue_film_sector(unsigned sector, unsigned char to[2336]) {
-    if (!fan_image.file || !settings.film_words || !settings.english && !disc_is_patched() || fan_image.step != 2352) {
+    if (film_words_run() || !fan_image.file || !settings.film_words || !settings.english && !disc_is_patched() || fan_image.step != 2352) {
         return 0;
     }
     return !_fseeki64(fan_image.file, (long long)sector * 2352 + 16, SEEK_SET) && fread(to, 1, 2336, fan_image.file) == 2336;
@@ -328,6 +328,28 @@ static char *from_remake(const char *what) {
     }
     *to = 0;
     return _strdup(text);
+}
+
+char *dialogue_scene(int scene, int first, int last) {
+    const char *s, *end, *from, *to;
+    char what[40];
+    if (!remake || scene < 0 || scene >= ALL_TALKS) {
+        return 0;
+    }
+    s = from = to = (const char *)remake + scene * TALK_SIZE;
+    for (end = s + TALK_SIZE; s < end && *s && last >= 0; s = to + 1, first--, last--) {
+        to = memchr(s, ';', end - s);
+        to = to ? to : s + strnlen(s, end - s);
+        from = first >= 0 ? s : from;
+        if (to >= end || !*to) {
+            break;
+        }
+    }
+    if (first > 0) {
+        return 0;
+    }
+    snprintf(what, sizeof what, " %d.%d.%d", scene, (int)(from - (const char *)remake) - scene * TALK_SIZE, (int)(to - from));
+    return _strdup(from_remake(what));
 }
 
 /* own: what english.txt has for it, if anything. A name or a description that is on the fans' disc too comes from there if the player prefers it. */

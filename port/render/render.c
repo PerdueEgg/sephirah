@@ -1275,7 +1275,7 @@ static void television(GLuint t, float x0, float y0, float x1, float y1, int x, 
     gl_DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 
-void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, double now, int film) {
+void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, int over_new, double now, int film) {
     GpuDisplay d;
     float form, fit;
     int ww, wh, wide, high, fit_wide, fit_high, smooth = settings.smooth ? GL_LINEAR : GL_NEAREST;
@@ -1330,7 +1330,9 @@ void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, dou
         gl_BlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
         gl_BindTexture(GL_TEXTURE_2D, shown_menu);
         gl_PixelStorei(GL_UNPACK_ALIGNMENT, 4);
-        gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, over->w, over->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, over->pixels);
+        if (over_new) {
+            gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, over->w, over->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, over->pixels);
+        }
         put(shown_menu, 0, 1, 1, 0);
     }
 }

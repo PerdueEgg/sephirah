@@ -20,7 +20,7 @@ typedef struct {
     int low, high, step;
     const char *const *names;
 } Row;
-enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER, WARP_NAMED };
+enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER, WARP_NAMED, PRESET };
 
 /* How to word these: 1 or 2 words that other games use, Title Case; a description of at most two short sentences that begins with what the option does. */
 static const char *const on_off[] = {"Off", "On"}, *const filters[] = {"Nearest", "Bilinear", "Sharp Bilinear"}, *const depths[] = {"PS1", "Per-Pixel"}, *const crts[] = {"Off", "Subtle", "Strong"},
@@ -30,7 +30,10 @@ static const char *const on_off[] = {"Off", "On"}, *const filters[] = {"Nearest"
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 
 static const char *const markers[] = {"Dot (PS1)", "Color (PS2)"}, *const depth_units[] = {"Floors (PS1)", "Cubits (PS2)"}, *const map_modes[] = {"Hold (PS1)", "Toggle (PS2)"};
+static const char *const presets[] = {"Original", "Remake", "Custom"};
+static int preset;                              /* only to be shown: preset_is() */
 static const Row gameplay[] = {
+    {"Preset", "Sets Collected Marker, Depth Display, Map Mode, Translation and Voice Acting. Remake matches the PS2 version and requires its disc.", &preset, PRESET, 0, 1, 1, presets},
     {"Skip Movies", "Press Start to skip any movie. When off, only movies you have already seen can be skipped.", &settings.skip_films, SWITCH, 0, 1, 1, on_off},
     {"Saturn Animations", "Restores Saturn animations missing on PS1, such as the swaying Hungones and spinning fans on floor 16.", &settings.lost_moves, SWITCH, 0, 1, 1, on_off},
     {"Saturn Ambience", "Restores Saturn room ambience on floors 10 to 16 and the Tower enemy's rumble.", &settings.lost_sounds, SWITCH, 0, 1, 1, on_off},
@@ -45,7 +48,7 @@ static const Row language[] = {
     {"Language", "Language of all text.", &settings.english, SWITCH, 0, 1, 1, languages},
     {"Translation", "Fan Translation requires the fan translation disc. Official uses the names and dialogue of the PS2 version and requires its disc.", &settings.dialogue, NAMED, 1, 2, 1, talks},
     {"Item Icons", "Shows the fan translation's item type icons before item names. Requires the fan translation disc.", &settings.item_icons, SWITCH, 0, 1, 1, on_off},
-    {"Movie Subtitles", "Shows English subtitles in movies. Requires a disc with the fan patch, PS1 or Saturn.", &settings.film_words, SWITCH, 0, 1, 1, on_off},
+    {"Movie Subtitles", "Shows English subtitles in movies, in the selected translation. Saturn movies require a disc with the fan patch.", &settings.film_words, SWITCH, 0, 1, 1, on_off},
 };
 static const Row display[] = {
     {"Fullscreen", "Borderless fullscreen at desktop resolution. Toggle with F11 or Alt+Enter.", &settings.fullscreen, SWITCH, 0, 1, 1, on_off},
@@ -63,7 +66,7 @@ static const Row graphics[] = {
     {"Anti-Aliasing", "MSAA. Smooths 3D edges.", &settings.samples, DOUBLED, 1, 8},
     {"Anisotropic Filtering", "Keeps angled floors and walls sharp without shimmer.", &settings.finer, DOUBLED, 1, 16},
     {"Depth Sorting", "Per-Pixel uses a depth buffer and fixes polygons drawn in the wrong order. PS1 sorts whole polygons.", &settings.depth, SWITCH, 0, 1, 1, depths},
-    {"Movies", "Saturn movies have a different opening and 44.1 kHz stereo sound. Requires the Saturn disc; subtitles require the fan patch.", &settings.saturn_films, SWITCH, 0, 1, 1, lights},
+    {"Movies", "PS1 movies have better picture quality. Saturn movies have a different opening and require the Saturn disc.", &settings.saturn_films, SWITCH, 0, 1, 1, lights},
     {"Reduce Pop-In", "Draws walls, creatures and objects until the fog hides them.", &settings.reach, SWITCH, 0, 1, 1, on_off},
     {"Fog Distance", "Distance at which fog starts. Higher values increase visibility.", &settings.fog, PERCENT, 50, 400, 10, percent},
 };
@@ -79,6 +82,7 @@ static const Row effects[] = {
 static const Row audio[] = {
     {"Master Volume", "Overall volume.", &settings.volume, PERCENT, 0, 100, 5, percent},
     {"Music", "Volume of music and movies.", &settings.music, PERCENT, 0, 100, 5, percent},
+    {"Movie Audio", "Audio source for PS1 movies. Saturn has less noise and compression, and requires the Saturn disc.", &settings.film_sound, SWITCH, 0, 1, 1, lights},
     {"Sound Effects", "Volume of footsteps, attacks, creatures, ambience and menus.", &settings.effects, PERCENT, 0, 100, 5, percent},
     {"Voice Acting", "English voices of the PS2 version for dialogue. Requires its disc.", &settings.voices, SWITCH, 0, 1, 1, on_off},
     {"Voice Volume", "Volume of the voice acting.", &settings.voice, PERCENT, 0, 100, 5, percent},
@@ -176,6 +180,19 @@ void menu_toggle(void) {
 
 static const Row *now(void) { return &sections[section].rows[row]; }
 
+/* What a preset sets. 0 = as on the PlayStation, 1 = as in the remake, 2 = some of each */
+static const struct { int *at, is[2]; } parts[] = {{&settings.known_color, {0, 1}}, {&settings.cubits, {0, 1}}, {&settings.map_live, {0, 1}}, {&settings.dialogue, {1, 2}}, {&settings.voices, {0, 1}}};
+
+static int preset_is(void) {
+    int i, k, is[2] = {1, 1};
+    for (i = 0; i < (int)(sizeof parts / sizeof *parts); i++) {
+        for (k = 0; k < 2; k++) {
+            is[k] &= *parts[i].at == parts[i].is[k];
+        }
+    }
+    return is[0] ? 0 : is[1] ? 1 : 2;
+}
+
 static void change(const Row *r, int by, int round) {
     int i, n = sizeof windows / sizeof *windows;
     if (r->at == &settings.english && disc_is_patched()) {
@@ -189,6 +206,11 @@ static void change(const Row *r, int by, int round) {
     } else if (r->kind == PERCENT || r->kind == WARP_NUMBER || r->kind == WARP_NAMED) {
         *r->at += by * r->step;
         *r->at = *r->at < r->low ? r->low : *r->at > r->high ? r->high : *r->at;
+    } else if (r->kind == PRESET) {
+        n = preset_is() == 2 ? by > 0 : round ? !preset_is() : by > 0;
+        for (i = 0; i < (int)(sizeof parts / sizeof *parts); i++) {
+            *parts[i].at = parts[i].is[n];
+        }
     } else if (r->kind == DOUBLED) {
         i = by > 0 ? *r->at * 2 : *r->at / 2;
         *r->at = i < r->low ? r->low : i > r->high ? (round ? r->low : r->high) : i;
@@ -550,6 +572,8 @@ void menu_draw(SDL_Renderer *to) {
         text(to, LEFT + 2, y, r->name, color);
         if (r->kind == SWITCH || r->kind == NAMED || r->kind == OTHER_KEYS) {
             text(to, 330, y, r->names[r->at == &settings.english && disc_is_patched() ? 1 : *r->at], color);
+        } else if (r->kind == PRESET) {
+            text(to, 330, y, presets[preset_is()], color);
         } else if (r->kind == CHOICE) {
             snprintf(say, sizeof say, "%d x %d", video_window_wide(), *r->at);
             text(to, 330, y, say, color);

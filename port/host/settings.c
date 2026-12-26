@@ -8,7 +8,7 @@
 #include "host.h"
 #include "settings.h"
 
-Settings settings = {.new_picture = 1, .window = 720, .samples = 4, .finer = 4, .view = 53, .reach = 1, .fog = 100, .bright = 100, .motion = 1, .depth = 1, .volume = 100, .music = 100, .effects = 100, .voice = 100, .english = 1, .skip_films = 1, .saturn_films = 1, .dialogue = 1, .film_words = 1,
+Settings settings = {.new_picture = 1, .window = 720, .samples = 4, .finer = 4, .view = 53, .reach = 1, .fog = 100, .bright = 100, .motion = 1, .depth = 1, .volume = 100, .music = 100, .effects = 100, .voice = 100, .english = 1, .skip_films = 1, .film_sound = 1, .dialogue = 1, .film_words = 1,
     .lost_moves = 1, .lost_sounds = 1, .lost_music = 1, .missable = 1, .map_live = 1, .modern = 1, .look = 1, .mouse_speed = 100, .stick_speed = 100, .dead_zone = 15};
 const char *const action_marks[ACTIONS] = {"ahead", "back", "step_left", "step_right", "look_up", "look_down", "look_level",
     "up", "down", "left", "right", "circle", "cross", "square", "triangle", "L1", "R1", "L2", "R2", "start", "select"};
@@ -23,7 +23,7 @@ static const struct { const char *name; int *at, low, high; } numbers[] = {
     {"corners", &settings.corners, 0, 100}, {"edges", &settings.edges, 0, 100}, {"grain", &settings.grain, 0, 100}, {"deeper", &settings.deeper, 0, 100}, {"bright", &settings.bright, 50, 200}, {"motion", &settings.motion, 0, 1}, {"depth", &settings.depth, 0, 1},
     {"colors_apart", &settings.colors_apart, 0, 100}, {"television", &settings.television, 0, 2},
     {"volume", &settings.volume, 0, 100}, {"music", &settings.music, 0, 100}, {"effects", &settings.effects, 0, 100}, {"voice", &settings.voice, 0, 100}, {"voices", &settings.voices, 0, 1},
-    {"english", &settings.english, 0, 1}, {"skip_films", &settings.skip_films, 0, 1}, {"saturn_films", &settings.saturn_films, 0, 1},
+    {"english", &settings.english, 0, 1}, {"skip_films", &settings.skip_films, 0, 1}, {"saturn_films", &settings.saturn_films, 0, 1}, {"film_sound", &settings.film_sound, 0, 1},
     {"dialogue", &settings.dialogue, 1, 2}, {"film_words", &settings.film_words, 0, 1}, {"item_icons", &settings.item_icons, 0, 1},
     {"lost_moves", &settings.lost_moves, 0, 1}, {"lost_sounds", &settings.lost_sounds, 0, 1}, {"lost_music", &settings.lost_music, 0, 1}, {"missable", &settings.missable, 0, 1}, {"cut_items", &settings.cut_items, 0, 1}, {"known_color", &settings.known_color, 0, 1}, {"cubits", &settings.cubits, 0, 1}, {"map_live", &settings.map_live, 0, 1}, {"modern", &settings.modern, 0, 1}, {"look", &settings.look, 0, 1}, {"mouse_speed", &settings.mouse_speed, 0, 500}, {"mouse_invert", &settings.mouse_invert, 0, 1},
     {"stick_speed", &settings.stick_speed, 20, 300}, {"stick_invert", &settings.stick_invert, 0, 1}, {"dead_zone", &settings.dead_zone, 0, 60},

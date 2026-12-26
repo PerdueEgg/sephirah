@@ -208,6 +208,10 @@ void disc_turns(void) {
         if (sector[2] & 4) {
             if (g_mode & 0x40 && (!(g_mode & 8) || (sector[0] == g_file && sector[1] == g_channel))) {
                 count = xa_decode_sector(&g_voice, sector + 8, sector[3], sound, &rate, &channels);
+                if (g_turning == 2 && saturn_film_sounds()) {   /* as much of the Saturn's in its place, so they stay together */
+                    saturn_film_hear(count / (double)rate);
+                    continue;
+                }
                 audio_cd(sound, count, rate, channels);
             }
         } else if (g_turning == 2) {

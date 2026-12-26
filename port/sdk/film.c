@@ -100,6 +100,7 @@ u32 StGetNext(u32 **data, u32 **header) {
     }
     p->state = 3;
     film_voices_at((p->head.number - 1) / 15.0);
+    film_words_at((p->head.number - 1) / 15.0);
     *data = (u32 *)p->data;
     *header = (u32 *)&p->head;
     return 0;
@@ -185,11 +186,20 @@ s32 film_play_either(FilmInfo *info) {
     }
     name[i] = 0;
     /* with subtitles rather than without */
-    if (!settings.saturn_films || options.region >= 0 || (settings.english || disc_is_patched()) && settings.film_words && !saturn_patched() && dialogue_have(1) || !saturn_film_open(name)) {
+    if (!settings.saturn_films || options.region >= 0 || (settings.english || disc_is_patched()) && settings.film_words && !saturn_patched() && (dialogue_have(1) || film_words_has(name)) || !saturn_film_open(name)) {
         s32 whole;
+        if (settings.film_sound && saturn_there()) {
+            saturn_film_sound(name);
+        }
         film_voices_begin(name, 0);
+        film_words_begin(name);
         whole = n_movie_film_play(info);
+        film_words_end();
         film_voices_end();
+        if (saturn_film_sounds()) {
+            saturn_film_close();
+            audio_cd_stop();
+        }
         return whole;
     }
     ClearImage(&all, 0, 0, 0);
