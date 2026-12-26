@@ -4,6 +4,8 @@
 #include "story.h"
 #include "../host/controls.h"
 #include "../host/settings.h"
+#include "signs.h"
+extern int text_is_english(void);
 int disc_find(const char *name, unsigned *sector, unsigned *size);
 void disc_read(unsigned sector, unsigned count, void *to);
 /* Two things of the remake, as options.
@@ -145,13 +147,70 @@ void depth_gauge_update(void) {
 #define CARD_WORD 0x12a
 #define CARD_MINUS 0x10a
 extern void n_card_status_draw(void), n_tiles_draw(u16 *tiles, u16 color, s32 w, u16 h, u16 x, u16 y);
-extern __declspec(data) u16 g_card_label_floor[], g_card_label_first[], g_card_label_change[], g_digits_large[10][6];
+extern __declspec(data) u16 g_card_label_floor[], g_card_label_first[], g_card_label_change[], g_card_label_town[], g_card_label_300[], g_digits_large[10][6];
 s32 depth_draw_large(void);
+
+/* The names of three places are Japanese pictures there. In English ours take the tiles of those; only one is ever to be seen. */
+static const struct { u16 *label; const char *sign; s32 wide; } places[3] = {
+    {g_card_label_town, sign_outer, (sizeof sign_outer - 1) / 32 / 8}, {g_card_label_300, sign_laboratory, (sizeof sign_laboratory - 1) / 32 / 8}, {g_card_label_change, sign_bottom, (sizeof sign_bottom - 1) / 32 / 8},
+};
+static const u16 place_tiles[5][2] = {{208, 256}, {256, 266}, {272, 282}, {288, 298}};     /* from, until: only these pictures use them */
+#define PLACE_MIDDLE 34                         /* where the Japanese ones have their middle, about */
+
+static s32 place_draw(u16 *label) {
+    static u16 map[4 * 24];
+    s32 n, i, k, x, y, part = 0, tile = place_tiles[0][0];
+    for (n = 0; n < 3 && places[n].label != label; n++) {
+    }
+    if (n == 3 || !text_is_english()) {
+        return 0;
+    }
+    for (y = 0; y < 4; y++) {
+        for (x = 0; x < places[n].wide; x++) {
+            const char *from = places[n].sign + (y * 8 * places[n].wide + x) * 8;
+            u8 *to = CARD_PICTURES + tile * 32, any = 0;
+            for (i = 0; i < 64; i++) {
+                any |= from[i / 8 * places[n].wide * 8 + i % 8] - '0';
+            }
+            map[y * places[n].wide + x] = any && tile ? tile : 0;
+            if (!any || !tile) {
+                continue;
+            }
+            for (i = 0; i < 32; i++) {
+                const char *two = from + i / 4 * places[n].wide * 8 + i % 4 * 2;
+                to[i] = two[0] - '0' | (two[1] - '0') << 4;
+            }
+            tile++;
+            if (tile == place_tiles[part][1]) {
+                tile = place_tiles[++part][0];
+            }
+        }
+    }
+    k = PLACE_MIDDLE - places[n].wide / 2;
+    k = k + places[n].wide > 44 ? 44 - places[n].wide : k;
+    vram_copy(0x25e08000, CARD_PICTURES, 0x2600);
+    n_tiles_draw(map, 0x1000, places[n].wide, 4, k, 2);
+    return 1;
+}
+
+/* What was drawn over comes back from the disc, for the player may have changed the language. */
+static void places_back(void) {
+    static u8 file[6 * 2048];
+    u32 sector, size;
+    s32 n;
+    if (!file[208 * 32 + 16] && !file[256 * 32 + 16] && disc_find("\\ETC\\CHUDAN.BIN;1", &sector, &size)) {
+        disc_read(sector, 6, file);
+    }
+    for (n = 0; place_tiles[n][0]; n++) {
+        memcpy(CARD_PICTURES + place_tiles[n][0] * 32, file + place_tiles[n][0] * 32, (place_tiles[n][1] - place_tiles[n][0]) * 32);
+    }
+}
 
 void depth_card_status_draw(void) {
     static const u8 colors[4] = {0, 1, 2, 3};
     word_copy(CARD_PICTURES, CARD_WORD, 0, colors);
     sign_put(CARD_PICTURES + CARD_MINUS * 32, minus_large, 2);
+    places_back();
     n_card_status_draw();
 }
 
@@ -159,7 +218,10 @@ void depth_tiles_draw(u16 *tiles, u16 color, s32 w, u16 h, u16 x, u16 y) {
     if (settings.cubits && tiles == g_card_label_floor) {       /* "BF" */
         return;
     }
-    if (settings.cubits && (tiles == g_card_label_first || tiles == g_card_label_change && IN_THE_TOWER)) {      /* "F" of 1F; "the bottom" */
+    if (place_draw(tiles)) {
+        return;
+    }
+    if (settings.cubits && tiles == g_card_label_first) {       /* "F" of 1F */
         depth_draw_large();
         return;
     }
