@@ -1,5 +1,6 @@
 /* The remake's voices over the films. The films only have music and written lines; the remake made the same scenes anew, with voices. When a line appears was measured by comparing the pictures
- * of the Japanese Saturn disc with those of the one with English subtitles. The PlayStation's films run the same, picture for picture, but for the first one, which is another film there. */
+ * of the Japanese Saturn disc with those of the one with English subtitles. The PlayStation's films run the same, picture for picture, but for the first one, which is another film there.
+ * About 25 of the remake's recordings for its scenes were left in Japanese (1695, 1718, 1859, ...: heard by a speech recognizer): none of them may stand here. */
 #include <string.h>
 #include "../host/host.h"
 #include "../host/settings.h"
@@ -10,19 +11,19 @@ static const Line op01_saturn[] = {{80, 1685}, {120, 1686}, {160, 1687}, {190, 1
 static const Line op01[] = {{60, 1685}, {110, 1686}, {150, 1687}, {210, 1688}, {260, 1689}, {0}};
 static const Line end01a[] = {{20, 1690}, {60, 1691}, {80, 1692}, {101, 1693}, {131, 1694}, {161, 1696}, {181, 1697}, {209, 1698}, {229, 1699}, {241, 1700}, {259, 1701}, {279, 1702}, {319, 1703},
     {345, 1704}, {381, 1705}, {409, 1706}, {439, 1707}, {461, 1708}, {501, 1709}, {540, 1710}, {571, 1711}, {0}};
-static const Line end01b[] = {{20, 1712}, {40, 1713}, {61, 1714}, {90, 1715}, {120, 1717}, {151, 1718}, {170, 1719}, {199, 1720}, {221, 1721}, {239, 1722}, {270, 1723}, {291, 1725}, {329, 1726},
+static const Line end01b[] = {{20, 1712}, {40, 1713}, {61, 1714}, {90, 1715}, {120, 1717}, {151, 1696}, {170, 1719}, {199, 1720}, {221, 1721}, {239, 1722}, {270, 1723}, {291, 1725}, {329, 1726},
     {362, 1727}, {401, 1728}, {432, 1729}, {461, 1730}, {510, 1731}, {541, 1732}, {571, 1733}, {0}};
 static const Line end02b1[] = {{42, 1769}, {131, 1770}, {166, 1772}, {202, 1776}, {211, 1777}, {220, 1778}, {260, 1779}, {300, 1780}, {0}};
 static const Line end02b2[] = {{42, 1782}, {131, 1783}, {166, 1785}, {202, 1789}, {211, 1790}, {220, 1791}, {300, 1792}, {0}};
 static const Line end03a[] = {{18, 1827}, {56, 1831}, {83, 1835}, {128, 1836}, {140, 1838}, {171, 1839}, {191, 1841}, {256, 1842}, {291, 1844}, {318, 1845}, {354, 1847}, {371, 1849}, {397, 1850},
     {436, 1852}, {478, 1854}, {0}};
-static const Line end03b[] = {{4, 1856}, {39, 1857}, {69, 1858}, {90, 1859}, {112, 1860}, {245, 1862}, {362, 1863}, {402, 1864}, {434, 1866}, {456, 1867}, {513, 1868}, {555, 1870}, {594, 1871},
+static const Line end03b[] = {{4, 1856}, {39, 1857}, {69, 1858}, {90, 1867}, {112, 1860}, {245, 1862}, {362, 1863}, {402, 1864}, {434, 1866}, {456, 1867}, {513, 1868}, {555, 1870}, {594, 1871},
     {652, 1872}, {0}};
 /* Its end has lines that the remake recorded and never used. */
 static const Line end04[] = {{50, 1898}, {220, 1901}, {382, 1902}, {504, 1903}, {541, 1904}, {582, 1905, 0, 110}, {619, 1905, 110, 0}, {662, 1906}, {702, 1907, 0, 170}, {739, 1907, 170, 0},
     {781, 1908}, {872, 1910}, {952, 1911}, {1080, 1908}, {1119, 1913}, {1160, 1908}, {1230, 1912}, {1290, 1908}, {1331, 1908}, {1369, 1908}, {1630, 1914}, {1662, 1915},
     {1720, 1916}, {1750, 1917}, {1791, 1918}, {1837, 1919}, {1869, 1920}, {1887, 1921}, {1916, 1922}, {1942, 1923}, {1985, 1924}, {2013, 1925}, {2045, 1926}, {2101, 1928}, {2121, 1927}, {2137, 1929},
-    {2143, 1930}, {2200, 1931}, {2259, 1933}, {2269, 1932}, {0}};
+    {2143, 1930}, {2200, 1931}, {2259, 1932}, {2269, 1933}, {0}};
 static const struct { const char *name; const Line *lines, *saturn; } films[] = {
     {"OP01", op01, op01_saturn}, {"END01A", end01a}, {"END01B", end01b}, {"END02B1", end02b1}, {"END02B2", end02b2}, {"END03A", end03a}, {"END03B", end03b}, {"END04", end04},
 };

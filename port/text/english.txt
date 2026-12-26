@@ -1223,3 +1223,5 @@ df88c857 Which one do I have to return|for you to forgive me?
 75cea959 have plenty.
 c6e0fd78 Here, I'll return
 438ca749 to you.
+# The Collector's hint about the dot that the bag shows in front of a known thing's name: the remake speaks of a color, and the fan translation leaves the dot out
+d9c8f081 See the dot in front of some item names?|Those are already on the Item List.|I want to see the ones that aren't.
