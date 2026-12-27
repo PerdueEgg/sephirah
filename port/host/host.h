@@ -37,6 +37,7 @@ int video_window_wide(void);                    /* how wide the window is to be,
 void video_apply(void);                         /* the settings have changed */
 void video_blank(void);                         /* one more picture of the console's TV: 59.83 a second */
 unsigned video_blanks(void);
+void video_breathe(void);                       /* in the middle of the game's work: shows a picture in between if one is due */
 
 /* audio.c */
 void audio_cd(const short *sound, int count, int rate, int channels);        /* sound that has come from the disc */
@@ -52,6 +53,7 @@ const unsigned char *saturn_film_picture(int *w, int *h);       /* 0 = none is r
 void audio_blank(void);                         /* the sound of one picture's time */
 
 void audio_pause(int on);
+int audio_drops(void);                          /* how often the speakers had to wait */
 
 /* menu.c: the settings, over the game's picture */
 struct SDL_Renderer;

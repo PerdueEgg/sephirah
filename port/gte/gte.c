@@ -161,11 +161,22 @@ static inline void finish_flag(void)
         G.flag |= STGTE_FLAG_ERROR;
 }
 
+/* (Sephirah) What nearly always comes cannot overflow 44 bits: then nothing has to be looked at on the way. */
+#define SMALL(t) ((uint32_t)(t) + 0x40000000u < 0x80000000u)
+static inline int64_t row_small(const int16_t m[3], int32_t t, int32_t vx, int32_t vy, int32_t vz)
+{
+    return (int64_t)t * 4096 + (int64_t)(m[0] * vx) + (int64_t)(m[1] * vy) + (int64_t)(m[2] * vz);
+}
+
 /* MAC = (T << 12) + M * V, per row, with per-step 44-bit checks.
  * Returns nothing; leaves MAC1..3 and IR1..3 set. */
 static void mat_vec(const int16_t m[3][3], const int32_t *t, int32_t vx, int32_t vy, int32_t vz, int sf, int lm)
 {
     for (int i = 0; i < 3; i++) {
+        if (!t || SMALL(t[i])) {
+            set_mac_ir(i + 1, row_small(m[i], t ? t[i] : 0, vx, vy, vz), sf, lm);
+            continue;
+        }
         int64_t acc = t ? mac_step(i + 1, shl64(t[i], 12)) : 0;
         acc = mac_step(i + 1, acc + (int64_t)m[i][0] * vx);
         acc = mac_step(i + 1, acc + (int64_t)m[i][1] * vy);
@@ -223,14 +234,7 @@ static void unr_init(void)
 
 static inline int clz16(uint32_t v) /* leading zeroes of a 16-bit value */
 {
-    int n = 0;
-    if (v == 0)
-        return 16;
-    while (!(v & 0x8000)) {
-        v <<= 1;
-        n++;
-    }
-    return n;
+    return v ? __builtin_clz(v) - 16 : 16;
 }
 
 uint32_t stgte_divide(uint32_t h, uint32_t sz3, int *overflow)
@@ -247,12 +251,12 @@ uint32_t stgte_divide(uint32_t h, uint32_t sz3, int *overflow)
     if (!unr_ready)
         unr_init();
     int z = clz16(sz3);
-    uint64_t n = (uint64_t)h << z;
-    uint64_t d = (uint64_t)sz3 << z;
-    uint64_t u = (uint64_t)unr_table[(d - 0x7FC0) >> 7] + 0x101;
+    uint32_t n = h << z;                        /* less than 2 * d */
+    uint32_t d = sz3 << z;
+    uint32_t u = unr_table[(d - 0x7FC0) >> 7] + 0x101u;
     d = (0x2000080 - d * u) >> 8;
     d = (0x0000080 + d * u) >> 8;
-    uint64_t q = (n * d + 0x8000) >> 16;
+    uint64_t q = ((uint64_t)n * d + 0x8000) >> 16;
     return q > 0x1FFFF ? 0x1FFFF : (uint32_t)q;
 }
 
@@ -263,6 +267,11 @@ static void rtp(int idx, int sf, int lm, int last)
     const int32_t vx = G.v[idx][0], vy = G.v[idx][1], vz = G.v[idx][2];
     int64_t m[3];
     for (int i = 0; i < 3; i++) {
+        if (SMALL(G.tr[i])) {
+            m[i] = row_small(G.rt[i], G.tr[i], vx, vy, vz);
+            G.mac[i + 1] = (int32_t)(m[i] >> sf);
+            continue;
+        }
         int64_t acc = mac_step(i + 1, shl64(G.tr[i], 12));
         acc = mac_step(i + 1, acc + (int64_t)G.rt[i][0] * vx);
         acc = mac_step(i + 1, acc + (int64_t)G.rt[i][1] * vy);

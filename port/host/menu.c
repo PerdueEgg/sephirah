@@ -62,6 +62,7 @@ static const Row display[] = {
     {"Resolution", "Internal resolution of the 3D scene. Values above the window size add supersampling.", &settings.resolution, NAMED, 0, 9, 1, sizes},
     {"Field of View", "Horizontal FOV in degrees. The PS1 default is 53.", &settings.view, PERCENT, 40, 100, 1},
     {"Interpolation", "Renders extra frames between game updates to match the display's refresh rate. When off, the game runs at 20 to 30 FPS.", &settings.motion, SWITCH, 0, 1, 1, on_off},
+    {"Performance Display", "Shows FPS, CPU time per game update, longest frame time (Max) and audio drops.", &settings.performance, SWITCH, 0, 1, 1, on_off},
 };
 static const Row graphics[] = {
     {"Lighting", "Saturn lighting has deeper blacks, stronger colors and less distance darkening.", &settings.saturn_light, SWITCH, 0, 1, 1, lights},

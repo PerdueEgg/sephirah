@@ -66,13 +66,13 @@ typedef struct {
 enum { TEXTURED = 1, RAW = 2, THROUGH = 4, SATURN = 32, COPY = 128, WORLD = 1024, FOUR = 2048, LIT = 4096 };    /* FOUR: the color goes by all four corners; LIT: the PlayStation's light, dot by dot */
 enum { SKY = 65535, SKY_FIGURE = 65534 };        /* for Corner.job */
 #define MOST 24000
-static Corner waiting[MOST];
+static Corner waiting_own[MOST], *waiting = waiting_own;      /* while a picture is written down: right behind what it has already */
 static int count, darkens, solid, area[4];            /* what waits to be drawn, all in one way: does it take away light? where may it draw? */
 static PFNGLACTIVETEXTUREPROC found_active;
 static SDL_Window *window;
-static GLuint program, show_program, memory, target, target_frame, corners, corners_array, empty_array, shown_dots, shown_menu;
+static GLuint program, show_program, memory, target, target_frame, corners, corners_array, sorted_corners, sorted_array, ways_texture, empty_array, shown_dots, shown_menu;
 static GLuint darkness;                         /* the light table (darkness_bring) */
-static GLint at_part, at_from, at_finer, at_far, home_from;
+static GLint at_part, at_again, at_from, at_finer, at_far, home_from;
 static float across = 1;                       /* the new picture's dots across, for one of its dots down: more for a wide one */
 static int covered;                             /* the next program's picture lies where this one still seems to be seen */
 static int wide_now, wide_shown, world_here, world_finished;      /* the world is in this picture; the effects are too */
@@ -248,9 +248,10 @@ static void with(int unit, GLuint t) {
 /* A picture of the game is written down when it is drawn, so that it can be drawn again (between.c). */
 typedef struct { int kind, first, count, darkens, solid, area[4]; unsigned color; } Step;
 enum { DRAW, EFFECTS, FILL };
-typedef struct { Corner *corners; Step *steps; int count, room, step_count, step_room, half, there; Moment moment; GLuint memory; int sky, figure; float figure_at; } Record;
-static Record records[2];
+typedef struct { Corner *corners; Step *steps; int count, room, step_count, step_room, half, there; Moment moment; GLuint memory, buffer, array; int sky, figure; float figure_at; } Record;
+static Record records[3];                       /* the last two, and room for the next one */
 static int record_now, paired;      /* records[record_now]: the last one, or the one that is being written */
+static Record *record_last(int before) { return &records[(record_now + 3 - before - recording) % 3]; }      /* 0 = the last whole one, 1 = the one before it */
 static double clock_now;                        /* in the console's pictures */
 
 static Step *step(int kind) {
@@ -351,6 +352,14 @@ static void scene_close_for(int x, int y, int w, int h) {      /* something else
     }
 }
 
+static void waiting_place(Record *r) {
+    if (r->count + MOST > r->room) {
+        r->room = r->count * 3 / 2 + MOST;
+        r->corners = SDL_realloc(r->corners, r->room * sizeof *r->corners);
+    }
+    waiting = r->corners + r->count;
+}
+
 static void flush(void) {
     int left = area[0] < 384 ? 0 : 384;
     if (!count) {
@@ -359,11 +368,6 @@ static void flush(void) {
     if (recording) {
         Record *r = &records[record_now];
         Step *s = step(DRAW);
-        if (r->count + count > r->room) {
-            r->room = (r->count + count) * 2;
-            r->corners = SDL_realloc(r->corners, r->room * sizeof *r->corners);
-        }
-        memcpy(r->corners + r->count, waiting, count * sizeof *waiting);
         s->first = r->count;
         s->count = count;
         s->darkens = darkens;
@@ -371,6 +375,7 @@ static void flush(void) {
         memcpy(s->area, area, sizeof area);
         r->count += count;
         count = 0;
+        waiting_place(r);
         return;
     }
     if (area[2] == 1023) {                      /* only loaded pictures: render_loaded has seen to the scene */
@@ -383,7 +388,8 @@ static void flush(void) {
 }
 
 /* Draws what is in the buffer of corners, all in one way. parts: 1 = what is solid, 2 = what one can see through, 3 = both */
-static void draw(int first, int count, int darkens, int solid, const int area[4], GLuint memory, int parts) {
+static const float in_place[4];
+static void draw(int first, int count, int darkens, int solid, const int area[4], GLuint memory, int parts, GLuint array, const float again[4]) {
     int left = scene_is >= 0 && area[0] >= scene_is && area[2] < scene_is + 384 && area[3] < 240 ? scene_is : -1;
     float fog = settings.fog / 100.0f, reach = settings.reach && !settings.dark_now ? render_reach() : 1e6f;
     glBindFramebuffer(GL_FRAMEBUFFER, left < 0 ? target_frame : scene_frame);
@@ -406,7 +412,8 @@ static void draw(int first, int count, int darkens, int solid, const int area[4]
     glUseProgram(program);
     with(1, darkness);
     gl_BindTexture(GL_TEXTURE_2D, memory);
-    glBindVertexArray(corners_array);
+    glBindVertexArray(array);
+    glUniform4f(at_again, again[0], again[1], again[2], again[3]);
     glBlendEquation(GL_FUNC_ADD);
     gl_BlendFunc(GL_ONE, GL_SRC1_COLOR);
     glUniform3i(at_finer, settings.finer, left >= 0 && samples > 1, settings.smooth_pictures);
@@ -427,15 +434,15 @@ static void draw(int first, int count, int darkens, int solid, const int area[4]
     }
 }
 
-static void bring_corners(const Corner *c, int n) {
-    glBindBuffer(GL_ARRAY_BUFFER, corners);
+static void bring_corners(GLuint buffer, const Corner *c, int n) {
+    glBindBuffer(GL_ARRAY_BUFFER, buffer);
     glBufferData(GL_ARRAY_BUFFER, n * sizeof *c, c, GL_STREAM_DRAW);
 }
 
 static void draw_waiting(void) {
     if (count) {
-        bring_corners(waiting, count);
-        draw(0, count, darkens, solid, area, memory, 3);
+        bring_corners(corners, waiting, count);
+        draw(0, count, darkens, solid, area, memory, 3, corners_array, in_place);
         count = 0;
     }
 }
@@ -540,7 +547,7 @@ static void sky_draw(const Record *r, const Eye *eye, float figure_at) {
     gl_Disable(GL_BLEND);
 }
 
-static void records_forget(void) { records[0].there = records[1].there = 0; }
+static void records_forget(void) { records[0].there = records[1].there = records[2].there = 0; }
 
 /* How dark it is at a distance, for the shader: the game's own table, moved by the settings. */
 static void darkness_bring(void) {
@@ -561,10 +568,12 @@ static void darkness_bring(void) {
     gl_TexImage2D(GL_TEXTURE_2D, 0, GL_R32F, 256, 1, 0, GL_RED, GL_FLOAT, table);
 }
 
+static void corners_make(GLuint *buffer, GLuint *array);
 static void record_begin(void) {
-    record_now = !record_now;
+    record_now = (record_now + 1) % 3;
     records[record_now].count = records[record_now].step_count = records[record_now].there = 0;
     recording = 1;
+    waiting_place(&records[record_now]);
 }
 
 static void record_end(void) {
@@ -573,6 +582,7 @@ static void record_end(void) {
         return;
     }
     recording = 0;
+    waiting = waiting_own;
     paired = 0;
     if (!r->step_count) {
         return;
@@ -585,6 +595,10 @@ static void record_end(void) {
     gl_BindTexture(GL_TEXTURE_2D, r->memory);   /* the game loads the next pictures before this one has been seen */
     gl_PixelStorei(GL_UNPACK_ALIGNMENT, 2);
     gl_TexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, 512, GL_RED_INTEGER, GL_UNSIGNED_SHORT, gpu_vram);
+    if (!r->buffer) {
+        corners_make(&r->buffer, &r->array);
+    }
+    bring_corners(r->buffer, r->corners, r->count);        /* once: the graphics chip puts them where they are between two pictures */
     moment_take(&r->moment, video_blanks() + 1);
     sky_take(r);
     darkness_bring();
@@ -600,7 +614,7 @@ static int compare_panes(const void *a, const void *b) {
     return p->away != q->away ? (p->away < q->away ? 1 : -1) : p->order - q->order;
 }
 
-static void draw_see_through(const Record *r, int from, int end, const Corner *moved) {
+static void draw_see_through(const Record *r, int from, int end, const Way *ways, const float again[4]) {
     static Pane *panes;
     static Corner *sorted;
     static int pane_room, room;
@@ -608,7 +622,7 @@ static void draw_see_through(const Record *r, int from, int end, const Corner *m
     for (i = from; i < end; i++) {
         const Step *s = &r->steps[i];
         for (k = s->first; (s->darkens || s->solid == 1) && k < s->first + s->count; n++) {
-            const Corner *c = &moved[k];
+            const Corner *c = &r->corners[k];
             Pane *p;
             int m = 0;
             if (n == pane_room) {
@@ -620,8 +634,14 @@ static void draw_see_through(const Record *r, int from, int end, const Corner *m
             p->first = k;
             p->step = i;
             p->order = n;
-            while (k < s->first + s->count && m < 6 && moved[k].front[1] == c->front[1]) {     /* the corners of one face */
-                p->away += moved[k].z;
+            while (k < s->first + s->count && m < 6 && r->corners[k].front[1] == c->front[1]) {     /* the corners of one face */
+                const Corner *o = &r->corners[k];
+                if (o->job && o->job < again[0]) {
+                    const Way *w = &ways[o->job];
+                    p->away += (w->m[2][0] * o->at[0] + w->m[2][1] * o->at[1] + w->m[2][2] * o->at[2] + w->t[2]) / 64;
+                } else {
+                    p->away += o->z;
+                }
                 k++;
                 m++;
             }
@@ -639,39 +659,36 @@ static void draw_see_through(const Record *r, int from, int end, const Corner *m
     }
     qsort(panes, n, sizeof *panes, compare_panes);
     for (i = at = 0; i < n; i++) {
-        memcpy(sorted + at, moved + panes[i].first, panes[i].count * sizeof *sorted);
+        memcpy(sorted + at, r->corners + panes[i].first, panes[i].count * sizeof *sorted);
         panes[i].first = at;
         at += panes[i].count;
     }
-    bring_corners(sorted, all);
+    bring_corners(sorted_corners, sorted, all);
     for (i = 0; i < n; i = k) {
         const Step *s = &r->steps[panes[i].step];
         for (k = i + 1; k < n && r->steps[panes[k].step].darkens == s->darkens && !memcmp(r->steps[panes[k].step].area, s->area, sizeof s->area); k++) {
         }
-        draw(panes[i].first, (k < n ? panes[k].first : all) - panes[i].first, s->darkens, 1, s->area, r->memory, 2);
+        draw(panes[i].first, (k < n ? panes[k].first : all) - panes[i].first, s->darkens, 1, s->area, r->memory, 2, sorted_array, again);
     }
-    bring_corners(moved, r->count);
 }
 
 /* The last picture of the game again, as it is now between it and the one before. */
 static void draw_again(void) {
-    static Corner *moved;
     static Way *ways;
-    static int room, way_room;
-    Record *r = &records[record_now], *was = &records[!record_now];
+    static float (*rows)[4];
+    static int way_room;
+    Record *r = record_last(0), *was = record_last(1);
     double long_one = r->moment.at - was->moment.at;
-    float part = !settings.motion || !was->there || long_one <= 0 || long_one > 8 ? 1 : (float)((clock_now - r->moment.at) / long_one), sky[2], by = squeeze();
+    float part = !settings.motion || !was->there || long_one <= 0 || long_one > 8 ? 1 : (float)((clock_now - r->moment.at) / long_one), sky[2], by = squeeze(), again[4] = {0};
     Lead lead = {0, 0, 0, walk_steepest()};
     Eye seen = r->moment.eye;
-    int i, ofs = r->half, sky_drawn = !r->sky;
+    int i, k, sky_drawn = !r->sky, state[3] = {recording, world_here, world_finished};     /* (the next one may just be coming) */
+    recording = 0;
     part = part < 0 ? 0 : part > 1 ? 1 : part;
-    if (room < r->count) {
-        room = r->room;
-        moved = SDL_realloc(moved, room * sizeof *moved);
-    }
     if (way_room < r->moment.count) {
         way_room = r->moment.count + 1000;
         ways = SDL_realloc(ways, way_room * sizeof *ways);
+        rows = SDL_realloc(rows, (way_room + 256) * 4 * sizeof *rows);
     }
     if (settings.motion && r->moment.eye.is) {
         float turned, looked;
@@ -685,30 +702,33 @@ static void draw_again(void) {
         moment_pair(&was->moment, &r->moment);
         paired = 1;
     }
-    memcpy(moved, r->corners, r->count * sizeof *moved);
-    if (r->moment.eye.is) {
+    if (r->moment.eye.is && r->moment.count) {
         moment_between(&was->moment, &r->moment, part, &lead, ways, sky, &seen);
-        for (i = 0; i < r->count; i++) {
-            Corner *c = &moved[i];
-            if (c->job >= SKY_FIGURE) {
-                c->x += sky[c->job == SKY_FIGURE] * by;
-            } else if (c->job && c->job < r->moment.count) {
-                const Way *w = &ways[c->job];
-                float x = w->m[0][0] * c->at[0] + w->m[0][1] * c->at[1] + w->m[0][2] * c->at[2] + w->t[0];
-                float y = w->m[1][0] * c->at[0] + w->m[1][1] * c->at[1] + w->m[1][2] * c->at[2] + w->t[1];
-                float z = w->m[2][0] * c->at[0] + w->m[2][1] * c->at[1] + w->m[2][2] * c->at[2] + w->t[2];
-                c->z = z / 64;
-                c->x = (w->x + ofs) * c->z + x * w->h / 64;
-                c->y = w->y * c->z + y * w->h / 64;
+        for (i = 0; i < r->moment.count; i++) {
+            const Way *w = &ways[i];
+            float (*to)[4] = &rows[i * 4];
+            for (k = 0; k < 3; k++) {
+                memcpy(to[k], w->m[k], sizeof w->m[k]);
+                to[k][3] = w->t[k];
             }
+            to[3][0] = w->h;
+            to[3][1] = w->x;
+            to[3][2] = w->y;
+            to[3][3] = 0;
         }
+        with(3, ways_texture);
+        found_active(GL_TEXTURE3);
+        gl_PixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        gl_TexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1024, (r->moment.count + 255) / 256, GL_RGBA, GL_FLOAT, rows);
+        found_active(GL_TEXTURE0);
+        again[0] = r->moment.count;
+        again[1] = r->half;
+        again[2] = sky[0] * by;
+        again[3] = sky[1] * by;
     }
     world_here = world_finished = 0;
     scene_is = -1;
     scene_open(r->half);
-    if (r->count) {
-        bring_corners(moved, r->count);
-    }
     for (i = 0; i < r->step_count; i++) {
         const Step *s = &r->steps[i];
         if (s->kind == DRAW && s->solid && !sky_drawn) {
@@ -722,12 +742,12 @@ static void draw_again(void) {
                 end++;
             }
             for (k = i; k < end; k++) {
-                draw(r->steps[k].first, r->steps[k].count, r->steps[k].darkens, r->steps[k].solid, r->steps[k].area, r->memory, 1);
+                draw(r->steps[k].first, r->steps[k].count, r->steps[k].darkens, r->steps[k].solid, r->steps[k].area, r->memory, 1, r->array, again);
             }
-            draw_see_through(r, i, end, moved);
+            draw_see_through(r, i, end, ways, again);
             i = end - 1;
         } else if (s->kind == DRAW) {
-            draw(s->first, s->count, s->darkens, s->solid, s->area, r->memory, 3);
+            draw(s->first, s->count, s->darkens, s->solid, s->area, r->memory, 3, r->array, again);
         } else if (s->kind == EFFECTS) {
             world_here = 1;
             world_finished = 0;
@@ -741,6 +761,9 @@ static void draw_again(void) {
     }
     world_here = 0;
     scene_close();
+    recording = state[0];
+    world_here = state[1];
+    world_finished = state[2];
 }
 
 /* Video memory for the graphics chip: one area is brought up to date. */
@@ -812,6 +835,9 @@ int render_polygon(const unsigned *w) {
     unsigned char least[2] = {255, 255}, most[2] = {0, 0};
     if (!on) {
         return 0;
+    }
+    if (recording && !(world_faces & 255)) {
+        video_breathe();
     }
     memset(c, 0, sizeof c);
     for (i = 0; i < n; i++) {
@@ -1183,12 +1209,28 @@ void render_settings(void) {
     render_loaded(0, 0, 1024, 512);
 }
 
-int render_start(SDL_Window *in) {
+static void corners_make(GLuint *buffer, GLuint *array) {
     static const struct { int count, kind, whole; size_t at; } parts[] = {
         {3, GL_FLOAT, 0, offsetof(Corner, x)}, {4, GL_UNSIGNED_BYTE, 0, offsetof(Corner, color)}, {2, GL_FLOAT, 0, offsetof(Corner, u)},
         {4, GL_UNSIGNED_SHORT, 1, offsetof(Corner, place)}, {4, GL_UNSIGNED_INT, 1, offsetof(Corner, how)}, {4, GL_UNSIGNED_BYTE, 0, offsetof(Corner, raw)},
-        {4, GL_FLOAT, 0, offsetof(Corner, light)}, {2, GL_FLOAT, 0, offsetof(Corner, front)}, {4, GL_UNSIGNED_INT, 1, offsetof(Corner, all)}, {2, GL_FLOAT, 0, offsetof(Corner, side)},
+        {4, GL_FLOAT, 0, offsetof(Corner, light)}, {2, GL_FLOAT, 0, offsetof(Corner, front)}, {4, GL_UNSIGNED_INT, 1, offsetof(Corner, all)}, {2, GL_FLOAT, 0, offsetof(Corner, side)}, {4, GL_SHORT, 1, offsetof(Corner, at)},
     };
+    int i;
+    glGenBuffers(1, buffer);
+    glGenVertexArrays(1, array);
+    glBindVertexArray(*array);
+    glBindBuffer(GL_ARRAY_BUFFER, *buffer);
+    for (i = 0; i < (int)(sizeof parts / sizeof *parts); i++) {
+        glEnableVertexAttribArray(i);
+        if (parts[i].whole) {
+            glVertexAttribIPointer(i, parts[i].count, parts[i].kind, sizeof(Corner), (void *)parts[i].at);
+        } else {
+            glVertexAttribPointer(i, parts[i].count, parts[i].kind, parts[i].kind == GL_UNSIGNED_BYTE, sizeof(Corner), (void *)parts[i].at);
+        }
+    }
+}
+
+int render_start(SDL_Window *in) {
     GLint most;
     int i;
     window = in;
@@ -1229,8 +1271,10 @@ int render_start(SDL_Window *in) {
     at_part = glGetUniformLocation(program, "part");
     at_finer = glGetUniformLocation(program, "finer");
     at_far = glGetUniformLocation(program, "far");
+    at_again = glGetUniformLocation(program, "again");
     glUseProgram(program);
     glUniform1i(glGetUniformLocation(program, "darkness"), 1);
+    glUniform1i(glGetUniformLocation(program, "ways"), 3);
     at_from = glGetUniformLocation(show_program, "from");
     gl_GetIntegerv(GL_MAX_TEXTURE_SIZE, &most);
     most_scale = most / 1024 > 9 ? 9 : most / 1024;
@@ -1240,19 +1284,11 @@ int render_start(SDL_Window *in) {
     shown_dots = texture(0);
     shown_menu = texture(0);
     glGenFramebuffers(1, &target_frame);
-    glGenBuffers(1, &corners);
-    glGenVertexArrays(1, &corners_array);
+    corners_make(&corners, &corners_array);
+    corners_make(&sorted_corners, &sorted_array);
+    ways_texture = texture(0);
+    gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, 1024, 128, 0, GL_RGBA, GL_FLOAT, 0);
     glGenVertexArrays(1, &empty_array);
-    glBindVertexArray(corners_array);
-    glBindBuffer(GL_ARRAY_BUFFER, corners);
-    for (i = 0; i < (int)(sizeof parts / sizeof *parts); i++) {
-        glEnableVertexAttribArray(i);
-        if (parts[i].whole) {
-            glVertexAttribIPointer(i, parts[i].count, parts[i].kind, sizeof(Corner), (void *)parts[i].at);
-        } else {
-            glVertexAttribPointer(i, parts[i].count, parts[i].kind, parts[i].kind == GL_UNSIGNED_BYTE, sizeof(Corner), (void *)parts[i].at);
-        }
-    }
     SDL_GL_SetSwapInterval(0);
     render_settings();
     return 1;
@@ -1291,9 +1327,9 @@ void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, int
     if (on) {
         flush();
         scene_close();
-        if (wide_shown && records[record_now].there) {
+        if (wide_shown && record_last(0)->there) {
             draw_again();
-            d.x = records[record_now].half;     /* it is seen at once: the console shows it only when the next one is drawn */
+            d.x = record_last(0)->half;     /* it is seen at once: the console shows it only when the next one is drawn */
         }
     }
     SDL_GetWindowSizeInPixels(window, &ww, &wh);

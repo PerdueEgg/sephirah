@@ -1,4 +1,5 @@
 #include <math.h>
+extern void video_breathe(void);
 #include "types.h"
 #include "globals.h"
 #include "scene.h"
@@ -607,6 +608,7 @@ void render_job_run(DrawJob *job, Matrix *m) {
     n_game_job_run(job, m);
     exact_part(-1, 0);
     g_frame = frame;
+    video_breathe();
 }
 
 /* A model in the world. */

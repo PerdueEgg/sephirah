@@ -24,6 +24,7 @@ typedef struct {
     int motion, depth;                          /* pictures between the game's; 1 = what is nearer covers what is farther, 0 = the console's order of drawing */
     int bright;                                 /* 100 = the game's own; the game's brightness screen has the same one (port/sdk/options.c) */
     int menu_memory, mono, vibration;           /* these too are also in the game's own settings, and music and effects below */
+    int performance;                            /* 1 = how fast it runs is to be seen (pace.c) */
     int fullscreen, window, smooth;             /* window: how high, in dots */
     int volume, music, effects, voice;          /* 0 to 100 */
     int voices;                                 /* the remake's voices for the conversations (port/text/voice.c) */

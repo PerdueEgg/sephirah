@@ -10,6 +10,7 @@
 #include "../render/render.h"
 #include "../text/text.h"
 #include "slot.h"
+#include "pace.h"
 #include <string.h>
 
 #define BLANKS 59.826                           /* a second, on the console without interlace */
@@ -166,7 +167,7 @@ static SDL_Surface *menu_picture(int *new) {
     static SDL_Renderer *own;
     static unsigned was;
     static float was_at[4];
-    unsigned words = film_words_state() * 31 + slot_state();
+    unsigned words = (film_words_state() * 31 + slot_state()) * 31 + pace_state();
     float at[4];
     int w, h;
     if (!words && !menu_open()) {
@@ -195,6 +196,7 @@ static SDL_Surface *menu_picture(int *new) {
     film_words_draw(own, at);
     if (!menu_open()) {
         slot_draw(own, at);
+        pace_draw(own, at);
     }
     if (menu_open()) {
         menu_draw(own);
@@ -274,6 +276,7 @@ static void show(void) {
     film_words_draw(renderer, &to.x);
     if (!menu_open()) {
         slot_draw(renderer, &to.x);
+        pace_draw(renderer, &to.x);
     }
     if (menu_open()) {
         menu_draw(renderer);
@@ -337,6 +340,7 @@ static void menu_run(void) {
     }
     controls_let_go();
     audio_pause(0);
+    pace_begin();
     next = SDL_GetTicksNS();
 }
 
@@ -347,12 +351,57 @@ void video_setup(int new) {
     video_apply();
 }
 
+static Uint64 last_shown, last_through, last_took;      /* when it began, when it was through, how long that was */
+static int may_breathe;
+
+static Uint64 screen_each(void) {               /* how long the screen shows a picture */
+    static unsigned asked;
+    static Uint64 each;
+    if (!each || blanks - asked > 60) {         /* (the window may be on another one now) */
+        const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+        double rate = mode && mode->refresh_rate > 20 ? mode->refresh_rate : 60;
+        each = (Uint64)(SDL_NS_PER_SECOND / rate);
+        asked = blanks;
+        pace_refresh(rate);
+    }
+    return each;
+}
+
+/* The game works out a picture of the world in one go, 20 or 30 times a second. In town that takes longer than the screen shows a picture: without this the motion would stop for a moment each
+ * time. (The last two pictures of the game are whole meanwhile: port/render/render.c.)
+ * The game's speed is more important: it works at least as long as a picture takes to show before there is another one, and none is shown when it is late already. */
+void video_breathe(void) {
+    Uint64 now, each;
+    SDL_Event e;
+    if (!may_breathe) {
+        return;
+    }
+    now = SDL_GetTicksNS();
+    each = screen_each();
+    if (now < last_shown + each || now < last_through + last_took || now > next + 3 * SDL_NS_PER_SECOND / 120) {
+        return;
+    }
+    may_breathe = 0;
+    last_shown = now;
+    if (controls_captured()) {                  /* only the mouse: all else waits until the game asks */
+        SDL_PumpEvents();
+        while (SDL_PeepEvents(&e, 1, SDL_GETEVENT, SDL_EVENT_MOUSE_MOTION, SDL_EVENT_MOUSE_MOTION) > 0) {
+            controls_event(&e);
+        }
+    }
+    clock_is = blanks + 1 + (now > next ? (double)(now - next) * BLANKS / SDL_NS_PER_SECOND : 0);
+    show();
+    pace_shown();
+    last_through = SDL_GetTicksNS();
+    last_took = last_through - now;
+    pace_not(last_took);
+    may_breathe = 1;
+}
+
 /* As many pictures as the screen shows, until the console's next one is due. */
 static void show_often(Uint64 start, Uint64 end) {
-    static Uint64 last;
     static int left_out;
-    const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
-    Uint64 each = (Uint64)(SDL_NS_PER_SECOND / (mode && mode->refresh_rate > 20 ? mode->refresh_rate : 60)), now;
+    Uint64 each = screen_each(), now;
     if (next != start) {                        /* the menu was open */
         start = next;
         end = start + (Uint64)(SDL_NS_PER_SECOND / BLANKS);
@@ -364,17 +413,19 @@ static void show_often(Uint64 start, Uint64 end) {
     left_out = 0;
     do {
         now = SDL_GetTicksNS();
-        if (now < last + each * 9 / 10) {       /* the screen does not make us wait */
-            SDL_DelayPrecise(last + each - now);
+        if (now < last_shown + each * 9 / 10) {       /* the screen does not make us wait */
+            SDL_DelayPrecise(last_shown + each - now);
             now = SDL_GetTicksNS();
         }
-        last = now;
+        last_shown = now;
         clock_is = blanks + (now > start ? (double)(now - start) / (end - start) : 0);
         if (controls_captured()) {              /* the picture turns with the mouse at once */
             events();
         }
         show();
-        now = SDL_GetTicksNS();
+        pace_shown();
+        now = last_through = SDL_GetTicksNS();
+        last_took = now - last_shown;
     } while (now + each / 2 < end);
 }
 
@@ -382,6 +433,8 @@ void video_blank(void) {
     static int swap_was = -1;
     int often = modern && settings.motion && !options.fast;
     Uint64 now, start = next, one = (Uint64)(SDL_NS_PER_SECOND / BLANKS);
+    may_breathe = 0;
+    pace_game(0);
     blanks++;
     ticks++;
     clock_is = blanks;
@@ -408,4 +461,10 @@ void video_blank(void) {
             next = now;                         /* the computer was busy or asleep: does not catch up */
         }
     }
+    if (!often) {
+        pace_shown();
+    }
+    pace_blank();
+    may_breathe = often;
+    pace_game(1);
 }

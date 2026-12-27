@@ -10,11 +10,21 @@ static const char *const vertex_shader = "#version 330 core\n"
 "layout(location=7) in vec2 front;\n"          /* how much nearer it counts: in distance, in its share */
 "layout(location=8) in uvec4 four;\n"          /* the colors of all four corners */
 "layout(location=9) in vec2 side;\n"           /* where between them */
+"layout(location=10) in ivec4 from;\n"         /* its place in the model, and which way is its */
+"uniform sampler2D ways;\n"                    /* the ways to the camera, four dots each: three rows, then the lens */
+"uniform vec4 again;\n"                        /* how many ways there are, 0 = the corners are where they are to be; the picture's left edge; how far the sky and its figure go */
 "flat out uvec4 four_; out vec2 side_;\n"
 "flat out vec2 k;\n"
 "noperspective out vec4 plain_color; out vec4 c; out vec2 t; flat out uvec4 p; flat out uvec4 h; out vec4 r; out vec4 l;\n"
 "void main() {\n"
-"    gl_Position = vec4(at.x / 512.0 - at.z, at.y / 256.0 - at.z, at.z - 0.5, at.z);\n"
+"    vec3 at_ = at; int way = from.w & 65535;\n"
+"    if (again.x > 0.0 && way >= 65534) at_.x += way == 65535 ? again.z : again.w;\n"
+"    else if (way > 0 && way < int(again.x)) {\n"
+"        ivec2 w = ivec2((way & 255) * 4, way >> 8); vec4 v = vec4(vec3(from.xyz), 1.0), lens = texelFetch(ways, w + ivec2(3, 0), 0);\n"
+"        vec3 e = vec3(dot(texelFetch(ways, w, 0), v), dot(texelFetch(ways, w + ivec2(1, 0), 0), v), dot(texelFetch(ways, w + ivec2(2, 0), 0), v)) / 64.0;\n"
+"        at_ = vec3((lens.y + again.y) * e.z + e.x * lens.x, lens.z * e.z + e.y * lens.x, e.z);\n"
+"    }\n"
+"    gl_Position = vec4(at_.x / 512.0 - at_.z, at_.y / 256.0 - at_.z, at_.z - 0.5, at_.z);\n"
 "    plain_color = c = color; t = uv; p = place; h = how; r = raw; l = light; k = front; four_ = four; side_ = side;\n"
 "}\n";
 

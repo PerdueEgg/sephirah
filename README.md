@@ -29,6 +29,7 @@ This is an early stage. The program starts, reads the disc, and runs the game's 
 | Effects | anti-aliasing, anisotropic filtering, ambient occlusion, vignette, film grain, chromatic aberration, deeper shadows, brightness, television |
 | Lost details | movements, sounds and music that only the Saturn version had (below) |
 | Smooth motion | as many pictures a second as the screen shows; the game itself keeps its speed |
+| Performance Display | FPS, the time the game needs for a picture, the longest time between two pictures (Max), and how often the sound ran out |
 | Depth | dot by dot, so nothing far shows in front of something near; the console's order of drawing stays selectable |
 
 ## Playing

@@ -92,6 +92,10 @@ a quick hand turns right around in that time. The game puts a see-through face j
 (`BEHIND` in exact.c); else it would push such faces out of the drawing order.
 If the computer is too slow, pictures are left out and the game keeps its speed.
 
+The town is about 18,000 faces. Their corners go to the graphics chip once for each picture of the game, and the vertex shader puts them where they are in between (`ways` and `again` in
+port/render/shaders.h); only what one can see through is sorted by the processor. The game works out such a picture in one go, longer than a screen shows one: `video_breathe` (port/host/video.c)
+shows pictures in between meanwhile, from the last two whole ones. `port/host/pace.c` measures it (F1, Display, Performance Display) and writes uneven seconds to sephirah.log.
+
 **Depth.** With "Exact" the graphics card compares distances. Of two faces in one plane the one that the game marks as lying on top is seen (`level` in
 `port/render/exact.c`, `Corner.front`), at any distance; the console decides that together with the distance, so it could change with a step. Creatures are
 several flat pictures in one plane, so there each face is a clear step before the one drawn before it (`thing_faces`). Flat pictures of

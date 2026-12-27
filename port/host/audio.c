@@ -102,6 +102,17 @@ static void cd_sample(spu_s16 *left, spu_s16 *right, spu_s16 *heard_left, spu_s1
 /* ---- the PC ---- */
 
 static SDL_AudioStream *speakers;
+static SDL_AtomicInt drops;
+static SDL_AtomicInt begun;                     /* something has been played, and it is to go on */
+
+/* The PC wants more than there is: that is to be heard. (Called while the speakers' thread takes its next piece.) */
+static void SDLCALL speakers_empty(void *data, SDL_AudioStream *stream, int more, int all) {
+    if (more > 0 && SDL_GetAtomicInt(&begun)) {
+        SDL_AddAtomicInt(&drops, 1);
+        SDL_SetAtomicInt(&begun, 0);            /* once, until there is something again */
+    }
+}
+int audio_drops(void) { return SDL_GetAtomicInt(&drops); }
 
 static void speakers_open(void) {
     static int tried;
@@ -115,22 +126,29 @@ static void speakers_open(void) {
         host_log("no sound: %s", SDL_GetError());
         return;
     }
+    SDL_SetAudioStreamGetCallback(speakers, speakers_empty, 0);
     SDL_ResumeAudioStreamDevice(speakers);
 }
 
 /* The PC's sound runs by another clock than the game's pictures, so what waits to be played slowly grows or shrinks. It is played a little faster or slower
- * (half a percent at most) to keep it at a twentieth of a second. (Zeptar's way, port/audio/rate.c there.) */
+ * (half a percent at most) to keep it at a certain length: 7 hundredths of a second, and more if the PC turns out to need it.
+ * (Zeptar's way, port/audio/rate.c there.) */
 static void speakers_play(const short *sound, int count) {
-    static const short nothing[RATE / 20 * 2];
-    static double average;
-    const double aim = RATE / 20.0;
+    enum { LEAST = RATE * 7 / 100, MOST = RATE * 15 / 100 };
+    static const short nothing[MOST * 2];
+    static double average, aim = LEAST;
+    static int known;
     double queued, off;
     if (!speakers || options.fast) {
         return;
     }
     queued = SDL_GetAudioStreamQueued(speakers) / 4.0;
+    if (audio_drops() != known) {
+        known = audio_drops();
+        aim = aim * 1.25 > MOST ? MOST : aim * 1.25;
+    }
     if (queued <= 0) {
-        SDL_PutAudioStreamData(speakers, nothing, sizeof nothing);
+        SDL_PutAudioStreamData(speakers, nothing, (int)(aim - count) * 4);
         average = aim;
     } else if (queued > RATE / 4) {
         return;
@@ -140,6 +158,7 @@ static void speakers_play(const short *sound, int count) {
     off = (average - aim) / aim;
     SDL_SetAudioStreamFrequencyRatio(speakers, (float)(1 + 0.005 * (off > 1 ? 1 : off < -1 ? -1 : off)));
     SDL_PutAudioStreamData(speakers, sound, count * 4);
+    SDL_SetAtomicInt(&begun, 1);
 }
 
 void audio_blank(void) {
@@ -184,6 +203,7 @@ void audio_blank(void) {
 /* While the menu is open: nothing is to be heard. */
 void audio_pause(int on) {
     if (speakers) {
+        SDL_SetAtomicInt(&begun, 0);
         if (on) {
             SDL_PauseAudioStreamDevice(speakers);
         } else {
