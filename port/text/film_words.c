@@ -129,37 +129,6 @@ static const Gone end03b_gone[] = {{23, 59, 82, 182, 236, 204}, {76, 109, 134, 1
     {313, 371, 26, 21, 190, 43}, {313, 371, 26, 41, 156, 63}, {320, 371, 26, 61, 296, 83}, {328, 371, 26, 81, 202, 103}, {340, 371, 26, 101, 300, 123},
     {360, 412, 52, 180, 268, 203}, {398, 438, 26, 101, 292, 123}, {430, 460, 26, 21, 242, 43}, {451, 489, 48, 181, 276, 203}, {478, 519, 38, 101, 280, 123}, {511, 552, 40, 181, 280, 203}, {554, 588, 40, 181, 246, 203},
     {592, 630, 54, 181, 268, 203}, {631, 673, 54, 181, 268, 203}, {669, 754, 24, 21, 162, 43}, {677, 754, 24, 41, 170, 63}, {687, 754, 24, 61, 252, 83}, {700, 754, 24, 81, 276, 103}, {0}};
-static const Say end03b[] = {
-    {25, 57, 'c', 0, 187, 1598, 0, 1, "No! Don't come, don't come."},
-    {78, 107, 'c', 0, 186, 1598, 2, 2, "Help me."},
-    {128, 157, 'c', 0, 186, 1598, 2, 2, "Help me."},
-    {161, 197, 'r', 0, 24, 1598, 3, 3, "Don't go mad"},
-    {171, 207, 'r', 0, 42, 1598, 3, 3, "Don't go mad"},
-    {191, 227, 'r', 0, 78, 1598, 3, 3, "Don't go mad"},
-    {201, 237, 'r', 0, 96, 1598, 3, 3, "Don't go mad"},
-    {221, 257, 'r', 0, 132, 1598, 3, 3, "Don't go mad"},
-    {231, 267, 'r', 0, 150, 1598, 3, 3, "Don't go mad"},
-    {251, 287, 'r', 0, 186, 1598, 3, 3, "Don't go mad"},
-    {185, 296, 'c', 0, 60, 1598, 4, 4, "If you are going mad, then I will go mad, too."},
-    {215, 296, 'c', 1, 114, 1598, 5, 5, "You mean more to me than saving the world."},
-    {245, 296, 'c', 1, 168, 1598, 7, 7, "To become one with you is the meaning of my birth."},
-    {311, 367, 'l', 30, 24, 1598, 8, 8, "Won't you save the world?"},
-    {316, 367, 'l', 30, 40, 1598, 9, 9, "While everyone in it suffers under the rule of their Baroques,"},
-    {328, 367, 'l', 30, 72, 1598, 10, 10, "you, the root of it all, shut yourselves in"},
-    {342, 367, 'l', 30, 104, 1598, 11, 11, "and leave the world to its madness?"},
-    {368, 408, 'c', 0, 187, 1598, 12, 12, "Don't go mad, save the world, don't go mad"},
-    {402, 434, 'c', 0, 122, 1598, 13, 13, "I don't care. You are dearer to me than the world."},
-    {434, 456, 'l', 30, 24, 1598, 14, 14, "Do you mean to lead the world into emptiness?"},
-    {456, 486, 'c', 0, 187, 1598, 15, 15, "Don't go mad. You must not go mad!"},
-    {486, 517, 'c', 0, 107, 1598, 16, 16, "It's all right. I have chosen you."},
-    {517, 549, 'c', 0, 187, 1598, 17, 17, "But I can't hold on to myself!"},
-    {555, 586, 'c', 0, 187, 1598, 18, 18, "I'll drive you mad!"},
-    {594, 627, 'c', 0, 187, 1598, 19, 19, "Give me back my pain, my suffering!"},
-    {632, 666, 'c', 0, 187, 1598, 20, 20, "I need pain to control myself!"},
-    {671, 750, 'l', 30, 24, 1598, 21, 21, "That's right. Get away from her!"},
-    {685, 750, 'l', 30, 40, 1598, 22, 22, "God's pain was taken away and is being cultivated as Angelic Insects."},
-    {715, 750, 'l', 30, 72, 1598, 23, 23, "Those who know no pain can't control themselves!"}, {0}};
-
 static const Gone end04_gone[] = {{47, 80, 130, 181, 190, 203}, {89, 156, 26, 71, 128, 97}, {110, 156, 26, 99, 154, 125}, {130, 156, 26, 127, 128, 153}, {156, 162, 0, 0, 0, 0},
     {195, 236, 10, 21, 310, 41}, {205, 246, 10, 39, 310, 59}, {215, 366, 10, 57, 310, 78}, {225, 266, 10, 75, 310, 95}, {235, 276, 10, 93, 310, 113}, {245, 366, 10, 110, 310, 132}, {255, 296, 10, 129, 310, 149},
     {265, 306, 10, 147, 310, 167}, {275, 373, 10, 165, 310, 186}, {285, 326, 10, 183, 310, 203},
@@ -266,7 +235,7 @@ static const Say end03b_saturn[] = {
 
 static const struct Film { const char *name; const Gone *gone; const Say *say; } films[] = {
     {"TITLE01", title01_gone, title01}, {"OP01", op01_gone, op01}, {"END01A", end01a_gone, end01a}, {"END01B", end01b_gone, end01b}, {"END02B1", end02b1_gone, end02b1}, {"END02B2", end02b2_gone, end02b2}, {"END03A", end03a_gone, end03a},
-    {"END03B", end03b_gone, end03b}, {"END04", end04_gone, end04}};
+    {"END03B", end03b_gone, end03b_saturn}, {"END04", end04_gone, end04}};
 static const struct Film saturn_films[] = {{"TITLE01", title01_saturn_gone, title01}, {"OP01", op01_saturn_gone, op01_saturn}, {"END03B", end03b_saturn_gone, end03b_saturn}};
 static const struct Film *film;
 static int wide_now = WIDE;                     /* how wide the film's picture is */

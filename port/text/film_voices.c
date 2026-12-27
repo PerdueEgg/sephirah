@@ -1,5 +1,5 @@
 /* The remake's voices over the films. The films only have music and written lines; the remake made the same scenes anew, with voices. When a line appears was measured by comparing the pictures
- * of the Japanese Saturn disc with those of the one with English subtitles. The PlayStation's films run the same, picture for picture, but for the first one, which is another film there.
+ * of the Japanese Saturn disc with those of the one with English subtitles. The PlayStation's films run the same, picture for picture, but for the first one, which is another film there (and see END03B).
  * About 25 of the remake's recordings for its scenes were left in Japanese (1695, 1718, 1859, ...: heard by a speech recognizer): none of them may stand here. */
 #include <string.h>
 #include "../host/host.h"
@@ -20,9 +20,11 @@ static const Line end02b1[] = {{42, 1769}, {131, 1770}, {166, 1772}, {202, 1776}
 static const Line end02b2[] = {{42, 1782}, {131, 1783}, {166, 1785}, {202, 1789}, {211, 1790}, {220, 1791}, {300, 1792}, {0}};
 static const Line end03a[] = {{18, 1827}, {56, 1831}, {83, 1835}, {128, 1836}, {140, 1838}, {171, 1839}, {191, 1841}, {256, 1842}, {291, 1844}, {318, 1845}, {354, 1847}, {371, 1849}, {397, 1850},
     {436, 1852}, {478, 1854}, {0}};
-/* The Saturn's is cut in another way: its first lines come up to seven seconds earlier. */
-static const Line end03b[] = {{25, 1856}, {78, 1857}, {128, 1858}, {161, CHANT, 285, LOOPS}, {185, 1860}, {290, 1862}, {368, 1863, 0, UNDER}, {402, 1864}, {434, 1866}, {456, 1867, 0, UNDER}, {486, 1868},
-    {517, 1870}, {594, 1871}, {662, 1872}, {0}};
+/* Both have the same pictures, but the PlayStation's Japanese lines come at other times: the first ones up to seven seconds later, those of the middle up to four seconds earlier. What the remake says
+ * is too long for that. So our lines and the voices keep the Saturn's times there too (film_words.c). Only where the PlayStation's own lines are to be seen the voices go with those, as
+ * near as they can one after the other: at most three seconds late. */
+static const Line end03b[] = {{25, 1856}, {78, 1857}, {128, 1858}, {161, CHANT, 260, LOOPS}, {176, 1860}, {262, 1862}, {384, 1863}, {423, 1864}, {462, 1866}, {491, 1867}, {518, 1868}, {548, 1870},
+    {594, 1871}, {662, 1872}, {0}};
 static const Line end03b_saturn[] = {{4, 1856}, {39, 1857}, {69, 1858}, {90, CHANT, 225, LOOPS}, {112, 1860}, {245, 1862}, {362, 1863}, {402, 1864}, {434, 1866}, {456, 1867}, {513, 1868}, {555, 1870}, {594, 1871},
     {652, 1872}, {0}};
 /* Its end has lines that the remake recorded and never used. 1899 has two cries, the first one alone is the pain's. */
@@ -45,6 +47,9 @@ void film_voices_begin(const char *name, int from_saturn) {
     for (i = 0; i < sizeof films / sizeof *films && settings.voices && voice_there(); i++) {
         if (!strcmp(films[i].name, name)) {
             next = from_saturn && films[i].saturn ? films[i].saturn : films[i].lines;
+            if (films[i].lines == end03b && film_words_has(name, 0)) {
+                next = films[i].saturn;
+            }
         }
     }
 }
