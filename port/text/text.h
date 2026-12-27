@@ -37,6 +37,8 @@ void voice_leave(int until);
 int voice_plays(void);
 int voice_number(void);
 void voice_stop(void);
+void voice_under(int number, int loops, int percent);       /* a second one, together with the first; no such number: silence */
+void voice_under_fades(int tenths);
 void voice_heard(void);
 void voice_mix(short *sound, int much, int loud);
 

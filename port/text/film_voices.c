@@ -7,6 +7,9 @@
 #include "text.h"
 
 typedef struct { short when, voice, from, until; } Line;        /* tenths of a second; the recording (voice.c); hundredths */
+/* "Don't go crazy" again and again is among the remake's effects, not its voices (sound 161, "SE11_V003ps2.wav"; number 298 for its scenes, which start it with the first of those lines and let it
+ * fade out with the last one). LOOPS: under what is said until that time, and it fades out then. UNDER: once, while somebody else still speaks. */
+enum { CHANT = 161 - 186, LOOPS = -1, UNDER = -2 };
 static const Line op01_saturn[] = {{80, 1685}, {120, 1686}, {160, 1687}, {190, 1688}, {220, 1689}, {0}};
 static const Line op01[] = {{60, 1685}, {110, 1686}, {150, 1687}, {210, 1688}, {260, 1689}, {0}};
 static const Line end01a[] = {{20, 1690}, {60, 1691}, {80, 1692}, {101, 1693}, {131, 1694}, {161, 1696}, {181, 1697}, {209, 1698}, {229, 1699}, {241, 1700}, {259, 1701}, {279, 1702}, {319, 1703},
@@ -17,21 +20,27 @@ static const Line end02b1[] = {{42, 1769}, {131, 1770}, {166, 1772}, {202, 1776}
 static const Line end02b2[] = {{42, 1782}, {131, 1783}, {166, 1785}, {202, 1789}, {211, 1790}, {220, 1791}, {300, 1792}, {0}};
 static const Line end03a[] = {{18, 1827}, {56, 1831}, {83, 1835}, {128, 1836}, {140, 1838}, {171, 1839}, {191, 1841}, {256, 1842}, {291, 1844}, {318, 1845}, {354, 1847}, {371, 1849}, {397, 1850},
     {436, 1852}, {478, 1854}, {0}};
-static const Line end03b[] = {{4, 1856}, {39, 1857}, {69, 1858}, {90, 1867}, {112, 1860}, {245, 1862}, {362, 1863}, {402, 1864}, {434, 1866}, {456, 1867}, {513, 1868}, {555, 1870}, {594, 1871},
+/* The Saturn's is cut in another way: its first lines come up to seven seconds earlier. */
+static const Line end03b[] = {{25, 1856}, {78, 1857}, {128, 1858}, {161, CHANT, 285, LOOPS}, {185, 1860}, {290, 1862}, {368, 1863, 0, UNDER}, {402, 1864}, {434, 1866}, {456, 1867, 0, UNDER}, {486, 1868},
+    {517, 1870}, {594, 1871}, {662, 1872}, {0}};
+static const Line end03b_saturn[] = {{4, 1856}, {39, 1857}, {69, 1858}, {90, CHANT, 225, LOOPS}, {112, 1860}, {245, 1862}, {362, 1863}, {402, 1864}, {434, 1866}, {456, 1867}, {513, 1868}, {555, 1870}, {594, 1871},
     {652, 1872}, {0}};
-/* Its end has lines that the remake recorded and never used. The chant itself (1900, 1859) is one of the recordings left in Japanese: a line that says the same stands for it, as in END03B. */
-static const Line end04[] = {{50, 1898}, {93, 1899}, {133, 1908}, {198, 1867}, {220, 1901}, {382, 1902}, {504, 1903}, {541, 1904}, {582, 1905, 0, 110}, {619, 1905, 110, 0}, {662, 1906}, {702, 1907, 0, 170}, {739, 1907, 170, 0},
+/* Its end has lines that the remake recorded and never used. 1899 has two cries, the first one alone is the pain's. */
+static const Line end04[] = {{50, 1898}, {93, 1899, 0, 150}, {113, 1908}, {133, 1899, 0, 150}, {198, CHANT, 350, LOOPS}, {220, 1901}, {382, 1902}, {504, 1903}, {541, 1904}, {582, 1905, 0, 110}, {619, 1905, 110, 0}, {662, 1906}, {702, 1907, 0, 170}, {739, 1907, 170, 0},
     {781, 1908}, {802, 1908}, {824, 1908}, {872, 1910}, {952, 1911}, {1080, 1908}, {1119, 1913}, {1160, 1908}, {1230, 1912}, {1290, 1908}, {1331, 1908}, {1369, 1908}, {1630, 1914}, {1662, 1915},
     {1720, 1916}, {1750, 1917}, {1791, 1918}, {1837, 1919}, {1869, 1920}, {1887, 1921}, {1916, 1922}, {1942, 1923}, {1985, 1924}, {2013, 1925}, {2045, 1926}, {2101, 1928}, {2121, 1927}, {2137, 1929},
     {2143, 1930}, {2200, 1931}, {2259, 1932}, {2269, 1933}, {0}};
 static const struct { const char *name; const Line *lines, *saturn; } films[] = {
-    {"OP01", op01, op01_saturn}, {"END01A", end01a}, {"END01B", end01b}, {"END02B1", end02b1}, {"END02B2", end02b2}, {"END03A", end03a}, {"END03B", end03b}, {"END04", end04},
+    {"OP01", op01, op01_saturn}, {"END01A", end01a}, {"END01B", end01b}, {"END02B1", end02b1}, {"END02B2", end02b2}, {"END03A", end03a}, {"END03B", end03b, end03b_saturn}, {"END04", end04},
 };
 static const Line *next;
+static int fades_at;                            /* when the chant does */
 
 void film_voices_begin(const char *name, int from_saturn) {
     unsigned i;
     next = 0;
+    fades_at = 0;
+    voice_under(-1000, 0, 0);
     voice_stop();
     for (i = 0; i < sizeof films / sizeof *films && settings.voices && voice_there(); i++) {
         if (!strcmp(films[i].name, name)) {
@@ -43,6 +52,18 @@ void film_voices_begin(const char *name, int from_saturn) {
 /* for each picture of the film: how much of it has been shown. A line waits until the one before is through. */
 void film_voices_at(double seconds) {
     voice_heard();
+    while (next && next->when && next->until < 0 && seconds * 10 >= next->when) {
+        voice_under(next->voice, next->until == LOOPS, next->until == LOOPS ? 45 : 100);
+        fades_at = next->until == LOOPS ? next->from : fades_at;
+        if (options.frames) {
+            host_log("film voice %d under the others, at %d", next->voice, (int)(seconds * 10));
+        }
+        next++;
+    }
+    if (fades_at && seconds * 10 >= fades_at) {
+        voice_under_fades(20);
+        fades_at = 0;
+    }
     if (next && next->when && seconds * 10 >= next->when && !voice_plays()) {
         if (options.frames) {
             host_log("film voice %d, wanted at %d, begins at %d", next->voice, next->when, (int)(seconds * 10));
@@ -54,6 +75,8 @@ void film_voices_at(double seconds) {
 
 void film_voices_end(void) {
     next = 0;
+    fades_at = 0;
+    voice_under_fades(1);
     voice_stop();
 }
 

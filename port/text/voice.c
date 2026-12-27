@@ -9,7 +9,7 @@
 #include "text.h"
 #include "image.h"
 
-enum { FIRST = 0xba, VOICES = 1934, TABLE = 5 * 2048, SLOW = 22050, FADE = 1300 };
+enum { FIRST = 0xba, EFFECTS = 157, VOICES = 1934, TABLE = 5 * 2048, SLOW = 22050, FADE = 1300 };
 static Image disc;
 static unsigned begins, places[TABLE / 4];
 static short *samples;                          /* what is being said */
@@ -57,7 +57,7 @@ static short *voice_read(int number, int *n) {
     unsigned long_, i, k;
     int one = 0, two = 0;
     *n = 0;
-    if (!disc.file || number < 0 || number >= VOICES) {
+    if (!disc.file || number < -EFFECTS || number >= VOICES) {      /* below 0: the effects that lie before them, in the same form (not all are as fast) */
         return 0;
     }
     long_ = (places[FIRST + number + 1] - places[FIRST + number]) * 2048;
@@ -169,8 +169,55 @@ int voice_more(int number, int from, int until) {
     return 1;
 }
 
+/* ---- a second one ---- */
+
+static short *under;
+static int under_all, under_at, under_loops, under_loud, under_left, under_fade;       /* under_left of under_fade: how much of the fading is still to come; 0 = it does not fade */
+
+void voice_under(int number, int loops, int percent) {
+    free(under);
+    under = voice_read(number, &under_all);
+    under_at = under_left = under_fade = 0;
+    under_loops = loops;
+    under_loud = percent;
+}
+
+void voice_under_fades(int tenths) {
+    if (under && !under_fade) {
+        under_left = under_fade = tenths * SLOW / 5;
+    }
+}
+
+static void under_mix(short *sound, int much, int loud) {
+    static int half;
+    for (; under && much; much--, sound += 2) {
+        int after = under_at + 1 < under_all ? under[under_at + 1] : under_loops ? under[0] : 0, s = half ? (under[under_at] + after) / 2 : under[under_at], c;
+        s = (int)((long long)s * loud * under_loud / 100 >> 16);
+        if (under_fade) {
+            s = (int)((long long)s * under_left / under_fade);
+            under_left--;
+        }
+        for (c = 0; c < 2; c++) {
+            int all = sound[c] + s;
+            sound[c] = all > 32767 ? 32767 : all < -32768 ? -32768 : all;
+        }
+        under_at += half;
+        half ^= 1;
+        if (under_at >= under_all && under_loops) {
+            under_at = 0;
+        }
+        if (under_at >= under_all || under_fade && under_left <= 0) {
+            free(under);
+            under = 0;
+        }
+    }
+}
+
 /* Adds it to the game's sound, 44,100 times a second: every other sample is worked out from the six around it. loud: 65536 = as it is */
 void voice_mix(short *sound, int much, int loud) {
+    if (unheard <= 12 || at >= count) {
+        under_mix(sound, much, loud);
+    }
     if (at < count && ++unheard > 12) {         /* the game stands still: so does the voice */
         if (unheard > 900) {
             at = count;

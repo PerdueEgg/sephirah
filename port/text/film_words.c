@@ -2,8 +2,8 @@
  *
  * Where and when those stand was measured once (gone[], numbers only). There the letters are looked for in each picture as it is shown, and painted over with what is around them. The new
  * ones are drawn over the picture at the window's own resolution (port/host/video.c). What they say: the remake's text, read from the player's disc, with the official translation; else ours,
- * translated from the Japanese. The last lines of the last film are not among the remake's texts, only among its recordings: they are ours, unless the player has written down what is
- * said there (movie-lines.txt beside the program: the film, when the line begins, the line; used with the official translation).
+ * translated from the Japanese. The last lines of the last film are not among the remake's texts, only among its recordings: with the official translation what is said there,
+ * written down by ear.
  *
  * Times are tenths of a second, places are dots of the film, which has 320 x 224. */
 #include <SDL3/SDL.h>
@@ -401,46 +401,43 @@ void film_words_clean(unsigned char *picture, int wide, int high) {
 #define SIZE 1.1f                               /* of the settings menu's letters: 17 dots high */
 #define LINE 17
 
-/* movie-lines.txt, a line each: "END04 1712 We are ..." */
-static const char *written_down(const Say *s) {
-    static struct { char film[12]; int from; char *text; } *lines;
-    static int count = -1;
-    int i;
-    if (count < 0) {
-        char name[1100], line[400];
-        FILE *f;
-        count = 0;
-        snprintf(name, sizeof name, "%s\\movie-lines.txt", host_folder());
-        f = fopen(name, "r");
-        while (f && fgets(line, sizeof line, f)) {
-            char film_name[12];
-            int from, at = 0;
-            if (sscanf(line, "%11s %d %n", film_name, &from, &at) >= 2 && at && line[at] > ' ') {
-                lines = realloc(lines, (count + 1) * sizeof *lines);
-                line[strcspn(line, "\r\n")] = 0;
-                strcpy(lines[count].film, film_name);
-                lines[count].from = from;
-                lines[count++].text = _strdup(line + at);
-            }
-        }
-        if (f) {
-            fclose(f);
-        }
-    }
-    for (i = 0; i < count; i++) {
-        if (lines[i].from == s->from && !strcmp(lines[i].film, film->name)) {
-            return lines[i].text;
+/* What the remake's voices say in the last lines of END04, by when ours begin. */
+static const struct { short from; const char *text; } by_ear[] = {
+    {1712, "We are one, yet we are separate..."},
+    {1745, "What will happen to us?"},
+    {1790, "Baroques are within everyone..."},
+    {1830, "Now, let us break through here."},
+    {1866, "Leaving the world in lunacy?"},
+    {1882, "Existing inside each and everyone..."},
+    {1914, "I am still me..."},
+    {1938, "Carrying that distortion with us..."},
+    {1980, "The purification of the world is a twisted fantasy in and of itself."},
+    {2010, "Then what do we do?"},
+    {2046, "Twisted ones, together..."},
+    {2096, "Without turning our eyes away from the distortion..."},
+    {2100, "From here we shall break free."},
+    {2132, "Gazing at each other."},
+    {2142, "But this is the world we created."},
+    {2195, "Steadfastly."},
+    {2256, "That is why."},
+    {2264, "Now, let us go."},
+};
+static const char *heard(const Say *s) {
+    unsigned i;
+    for (i = 0; i < sizeof by_ear / sizeof *by_ear; i++) {
+        if (by_ear[i].from == s->from) {
+            return by_ear[i].text;
         }
     }
-    return 0;
+    return s->own;
 }
 
 static const char *what_is_said(const Say *s) {
     static const Say *is[128];
     static char *said[128];
     int n = (int)(s - film->say);
-    if (settings.dialogue == 2 && !s->file && written_down(s)) {
-        return written_down(s);
+    if (settings.dialogue == 2 && s->how == 'f' && dialogue_have(2)) {
+        return heard(s);
     }
     if (settings.dialogue != 2 || !s->file || !dialogue_have(2) || n >= 128) {
         return s->own;

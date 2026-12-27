@@ -153,8 +153,8 @@ The PS1 movies have the better picture, the Saturn's the better sound: six of th
 (F1, Audio, Movie Audio). To see the Saturn's movies, with their different opening, choose them under F1, Graphics, Movies.
 
 The PS1 movies have the Japanese lines in the picture. *Movie Subtitles* (F1, Language) paints them over and writes English ones at the resolution of your window. They follow *Translation*: with *Official* they are the
-remake's, read from its disc, and fit the voices; with *Fan Translation* they are this project's own translation, because the fan patch has its movie lines only as pictures. So are the last 18 lines of the last movie in both cases, which the
-remake only speaks. If you write down what is said there, Sephirah shows it with *Official*: a file `movie-lines.txt` beside the program, each line the movie's name, the tenth of a second at which the line of this project begins, and the text (`END04 1712 ...`). The Saturn's movies have English subtitles with the patch's disc.
+remake's, read from its disc, and fit the voices; with *Fan Translation* they are this project's own translation, because the fan patch has its movie lines only as pictures. The last 18 lines of the last movie, which the
+remake only speaks, were written down by ear for *Official*. The Saturn's movies have English subtitles with the patch's disc.
 
 This needs the movies of the Japanese PS1 disc, because the patched disc has large English letters in all of its PS1 movies. If you play with the patched disc, Sephirah takes only the movies from the Japanese one:
 it finds it in the folders around it, or you can set it under F1, System, Japanese Disc. Without it the patched disc's movies are shown as they are. With the Japanese disc as the game's disc and *Official*, the patched one is not needed at all.
