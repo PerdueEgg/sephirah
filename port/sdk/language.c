@@ -862,6 +862,10 @@ void test_items(void) {
         memset(&item, 0, sizeof item);
         item_make(&item, strtoul(p, (char **)&p, 16));
         item.flags |= 0x8000;
+        if (*p == '-') {                        /* rotten */
+            item.flags |= 0x1000;
+            p++;
+        }
         bag_add(&item);
         if (*p == '+') {                        /* and on the item list */
             item_know(item.id);

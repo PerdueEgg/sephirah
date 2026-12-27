@@ -306,6 +306,11 @@ static char *from_fan(int file, unsigned at, const Translation *own) {
             if (c >= 0x97) {
                 say = c == 0x99 ? "%" : c == 0x97 ? "x" : "";
             }
+            if (c == 0x7b && s + 1 < end && s[1] == 0x7c) {      /* the patch's small picture for what has rotted, behind a dash: a word, as for the kinds */
+                to -= to > text && to[-1] == '-';
+                say = "(rotten)";
+                s++;
+            }
         }
         while (*say) {
             *to++ = *say++;
