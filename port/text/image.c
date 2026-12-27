@@ -2,12 +2,27 @@
 #include <stdio.h>
 #include <string.h>
 #include "image.h"
+#include "delta.h"
+
+static char base[1024];
+void image_base(const char *path) { snprintf(base, sizeof base, "%s", path ? path : ""); }
+
+static unsigned bytes(const Image *m, long long at, unsigned char *to, unsigned size) {
+    if (m->delta) {
+        return delta_read(m->delta, at, to, size);
+    }
+    return _fseeki64(m->file, at, SEEK_SET) ? 0 : (unsigned)fread(to, 1, size, m->file);
+}
+
+int image_raw(const Image *m, unsigned sector, unsigned char to[2336]) {
+    return m->file && m->step == 2352 && bytes(m, (long long)sector * 2352 + 16, to, 2336) == 2336;
+}
 
 void image_read(const Image *m, unsigned sector, unsigned size, unsigned char *to) {
     unsigned char s[2048];
     for (; size; sector++) {
         unsigned n = size < 2048 ? size : 2048;
-        if (_fseeki64(m->file, (long long)sector * m->step + m->skip, SEEK_SET) || fread(s, 1, 2048, m->file) != 2048) {
+        if (bytes(m, (long long)sector * m->step + m->skip, s, 2048) != 2048) {
             memset(s, 0, 2048);
         }
         memcpy(to, s, n);
@@ -23,6 +38,13 @@ int image_open(Image *m, const char *path) {
     unsigned char s[8];
     int i;
     m->file = path && *path ? fopen(path, "rb") : 0;
+    m->delta = 0;
+    if (m->file && delta_is(m->file)) {          /* a patch: the disc it is for has to be known */
+        m->delta = delta_open(m->file, base[0] ? fopen(base, "rb") : 0);
+        if (!m->delta) {
+            m->file = 0;
+        }
+    }
     for (i = 0; m->file && i < 3; i++) {
         m->step = steps[i][0];
         m->skip = steps[i][1];
@@ -31,18 +53,18 @@ int image_open(Image *m, const char *path) {
             return 1;
         }
     }
-    if (m->file) {
-        fclose(m->file);
-        m->file = 0;
-    }
+    image_close(m);
     return 0;
 }
 
 void image_close(Image *m) {
-    if (m->file) {
+    if (m->delta) {
+        delta_close(m->delta);                  /* (closes the file too) */
+    } else if (m->file) {
         fclose(m->file);
-        m->file = 0;
     }
+    m->file = 0;
+    m->delta = 0;
 }
 
 /* "MSG\\MSG0.MSB": 0 = there is none */

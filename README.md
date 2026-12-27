@@ -41,7 +41,7 @@ Start `sephirah.exe`. The first start opens a setup:
    |---|---|
    | Saturn version (Japan, T-33901G) | Saturn ruleset, dialogue, movies and movie audio |
    | PS2 version (USA) | official English dialogue and voice acting |
-   | PS1 with the English patch 1.0.2 | fan-translated dialogue, if the game disc is the Japanese one |
+   | English patch 1.0.2: the patch file itself (`.xdelta`), or a PS1 disc image with it applied | fan-translated dialogue, if the game disc is the Japanese one |
    | Japanese PS1 | movies without built-in text, if the game disc is the patched one |
 
 2. *Graphics*: Classic (240p, 4:3, 20 to 30 FPS) or Modern (high resolution, widescreen, high FPS)
@@ -213,7 +213,7 @@ The translation of the menus, items and messages is this project's own, with the
 
 **The conversations** are not part of this project. Sephirah reads them from a disc image of yours, and you can change between them at any time (F1, Language, Translation):
 
-- *Fan translation*: the PlayStation disc with the English patch 1.0.2 applied to it. The translation is by [The Nerve Tower](https://nervetower.neocities.org/), whose site also has
+- *Fan translation*: the English patch 1.0.2, either its `.xdelta` file as it is downloaded or a PlayStation disc image with it applied. With the Japanese disc as the game's disc the patch file is all that is needed: Sephirah reads the texts and item icons out of it and leaves its movies, which have English letters built in, so the Japanese movies get this project's subtitles. The translation is by [The Nerve Tower](https://nervetower.neocities.org/), whose site also has
   notes on the game's story and words; the patch is by Plissken. The names of things follow it too.
 - *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about nine of ten of the lines, those of its cutscenes included; where the remake says something else, the fan translation fills the gap. Without the fan translation, this project's own lines do.
 

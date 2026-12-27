@@ -320,6 +320,10 @@ static void look_in(const char *place, int deeper) {
             if (deeper && f.cFileName[0] != '.') {
                 look_in(name, 0);
             }
+        } else if (end && !_stricmp(end, ".xdelta") && f.nFileSizeLow > 1 << 20) {       /* the fans' patch by itself */
+            if (missing(1) && dialogue_open(1, name) > 0) {
+                other_keep(1);
+            }
         } else if (end && (!_stricmp(end, ".bin") || !_stricmp(end, ".iso") || !_stricmp(end, ".img")) && (f.nFileSizeHigh || f.nFileSizeLow > 100 << 20)) {
             for (which = 1; which <= 4; which++) {
                 if (missing(which) && dialogue_open(which, name) > 0) {
@@ -379,14 +383,15 @@ static void others_find(int again) {
 int host_choose_other(int which) {
     static char path[1024];
     OPENFILENAMEA o;
+    const char *end;
     int ok;
     memset(&o, 0, sizeof o);
     path[0] = 0;
     o.lStructSize = sizeof o;
-    o.lpstrFilter = which != 2 ? "Disc image (*.bin)\0*.bin;*.img\0" : "Disc image (*.iso)\0*.iso;*.bin\0";
+    o.lpstrFilter = which == 1 ? "Patch or patched disc image (*.xdelta, *.bin)\0*.xdelta;*.bin;*.img\0" : which != 2 ? "Disc image (*.bin)\0*.bin;*.img\0" : "Disc image (*.iso)\0*.iso;*.bin\0";
     o.lpstrFile = path;
     o.nMaxFile = sizeof path;
-    o.lpstrTitle = which == 1 ? "Select Fan Translation Disc Image (Track 1, Patch 1.0.2)" : which == 4 ? "Select Japanese PS1 Disc Image (Track 1)" : which == 3 ? "Select Baroque Saturn Disc Image (Track 1)" : "Select Baroque PS2 Disc Image (USA)";
+    o.lpstrTitle = which == 1 ? "Select Fan Patch 1.0.2 (.xdelta) or Patched Disc Image (Track 1)" : which == 4 ? "Select Japanese PS1 Disc Image (Track 1)" : which == 3 ? "Select Baroque Saturn Disc Image (Track 1)" : "Select Baroque PS2 Disc Image (USA)";
     o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY;
     if (!GetOpenFileNameA(&o)) {
         return 0;
@@ -396,8 +401,10 @@ int host_choose_other(int which) {
         other_keep(which);
         return 1;
     }
+    end = strrchr(path, '.');
     MessageBoxA(0, which == 1 ? (ok ? "Unsupported fan translation version. Version 1.0.2 is required."
-        : "Fan translation not found. Select Track 1 (.bin) with patch 1.0.2 applied.")
+        : end && !_stricmp(end, ".xdelta") ? "This patch cannot be used. It requires the original Japanese disc as the Game Disc."
+        : "Fan translation not found. Select patch 1.0.2 (.xdelta), or Track 1 (.bin) with it applied.")
         : which == 3 ? (ok ? "Unsupported Saturn disc version. Baroque for Saturn (Japan, T-33901G) is required." : "Not a Baroque Saturn disc image. Select Track 1 (.bin).")
         : which == 4 ? "Not the original Japanese PS1 disc image. Select Track 1 (.bin) without the patch." : "Not a disc image of the US PS2 version.", "Sephirah", MB_OK | MB_ICONWARNING);
     return 0;

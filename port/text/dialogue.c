@@ -158,7 +158,7 @@ static int japanese_open(const char *path) {
     }
     for (i = 0; i < 2; i++) {
         unsigned sum = 0x811c9dc5;
-        if (m.step != 2352 || _fseeki64(m.file, (long long)films[i].sector * 2352 + 16, SEEK_SET) || fread(d, 1, 2336, m.file) != 2336) {
+        if (m.delta || !image_raw(&m, films[i].sector, d)) {
             break;
         }
         for (k = 0; k < 2336; k++) {
@@ -219,12 +219,12 @@ int dialogue_open(int which, const char *path) {
 
 int dialogue_film_sector(unsigned sector, unsigned char to[2336]) {
     if (disc_is_patched() && japanese.file && (film_words_run() || !settings.film_words)) {
-        return !_fseeki64(japanese.file, (long long)sector * 2352 + 16, SEEK_SET) && fread(to, 1, 2336, japanese.file) == 2336;
+        return image_raw(&japanese, sector, to);
     }
     if (film_words_run() || !fan_image.file || !settings.film_words || !settings.english && !disc_is_patched() || fan_image.step != 2352) {
         return 0;
     }
-    return !_fseeki64(fan_image.file, (long long)sector * 2352 + 16, SEEK_SET) && fread(to, 1, 2336, fan_image.file) == 2336;
+    return image_raw(&fan_image, sector, to);
 }
 
 /* The patch's letters. In the names of things a small picture of two signs says what kind it is; here a word behind the name does. */
@@ -564,6 +564,9 @@ const Translation *dialogue_find(unsigned number, const Translation *own) {
     unsigned at, picture;
     int i;
     const struct Unsure *u = settings.dialogue == 2 ? unsure_of(number) : 0;
+    if (own && own->from == 4) {
+        return own;
+    }
     own = own && own->from == 3 && !remake && !fan[0] ? 0 : own;       /* conversations are Japanese then, all of them */
     if (u && u->as_remake()) {
         Translation *made = &unsure_made[u - unsure];

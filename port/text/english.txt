@@ -9,6 +9,7 @@
 #   =160       behind the number: the text is broken into lines of this many dots
 #   <A ~B      for messages that are put together from pieces ("Hungry Box" + "ate" + "Junk Sword"): A goes in front of the piece before it.
 #              Where the text stands alone it is B.
+#   !          in front of the number: used with every translation (messages about saving: the port has save slots, no memory card)
 #   ~          in front of the number: used instead of the other one with the Fan Translation (for what is not on its disc)
 #
 #   ?          in front of the number: only used if neither the fans' disc nor the remake's has an English text
@@ -233,32 +234,32 @@ c908903c It can't be fired after the purification
 2ec5c904 This suspended game is|deleted when you load it.|Suspend the game?
 c9b32941 Yes
 dbaaf6d2 No
-93c35dd8 Checking memory card
-f2437c15 Suspended game: SAVE|(will be overwritten!)|System data: new|(uses 1 block)
-c297572a Awakening data: SAVE|(will be overwritten!)|System data: new|(uses 1 block)
+!93c35dd8 Checking save slot
+!f2437c15 Suspended game: SAVE|(will be overwritten!)|System data: new
+!c297572a Awakening data: SAVE|(will be overwritten!)|System data: new
 0e86fbf0 Suspended game: SAVE|System data: SAVE|Both will be overwritten!
 c72876bf Awakening data: SAVE|System data: SAVE|Both will be overwritten!
-ace143f5 Suspended game: new|(uses 1 block)|System data: SAVE|(will be overwritten!)
-886d46da Suspended game: new|System data: new|(uses 2 blocks in all)
-346edaaa Awakening data: new|(uses 1 block)|System data: SAVE|(will be overwritten!)
-73e21f6b Awakening data: new|System data: new|(uses 2 blocks in all)
-c497d78a Memory card:|checking again
+!ace143f5 Suspended game: new|System data: SAVE|(will be overwritten!)
+!886d46da Suspended game: new|System data: new
+!346edaaa Awakening data: new|System data: SAVE|(will be overwritten!)
+!73e21f6b Awakening data: new|System data: new
+!c497d78a Save slot:|checking again
 306ee02d Save the system data?
-f8bdb1c1 System data will be made.|This needs 1 free block.|Make it?
+!f8bdb1c1 System data will be made.|Make it?
 9aca0ef2 Without system data the|ranking and other records|can't be kept.|Go on without it?
 064d7441 If you don't save the|system data, the ranking|and other records are lost.|Go on without saving?
-0c57518c Saving the awakening data.|Please don't remove|the memory card.
-fe655167 Saving the suspended game.|Please don't remove|the memory card.
-a32ca577 Saving the system data.|Please don't remove|the memory card.
-38b10281 There is no memory card!
-57811c2f The memory card|can't be reached!
-17ccb78e Saving this takes 1 block.|Save it?
-1e2d7db9 New data takes 1 block.|There isn't enough space|on the memory card!
-07410d55 New data takes 2 blocks.|There isn't enough space|on the memory card!
-19c8c1bd The memory card is|not formatted.
+!0c57518c Saving the awakening data.|Please don't close|the game.
+!fe655167 Saving the suspended game.|Please don't close|the game.
+!a32ca577 Saving the system data.|Please don't close|the game.
+!38b10281 The save file can't be found!
+!57811c2f The save file|can't be reached!
+!17ccb78e Save it?
+!1e2d7db9 There isn't enough space|to save!
+!07410d55 There isn't enough space|to save!
+!19c8c1bd The save file|can't be used.
 9b0ca3b3 Format it
 606e3758 Don't format it
-a6e33fb7 Formatting the memory card.|Please don't remove it.
+!a6e33fb7 Preparing the save file.|Please don't close the game.
 f6bc9e07 Saving failed!
 23088cd3 Formatting failed!
 d62b0ca8 Record your progress|up to here?
@@ -331,18 +332,18 @@ f7b4449d Off
 a54b1be1 Which slot do you|want to use?
 0591c431 Slot 1
 0691c5c4 Slot 2
-853271fa Checking memory card
-41f71625 Loading the awakening data.|Please don't remove|the memory card!
-e3a55bd8 Loading the suspended game.|Please don't remove|the memory card!
-56946242 Deleting the suspended game.|Please don't remove|the memory card!
-ee4946c7 Making the system data.|Please don't remove|the memory card!
-c4578cf4 Saving the system data.|Please don't remove|the memory card!
+!853271fa Checking save slot
+!41f71625 Loading the awakening data.|Please don't close|the game!
+!e3a55bd8 Loading the suspended game.|Please don't close|the game!
+!56946242 Deleting the suspended game.|Please don't close|the game!
+!ee4946c7 Making the system data.|Please don't close|the game!
+!c4578cf4 Saving the system data.|Please don't close|the game!
 645169b9 There already is system data.|Overwrite it?
 3f5560d5 Overwrite the system data
 fbcb2e38 Load this system data
-b1cced7f Loading the system data.|Please don't remove the memory card.
-99b40da7 There is no memory card!
-9ba70914 The memory card is broken!
+!b1cced7f Loading the system data.|Please don't close the game.
+!99b40da7 The save file can't be found!
+!9ba70914 The save file is broken!
 1e5f1f78 There is no system data.|Make it now?
 e5f6f6ec Make system data
 a68bc36d Don't make system data
@@ -351,22 +352,22 @@ c609f153 Yes
 a0228c96 No
 51b6e7bb Suspended game: LOAD|It is deleted after|loading!
 6c12e7d7 Awakening data: LOAD|The game goes on from|your last awakening.
-a4c8e9db The memory card is|not formatted.
+!a4c8e9db The save file|can't be used.
 c7e5b2c9 Format it
-a043e848 Formatting.|Please don't remove|the memory card!
+!a043e848 Preparing.|Please don't close|the game!
 0ed7f032 Formatting failed
 858a54c5 Load it now?
-9695a89f Loading.|Please don't remove|the memory card.
+!9695a89f Loading.|Please don't close|the game.
 55af9d4e Loading failed
 e99160c8 Loaded
 f6bcab76 There is no save data
 778b2358 There is no awakening data
 df434339 There is no suspended game
-baaabdd0 The save data is broken.|Please use another|memory card.
+!baaabdd0 The save data is broken.|Please use another|save slot.
 74bba33d Save it now?
 2f116db5 There already is save data.|May it be overwritten?
-114c4083 New data takes 1 block.|There isn't enough space|on the memory card!
-8a4f357f New data takes 2 blocks.|There isn't enough space|on the memory card!
+!114c4083 There isn't enough space|to save!
+!8a4f357f There isn't enough space|to save!
 3f53aec6 Saving failed
 c1caaf60 Saved
 75d279d6 Scene List
@@ -377,10 +378,10 @@ c1caaf60 Saved
 9f481a82 Go to the title screen without saving
 783289c6 There already is awakening data.|Overwrite it?
 b2582faa End the game without saving|the awakening data?
-b3769d44 Saving the awakening data.|Please don't remove the memory card.
-9a4011a7 Saving the system data.|Please don't remove the memory card.
-0f2445c9 System data: new|(uses 1 block)
-2140915d New data takes 1 block.|There isn't enough space|on the memory card!
+!b3769d44 Saving the awakening data.|Please don't close the game.
+!9a4011a7 Saving the system data.|Please don't close the game.
+!0f2445c9 System data: new
+!2140915d There isn't enough space|to save!
 e015c562 There is no system data.|The game starts with the default settings.
 d5719711 There is no system data.|The game goes on with the default settings.
 3d543182 There is no system data.|All settings return to default.
@@ -388,8 +389,8 @@ d5719711 There is no system data.|The game goes on with the default settings.
 8a5a8f18 The suspended game is broken!
 cde33d85 The awakening data is broken!
 317d727b Saving the settings
-c114511c Saving the system data.|Please don't remove|the memory card!
-6607f7d0 Memory card: checking again
+!c114511c Saving the system data.|Please don't close|the game!
+!6607f7d0 Save slot: checking again
 
 # ITEM.MSB: the items, each name with what is said about it
 ca86d39a Junk Sword

@@ -6,6 +6,8 @@
 #include "controls.h"
 #include "../text/text.h"
 
+extern void image_base(const char *path);
+
 static FILE *disc;
 
 typedef struct { char name[64]; unsigned sector, size; } File;
@@ -120,6 +122,7 @@ int disc_open(const char *path, char *why, int size) {
         patched = 1;
         host_log("the disc has the English patch");
     }
+    image_base(patched ? "" : bin);              /* the fans' patch by itself is read through this disc (port/text/delta.c) */
     return 1;
 }
 
