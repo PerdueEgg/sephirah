@@ -52,7 +52,7 @@ static const Row language[] = {
     {"Language", "Language of all text.", &settings.english, SWITCH, 0, 1, 1, languages},
     {"Translation", "Fan Translation requires the fan patch. Official uses the names and dialogue of the PS2 version and requires its disc.", &settings.dialogue, NAMED, 1, 2, 1, talks},
     {"Item Icons", "Shows the fan translation's item type icons before item names. Requires the fan patch.", &settings.item_icons, SWITCH, 0, 1, 1, on_off},
-    {"Movie Subtitles", "Shows English subtitles in movies. If the Game Disc has the fan patch, the Japanese Disc is required for them to follow Translation.", &settings.film_words, SWITCH, 0, 1, 1, on_off},
+    {"Movie Subtitles", "Shows English subtitles in movies. If the PS1 Disc has the fan patch, the Japanese Disc is required for them to follow Translation.", &settings.film_words, SWITCH, 0, 1, 1, on_off},
 };
 static const Row display[] = {
     {"Fullscreen", "Borderless fullscreen at desktop resolution. Toggle with F11 or Alt+Enter.", &settings.fullscreen, SWITCH, 0, 1, 1, on_off},
@@ -106,12 +106,12 @@ static const Row handling[] = {
     {"Vibration", "Controller vibration when hit, knocked back, poisoned or killed.", &settings.vibration, SWITCH, 0, 1, 1, on_off},
 };
 static const Row computer[] = {
-    {"Game Disc", "PS1 disc image, Japanese or with fan patch 1.0.2 applied. Selecting another restarts the program; unsaved progress is lost.", 0, OTHER_DISC},
+    {"PS1 Disc", "PS1 disc image, Japanese or with fan patch 1.0.2 applied. Selecting another restarts the program; unsaved progress is lost.", 0, OTHER_DISC},
     {"Fan Patch", "Fan translation patch 1.0.2 (.xdelta), or Track 1 (.bin) of a disc with it applied. Used for dialogue and names.", 0, ENGLISH_DISC, 1},
     {"Saturn Disc", "Track 1 (.bin) of the Japanese Saturn disc. Used for the Saturn ruleset and movies.", 0, ENGLISH_DISC, 3},
     {"Saturn Fan Patch", "Fan translation patch for the Saturn disc (.xdelta), or Track 1 (.bin) of a disc with it applied. Used for movie subtitles and Saturn dialogue.", 0, ENGLISH_DISC, 5},
     {"PS2 Disc", "Disc image (.iso) of the US PS2 version. Used for the official dialogue and voice acting.", 0, ENGLISH_DISC, 2},
-    {"Japanese Disc", "Track 1 (.bin) of the original PS1 disc. Provides movies without built-in English text when the Game Disc has the fan patch.", 0, ENGLISH_DISC, 4},
+    {"Japanese Disc", "Track 1 (.bin) of the original PS1 disc. Provides movies without built-in English text when the PS1 Disc has the fan patch.", 0, ENGLISH_DISC, 4},
     {"Setup Guide", "Opens the first-launch setup again. The program restarts; unsaved progress is lost.", 0, SETUP_AGAIN},
     {"Quit Game", "Closes the program. Unsaved progress is lost.", 0, QUIT},
 };
@@ -162,21 +162,21 @@ static const char *const card_helps[][4] = {
 };
 static Row setup_discs[] = {
     {"Welcome! Sephirah reads the game from your own disc images.", "", 0, HEADING},
-    {"Game Disc", "PS1 disc image, Japanese or with fan patch 1.0.2 applied. Disc images near the program are found automatically.", 0, GAME_DISC},
-    {"Saturn Disc", "Track 1 (.bin) of the Japanese Saturn disc.", 0, ENGLISH_DISC, 3},
-    {"PS2 Disc", "Disc image (.iso) of the US PS2 version.", 0, ENGLISH_DISC, 2},
-    {"Saturn Fan Patch", "Fan translation patch for the Saturn disc (.xdelta), or Track 1 (.bin) of a disc with it applied.", 0, ENGLISH_DISC, 5},
+    {"PS1 Disc", "PS1 disc image, Japanese or with fan patch 1.0.2 applied. Disc images near the program are found automatically.", 0, GAME_DISC},
     {"", "", 0, ENGLISH_DISC, 1},               /* patch_row() */
+    {"Saturn Disc", "Track 1 (.bin) of the Japanese Saturn disc.", 0, ENGLISH_DISC, 3},
+    {"Saturn Fan Patch", "Fan translation patch for the Saturn disc (.xdelta), or Track 1 (.bin) of a disc with it applied.", 0, ENGLISH_DISC, 5},
+    {"PS2 Disc", "Disc image (.iso) of the US PS2 version.", 0, ENGLISH_DISC, 2},
     {"Next", "Goes to the next page.", 0, NEXT},
 };
 /* Beside a Japanese disc it is the patch that adds something, beside a patched one the Japanese one. */
 static void patch_row(void) {
     static const Row either[2] = {{"Fan Patch", "Fan translation patch 1.0.2 (.xdelta), or Track 1 (.bin) of a disc with it applied.", 0, ENGLISH_DISC, 1},
         {"Japanese Disc", "Track 1 (.bin) of the original PS1 disc.", 0, ENGLISH_DISC, 4}};
-    setup_discs[sizeof setup_discs / sizeof *setup_discs - 2] = either[host_game_disc() == 2];
+    setup_discs[2] = either[host_game_disc() == 2];
 }
-static const char *const disc_adds[] = {"Required. Japanese (SLPM-86341) or fan-patched.", "Fan-translated dialogue, for a Japanese Game Disc.", "Official English dialogue and voice acting.",
-    "Saturn ruleset, dialogue, movies and movie audio.", "Movies without built-in text, for a patched Game Disc.",
+static const char *const disc_adds[] = {"Required. Japanese (SLPM-86341) or fan-patched.", "Fan-translated dialogue, for a Japanese PS1 Disc.", "Official English dialogue and voice acting.",
+    "Saturn ruleset, dialogue, movies and movie audio.", "Movies without built-in text, for a patched PS1 Disc.",
     "Fan-translated subtitles and dialogue of the Saturn version."};
 static Row setup_graphics[12], setup_controls[18], setup_presets[12];
 static const Row setup_finish[] = {
@@ -331,6 +331,7 @@ static void cards_set(int which, int k) {
         parts_set(look_parts, COUNT(look_parts), k);
     } else if (settings.modern != k) {
         settings.modern = k;
+        settings.look = k;                      /* only the modern ones can look up and down */
         settings_default_controls();
     }
 }
@@ -352,7 +353,7 @@ static void setup_rows(void) {
         *const control_at[] = {&settings.look, &settings.mouse_speed, &settings.mouse_invert, &settings.stick_speed};
     static const struct { const int *const *at; int count, kind; Row *to; } made[] = {{graphics_at, COUNT(graphics_at), CARDS_GRAPHICS, setup_graphics}, {preset_at, COUNT(preset_at), CARDS_PRESET, setup_presets},
         {control_at, COUNT(control_at), CARDS_CONTROLS, setup_controls}};
-    static const int keys[] = {ATTACK, THROW, ITEM_BACK, ITEM_NEXT, ITEMS, MAP, ACCEPT, CANCEL};
+    static const int keys[] = {ATTACK, ITEMS, MAP, ACCEPT, CANCEL};      /* as many as the page has room for */
     int i, k, n, m;
     for (i = 0; i < COUNT(made); i++) {
         Row *to = made[i].to;
@@ -384,7 +385,11 @@ static void change(const Row *r, int by, int round) {
     if (r->kind == SWITCH || r->kind == OTHER_KEYS) {
         *r->at = !*r->at;
         if (r->kind == OTHER_KEYS) {
+            settings.look = settings.modern;
             settings_default_controls();
+        }
+        if (r->at == &settings.look && !settings.modern) {
+            settings.look = 0;
         }
     } else if (r->kind == PERCENT || r->kind == WARP_NUMBER || r->kind == WARP_NAMED) {
         *r->at += by * r->step;

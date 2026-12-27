@@ -35,11 +35,11 @@ Start `sephirah.exe`. The first start opens a setup:
 
    | Disc | Adds |
    |---|---|
-   | Saturn version (Japan, T-33901G) | Saturn ruleset, dialogue, movies and movie audio |
-   | PS2 version (USA) | official English dialogue and voice acting |
    | English patch 1.0.2: the patch file itself (`.xdelta`), or a PS1 disc image with it applied | fan-translated dialogue, if the game disc is the Japanese one |
    | Japanese PS1 | movies without built-in text, if the game disc is the patched one |
+   | Saturn version (Japan, T-33901G) | Saturn ruleset, dialogue, movies and movie audio |
    | English patch for the Saturn version, 1.0.0 or 1.0.1: the patch file itself (`.xdelta`), or a Saturn disc image with it applied | the fan translation's subtitles in the Saturn movies, and fan-translated Saturn dialogue |
+   | PS2 version (USA) | official English dialogue and voice acting |
 
 2. *Graphics*: Classic (240p, 4:3, 20 to 30 FPS) or Modern (high resolution, widescreen, high FPS)
 3. *Controls*: Classic (PS1 buttons) or Modern (mouse or two sticks)

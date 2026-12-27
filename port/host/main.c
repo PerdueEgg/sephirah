@@ -432,7 +432,7 @@ int host_choose_other(int which) {
     }
     end = strrchr(path, '.');
     MessageBoxA(0, which == 1 ? (ok ? "Unsupported fan translation version. Version 1.0.2 is required."
-        : end && !_stricmp(end, ".xdelta") ? "This patch cannot be used. It requires the original Japanese disc as the Game Disc."
+        : end && !_stricmp(end, ".xdelta") ? "This patch cannot be used. It requires the original Japanese disc as the PS1 Disc."
         : "Fan translation not found. Select patch 1.0.2 (.xdelta), or Track 1 (.bin) with it applied.")
         : which == 3 ? (ok ? "Unsupported Saturn disc version. Baroque for Saturn (Japan, T-33901G) is required." : "Not a Baroque Saturn disc image. Select Track 1 (.bin).")
         : which == 5 ? (ok ? "Unsupported fan patch version for the Saturn disc." : end && !_stricmp(end, ".xdelta") ? "This patch cannot be used. It requires the original Japanese Saturn disc as the Saturn Disc."
