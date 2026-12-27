@@ -13,6 +13,7 @@
 #define TICKS 240
 
 extern void host_log(const char *format, ...);
+extern void limits_note(int kind);
 
 /* ---- the chip's memory: blocks from 0x1010 on ---- */
 
@@ -506,7 +507,11 @@ static void note_on(s32 id, Sequence *s, s32 note, s32 velocity) {
         }
         v = voice_find(tone[0]);
         if (v >= VOICES) {
+            limits_note(8);
             continue;
+        }
+        if (voices[v].key && spu_read(R(v, SPU_V_ENVX))) {
+            limits_note(7);
         }
         p = &voices[v];
         p->key = 1;
@@ -774,6 +779,7 @@ s16 SsSepOpen(void *addr, s16 bank, s16 count) {
     for (id = 0; id < seps && seps_open & (1 << id); id++) {
     }
     if (id == seps || count > per_sep) {
+        limits_note(9);
         return -1;
     }
     seps_open |= 1 << id;

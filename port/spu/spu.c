@@ -269,8 +269,18 @@ static void voice_decode(Voice *v) {
     spu_adpcm_decode(block, &v->buf[3], v->hist);
 }
 
+/* Sephirah: a voice that still sounds when it is given its next note stops dead, which is heard as a click (the console does the same). What it played last dies
+ * away over a few thousandths of a second instead. Only what is heard: the chip's state is as ever. */
+static int voice_heard[SPU_VOICES][2], cut_tail[2]; /* the last sample of each voice, each side; what is left of the cut ones (<< 8) */
+
 static void voice_key_on(int n) {
     Voice *v = &spu.voice[n];
+
+    if (v->phase != ENV_OFF) {
+        cut_tail[0] += voice_heard[n][0] * 256;
+        cut_tail[1] += voice_heard[n][1] * 256;
+    }
+    voice_heard[n][0] = voice_heard[n][1] = 0;
 
     v->addr = (uint32_t)v->start << 3;
     v->counter = 0;
@@ -1215,6 +1225,8 @@ void spu_render(int16_t *out, int frames) {
             if (!((voices_silenced >> n) & 1)) { /* (what is heard only) */
                 dry_l += sl;
                 dry_r += sr;
+                voice_heard[n][0] = sl;
+                voice_heard[n][1] = sr;
             }
             if ((eon >> n) & 1) {
                 wet_l += sl;
@@ -1227,6 +1239,10 @@ void spu_render(int16_t *out, int frames) {
             if (n == 1) capture(0x800, s);
             if (n == 3) capture(0xc00, s);
         }
+        dry_l += cut_tail[0] / 256;
+        dry_r += cut_tail[1] / 256;
+        cut_tail[0] -= cut_tail[0] / 128;
+        cut_tail[1] -= cut_tail[1] / 128;
         /* what is heard of the voices: at the player's Sound Effects volume (this sum feeds nothing else) */
         if (voice_gain != voice_gain_target) {
             voice_gain = spu_gain_follow(voice_gain, voice_gain_target);

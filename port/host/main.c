@@ -37,6 +37,7 @@ void host_end(const char *why) {
             MessageBoxA(0, why, "Sephirah", MB_OK | MB_ICONINFORMATION);
         }
     }
+    limits_report();
     host_log("%u pictures, %d functions missing", video_blanks(), patch_missing());
     ExitProcess(why ? 1 : 0);
 }
@@ -491,6 +492,9 @@ int main(int argc, char **argv) {
         } else if (!strcmp(argv[i], "--fast")) {
             options.fast = 1;
         }
+    }
+    if (!log_file && !options.frames) {         /* a folder that only an administrator may change, or a disc that cannot be written */
+        MessageBoxA(0, "Sephirah cannot write to its folder. Settings and saves will not be kept.\n\nMove the folder somewhere you can save files, such as Documents.", "Sephirah", MB_OK | MB_ICONWARNING);
     }
     AddVectoredExceptionHandler(1, crashed);
     if (!k) {

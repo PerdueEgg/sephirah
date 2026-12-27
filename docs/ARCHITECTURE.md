@@ -287,6 +287,8 @@ The settings of the title program and the brightness of `BRIGHT.BIN` are the one
 
 The sound chip has 8 voices more than the console's 24 (`SPU_VOICES`; registers from 0x400). Only the pieces use them (`OURS` in `port/sdk/sound.c`), and only when their own 17 are taken: the console then cuts off a note that still sounds, which was heard as a crackle in the menu chime in town, where the wind keeps 11 voices.
 
+**Limits** (`port/sdk/limits.c`). Where the game runs out of room (creatures, effects, voices, pieces of sound) is counted and written to `sephirah.log` when the program ends; in test runs also when it happens, once a floor. Nothing is changed there. A voice that is given its next note while it still sounds does not stop dead: `cut_tail` in `port/spu/spu.c` lets its last sample die away, so that there is no click.
+
 **Bug fixes** (`port/sdk/fixes.c`; F1, Gameplay). Four slips of the original that show in play are mended there, each by a function that stands before the game's own or in its place; the file's comments say what was wrong. The light's table (`light_table_build`) is written again whenever the switch changes. Known slips that never show are left as they are, and listed at the top of the file.
 
 The controller's motors are run by `port/sdk/rumble.c`, not by the game: the PS1 has one use for them (a hit), the PS2 version has four, and those are followed here (hit, pushed back, harm without a flinch, death), with its strengths and times.

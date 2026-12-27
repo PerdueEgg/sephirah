@@ -33,6 +33,7 @@ extern void cheat_bits_get(void), cheat_bits_get_from_top(void), cheat_half_get_
 extern void depth_gauge_draw_all(void), depth_gauge_update(void), depth_card_status_draw(void), depth_tiles_draw(void), map_player_update(void), map_wait_release(void);
 extern void fixes_camera_set_eye(int x, int y, int z), fixes_light_table_build(void);
 extern void *place_fool_flame_away;
+extern void limits_actor_add(void), limits_big_effect_add(void), limits_small_effect_add(void), limits_carried_add(void), limits_clut_fade_find_free(void);
 extern int rumble_hit(unsigned char strength, short frames), rumble_ready(void);
 extern void rumble_stop(void), rumble_die(void *player);
 static void *instead(const char *name) {
@@ -52,6 +53,7 @@ static void *instead(const char *name) {
     {"list_move", pointer_list_move}, {"chest_move", pointer_chest_move}, {"item_menu_choose", pointer_item_menu}, {"leave_ask", pointer_leave_ask}, {"card_menu_step", pointer_card_menu}, {"title_menu", pointer_title_menu}, {"start_menu", pointer_start_menu}, {"options_screen", pointer_options}, {"buttons_screen", pointer_buttons}, {"films_gallery", pointer_films}, {"items_gallery", pointer_items}, {"cards_gallery", pointer_cards}, {"scores_screen", pointer_scores}, {"save_copy_screen", pointer_save_copy}, {"save_load_screen", pointer_save_load}, {"save_make_screen", pointer_save_make}, {"save_check_screen", pointer_save_check}, {"save_before_name_screen", pointer_save_before_name}, {"save_menu_run", pointer_save_menu}, {"save_begin", slots_save_begin}, {"sound_settings_apply", options_sound_apply}, {"bright_main", options_bright},
         {"bits_get", cheat_bits_get}, {"bits_get_from_top", cheat_bits_get_from_top}, {"half_get_bit", cheat_half_get_bit}, {"film_show", cheat_film_show},
         {"gauge_draw_all", depth_gauge_draw_all}, {"gauge_update", depth_gauge_update}, {"card_status_draw", depth_card_status_draw}, {"tiles_draw", depth_tiles_draw},
+        {"actor_add", limits_actor_add}, {"big_effect_add", limits_big_effect_add}, {"small_effect_add", limits_small_effect_add}, {"carried_add", limits_carried_add}, {"clut_fade_find_free", limits_clut_fade_find_free},
         {"camera_set_eye", fixes_camera_set_eye}, {"light_table_build", fixes_light_table_build},
         {"motor_set", rumble_hit}, {"motor_ready", rumble_ready}, {"motor_stop", rumble_stop}, {"player_die", rumble_die},
         {"player_update", map_player_update}, {"menu_wait_release", map_wait_release}, {0, 0},

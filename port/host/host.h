@@ -19,6 +19,7 @@ int memory_start(void);                         /* the console's memory at the c
 void patch_guest(const PortFunction *list);
 void patch_program(const PortFunction *list);   /* our functions over the originals of a program that was just loaded */
 void *patch_at(const char *name);
+void limits_note(int kind), limits_report(void);     /* port/sdk/limits.c */
 int patch_missing(void);                        /* how many functions were called that do not exist yet */
 
 /* disc.c */
