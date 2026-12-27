@@ -256,10 +256,11 @@ void walk_player(Actor *player) {
 /* The camera. Looking up and down ends by itself when something else moves the player: a death, the lift, a scene. */
 void walk_camera_turn(s32 x, s32 y, s32 z) {
     static u16 region;
-    extern void warp_tick(void), options_follow(void);
+    extern void warp_tick(void), options_follow(void), fixes_follow(void);
     s32 own = g_player.update == player_update || g_player.update == player_pushed_back;
     warp_tick();
     options_follow();
+    fixes_follow();
     if (g_task) {
         controls_doing(DOING_MENU, g_state.buttons);
     }

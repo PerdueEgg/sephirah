@@ -287,6 +287,8 @@ The settings of the title program and the brightness of `BRIGHT.BIN` are the one
 
 The sound chip has 8 voices more than the console's 24 (`SPU_VOICES`; registers from 0x400). Only the pieces use them (`OURS` in `port/sdk/sound.c`), and only when their own 17 are taken: the console then cuts off a note that still sounds, which was heard as a crackle in the menu chime in town, where the wind keeps 11 voices.
 
+**Bug fixes** (`port/sdk/fixes.c`; F1, Gameplay). Four slips of the original that show in play are mended there, each by a function that stands before the game's own or in its place; the file's comments say what was wrong. The light's table (`light_table_build`) is written again whenever the switch changes. Known slips that never show are left as they are, and listed at the top of the file.
+
 The controller's motors are run by `port/sdk/rumble.c`, not by the game: the PS1 has one use for them (a hit), the PS2 version has four, and those are followed here (hit, pushed back, harm without a flinch, death), with its strengths and times.
 
 Brightness is a factor of the game's light, 0.23 to 2.23 with 1.23 as the middle. With the PlayStation's light it multiplies, as on the console. On the Saturn the same number, with the same range, goes into its sum (`corner + 32 * light - 32`), so that one end is black and the other is fog. Here the finished color is multiplied instead, less so the brighter it is; a tenth of what is added goes into the sum, for the shadows (`scene_fragment` in `port/render/shaders.h`).

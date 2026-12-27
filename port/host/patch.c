@@ -31,6 +31,8 @@ extern void restored_room_sounds(void), warp_floor_choose(void), warp_status_scr
 extern void slots_save_begin(void), options_sound_apply(void), options_bright(void);
 extern void cheat_bits_get(void), cheat_bits_get_from_top(void), cheat_half_get_bit(void), cheat_film_show(void);
 extern void depth_gauge_draw_all(void), depth_gauge_update(void), depth_card_status_draw(void), depth_tiles_draw(void), map_player_update(void), map_wait_release(void);
+extern void fixes_camera_set_eye(int x, int y, int z), fixes_light_table_build(void);
+extern void *place_fool_flame_away;
 extern int rumble_hit(unsigned char strength, short frames), rumble_ready(void);
 extern void rumble_stop(void), rumble_die(void *player);
 static void *instead(const char *name) {
@@ -50,6 +52,7 @@ static void *instead(const char *name) {
     {"list_move", pointer_list_move}, {"chest_move", pointer_chest_move}, {"item_menu_choose", pointer_item_menu}, {"leave_ask", pointer_leave_ask}, {"card_menu_step", pointer_card_menu}, {"title_menu", pointer_title_menu}, {"start_menu", pointer_start_menu}, {"options_screen", pointer_options}, {"buttons_screen", pointer_buttons}, {"films_gallery", pointer_films}, {"items_gallery", pointer_items}, {"cards_gallery", pointer_cards}, {"scores_screen", pointer_scores}, {"save_copy_screen", pointer_save_copy}, {"save_load_screen", pointer_save_load}, {"save_make_screen", pointer_save_make}, {"save_check_screen", pointer_save_check}, {"save_before_name_screen", pointer_save_before_name}, {"save_menu_run", pointer_save_menu}, {"save_begin", slots_save_begin}, {"sound_settings_apply", options_sound_apply}, {"bright_main", options_bright},
         {"bits_get", cheat_bits_get}, {"bits_get_from_top", cheat_bits_get_from_top}, {"half_get_bit", cheat_half_get_bit}, {"film_show", cheat_film_show},
         {"gauge_draw_all", depth_gauge_draw_all}, {"gauge_update", depth_gauge_update}, {"card_status_draw", depth_card_status_draw}, {"tiles_draw", depth_tiles_draw},
+        {"camera_set_eye", fixes_camera_set_eye}, {"light_table_build", fixes_light_table_build},
         {"motor_set", rumble_hit}, {"motor_ready", rumble_ready}, {"motor_stop", rumble_stop}, {"player_die", rumble_die},
         {"player_update", map_player_update}, {"menu_wait_release", map_wait_release}, {0, 0},
     };
@@ -74,6 +77,7 @@ BEFORE(bf13_square_tremble, square_tremble) BEFORE(bf13_square_spin, square_spin
 BEFORE(reaper_blade_thrown, reaper_blade_thrown) BEFORE(absolute_god_feather, absolute_god_feather) BEFORE(tower_choose, tower_choose)
 BEFORE(archangel_5_make, archangel_5) BEFORE(collector_1_make, collector_1) BEFORE(collector_2_make, collector_2) BEFORE(collector_3_make, collector_3) BEFORE(collector_4_make, collector_4)
 BEFORE(collector_note_hit, collector_note_hit) BEFORE(ground_knows_20_items, ground_knows_20_items)
+BEFORE(temperance_hit, temperance_hit) BEFORE(temperance_b_hit, temperance_b_hit) BEFORE(fool_flames, fool_flames) BEFORE(angelicus6_07, angelicus6_07)
 BEFORE(collector_9_make, collector_9) BEFORE(collector_5_make, collector_5) BEFORE(collector_6_make, collector_6) BEFORE(collector_7_make, collector_7) BEFORE(collector_8_make, collector_8)
 static const struct { const char *name; void **before; void *function; } befores[] = {
 #define ROW(name, stands) {#name, &before_##name, restored_##stands}
@@ -82,6 +86,7 @@ static const struct { const char *name; void **before; void *function; } befores
     ROW(reaper_blade_thrown, reaper_blade_thrown), ROW(absolute_god_feather, absolute_god_feather), ROW(tower_choose, tower_choose),
     ROW(archangel_5_make, archangel_5), ROW(collector_1_make, collector_1), ROW(collector_2_make, collector_2), ROW(collector_3_make, collector_3), ROW(collector_4_make, collector_4),
     ROW(collector_note_hit, collector_note_hit), ROW(ground_knows_20_items, ground_knows_20_items),
+    ROW(temperance_hit, temperance_hit), ROW(temperance_b_hit, temperance_b_hit), ROW(fool_flames, fool_flames), ROW(angelicus6_07, angelicus6_07),
     ROW(collector_9_make, collector_9), ROW(collector_5_make, collector_5), ROW(collector_6_make, collector_6), ROW(collector_7_make, collector_7), ROW(collector_8_make, collector_8), {0, 0, 0},
 };
 static const PortFunction *last_list;
@@ -109,6 +114,9 @@ static void write_over(const PortFunction *list) {
     for (; list->at; list++) {
         unsigned char *at = (unsigned char *)list->at;
         unsigned to = (unsigned)list->function;
+        if (list->name && !strcmp(list->name, "fool_flame_away")) {
+            place_fool_flame_away = at;
+        }
         if (list->name && instead(list->name)) {
             to = (unsigned)instead(list->name);
         }

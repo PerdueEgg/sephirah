@@ -40,6 +40,7 @@ static const Row gameplay[] = {
     {"Default Ruleset", RULESET_HELP, &settings.ruleset, SWITCH, 0, 1, 1, lights},
     {"Skip Movies", "Press Start to skip any movie. When off, only movies you have already seen can be skipped.", &settings.skip_films, SWITCH, 0, 1, 1, on_off},
     {"Old Suspends", "Delete removes a slot's suspended game when a newer awakening is saved. Keep: original behavior.", &settings.old_suspends, SWITCH, 0, 1, 1, suspends},
+    {"Bug Fixes", "Fixes mistakes in the original game's code. Off: original behavior.", &settings.fixes, SWITCH, 0, 1, 1, on_off},
     {"Scene List Fix", "Prevents a scene from being permanently missed. Off: original behavior.", &settings.missable, SWITCH, 0, 1, 1, on_off},
     {"Cut Items", "Adds eight cut items to the items you can find: two wings, two torturers, two bones, a parasite and a box.", &settings.cut_items, SWITCH, 0, 1, 1, on_off},
     {"Menu Memory", "Remember reopens the inventory at the last selected item. Default starts at the top.", &settings.menu_memory, SWITCH, 0, 1, 1, memories},

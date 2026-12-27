@@ -91,6 +91,13 @@ Some features of the Saturn original are missing from the PS1 version. These are
 
 *Grates* (F1, Graphics): the metal grates of floors 1 to 9. PS1 has a redrawn lattice, Saturn the original slats. No Saturn disc is needed.
 
+*Bug Fixes* (F1, Gameplay; on by default) mends mistakes in the original game's code that show in play. Off is how the original game behaves.
+
+- Temperance's fourth strike in a row confuses you, as it was meant to. It never did, on the Saturn either.
+- When a Fool dies, its circling flames burst apart. Before, they vanished, and for a moment no other effect could appear.
+- PS1 lighting no longer has a sudden step into darkness at 35 units. The console stopped drawing just behind it; with a longer view it showed as a dark band.
+- At the end of Doctor Angelicus' vision the picture fades out as it faded in, where it used to go blank at once.
+
 *Scene List Fix* (F1, Gameplay; on by default) prevents a scene from being permanently missed. Off is how the original game behaves.
 
 *Cut Items* (off by default) adds eight items that were cut. Five are finished in the Saturn version, but no version ever lets you find one:
