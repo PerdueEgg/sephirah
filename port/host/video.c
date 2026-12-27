@@ -41,7 +41,7 @@ int video_start(void) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    window = SDL_CreateWindow("Sephirah", video_window_wide(), settings.window, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | (settings.fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
+    window = SDL_CreateWindow("Sephirah " SEPHIRAH_VERSION, video_window_wide(), settings.window, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | (settings.fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
     if (window) {
         modern = render_start(window);
         if (modern) {
@@ -52,7 +52,7 @@ int video_start(void) {
     } else {
         host_log("OpenGL: %s", SDL_GetError());
     }
-    if ( !SDL_CreateWindowAndRenderer("Sephirah", video_window_wide(), settings.window, SDL_WINDOW_RESIZABLE | (settings.fullscreen ? SDL_WINDOW_FULLSCREEN : 0), &window, &renderer)) {
+    if ( !SDL_CreateWindowAndRenderer("Sephirah " SEPHIRAH_VERSION, video_window_wide(), settings.window, SDL_WINDOW_RESIZABLE | (settings.fullscreen ? SDL_WINDOW_FULLSCREEN : 0), &window, &renderer)) {
         host_log("SDL: %s", SDL_GetError());
         return 0;
     }

@@ -481,6 +481,7 @@ int main(int argc, char **argv) {
     *strrchr(folder, '\\') = 0;
     snprintf(name, sizeof name, "%s\\sephirah.log", folder);
     log_file = fopen(name, "w");
+    host_log("Sephirah %s", SEPHIRAH_VERSION);
     for (i = 1; i < (unsigned)argc; i++) {
         if (!strcmp(argv[i], "--disc") && i + 1 < (unsigned)argc) {
             options.disc = argv[++i];

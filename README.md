@@ -7,30 +7,25 @@ two original ones: the PlayStation's additional content, with the Saturn's look 
 **You need your own copy of the game.** Nothing from the disc is in this repository or in the program: it reads
 everything from an image of the disc `SLPM-86341` or `SLPM-86328` (the limited edition, the same game; a `.cue` with its `.bin` files), either as it is or with the English patch 1.0.2 applied.
 
-## Where it is
+## Status
 
-This is an early stage. The program starts, reads the disc, and runs the game's own code:
+**Version 0.9.0, a test release.** The whole game runs: title, movies, town, every floor of the tower, the training dungeons, the endings, and saving, in Japanese or English. So far it has been
+played by few people; every floor and ending has been started in automated runs, but nobody has yet reported a complete playthrough. Expect bugs, and keep a backup of your saves (`baroque.mcd` and the folder `saves`).
 
-| | |
-|---|---|
-| Depth adjustment (明暗調整) with its menus, the test, and the corridor in 3D | works |
-| Films, with their sound | work |
-| Title screen, name, settings, ranking, lists of what has been seen | work |
-| Saving | works: `baroque.mcd` beside the program, a memory card in the form that emulators use too, and more save slots than the original (below) |
-| Town, tower, creatures, items | playable; every floor of the tower starts and runs, little of it is checked closely yet |
-| Music and sound effects | work |
-| English | menus, items, messages; the conversations from a fan-translated disc or the PlayStation 2 remake's, if you have one of them (below) |
-| Settings menu (F1) | works |
-| New picture | works: high resolution, straight edges, smooth colors; the Saturn's light as an option. The PlayStation's own picture stays selectable |
-| Shape of the picture | 16:10 is the console's picture with nothing bent (a television pressed it into 4:3); 16:9, 21:9, 32:9 or any window show more of the world at the sides. Gauges stay in their corner, films and menus in the middle |
-| View | field of view; the world drawn as far as anything can be seen, so nothing pops up; how far the dark is |
-| Controls | mouse and keyboard, or two sticks, with looking up and down; or the PlayStation's own |
-| Sky of the town | stands around the world, with the tower in its place in it, so that one can look up at them |
-| Effects | anti-aliasing, anisotropic filtering, ambient occlusion, vignette, film grain, chromatic aberration, deeper shadows, brightness, television |
-| Lost details | movements, sounds and music that only the Saturn version had (below) |
-| Smooth motion | as many pictures a second as the screen shows; the game itself keeps its speed |
-| Performance Display | FPS, the time the game needs for a picture, the longest time between two pictures (Max), and how often the sound ran out |
-| Depth | dot by dot, so nothing far shows in front of something near; the console's order of drawing stays selectable |
+If something goes wrong, please open an [issue](https://github.com/PerdueEgg/sephirah/issues) and attach `sephirah.log` from the program's folder. It is written anew at every start and holds the version, the discs that were found, and what went wrong.
+
+**Requirements:** Windows 10 or 11, and a disc image of the game. The Enhanced renderer needs OpenGL 3.3. A controller is optional.
+
+**Download:** the zip under [Releases](https://github.com/PerdueEgg/sephirah/releases). Unpack it anywhere you can save files, and put your disc images in or near that folder.
+
+What is in it, beside the game as it was:
+
+- high resolution, widescreen (16:10, 16:9, 21:9, 32:9), anti-aliasing, per-pixel depth, a longer draw distance, optional effects; the PS1's own picture stays selectable
+- interpolation to the display's refresh rate; the game keeps its own speed
+- mouse and keyboard or twin-stick controls with vertical look, or the PS1's; every action can be rebound
+- English menus, items, dialogue and movie subtitles, fan-translated or official, and the PS2 version's English voice acting, read from your own discs
+- the Saturn version as an option: its ruleset, lighting, movies, dialogue and training dungeon
+- save slots, cut items, bug fixes, a warp menu and cheats
 
 ## Playing
 
