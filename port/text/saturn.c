@@ -8,7 +8,8 @@
 
 #define BRQ 0x06058000
 #define FLOOR 0x060b8000
-static Image image;
+static Image image, fan;                        /* fan: the disc with the English patch, as a patch or as an image of its own; read only for its texts and films */
+static char image_path[1024];
 static unsigned char *brq;
 static unsigned brq_size;
 static SaturnFloor floors[48];
@@ -31,49 +32,109 @@ static int patched;
 int saturn_patched(void) { return brq && patched; }
 int saturn_file(const char *name, unsigned *sector, unsigned *size) { return brq && image_find(&image, name, sector, size); }
 
-void saturn_read(unsigned sector, unsigned at, unsigned size, unsigned char *to) {
-    unsigned char *all = malloc(size + 4096);
-    image_read(&image, sector + at / 2048, at % 2048 + size, all);
-    memcpy(to, all + at % 2048, size);
-    free(all);
-}
-
-int saturn_open(const char *path) {
-    Image m;
+#define JAPANESE 0x5dee817a
+#define ENGLISH 0x7cadbb34                      /* the English patch has changed only where the texts are; 1.0.0 and 1.0.1 are the same here */
+/* Its main program, and which one it is. 0 = it is no such disc */
+static unsigned char *main_program(const Image *m, unsigned *long_, unsigned *is) {
     unsigned sector, size, i, sum = 0x811c9dc5;
     unsigned char *d;
-    if (!image_open(&m, path)) {
-        return 0;
-    }
-    if (!image_find(&m, "BRQ.BIN", &sector, &size) || size > 1 << 20) {
-        image_close(&m);
+    if (!image_find(m, "BRQ.BIN", &sector, &size) || size > 1 << 20) {
         return 0;
     }
     d = malloc(size);
-    image_read(&m, sector, size, d);
+    image_read(m, sector, size, d);
     for (i = 0x0608cc48 - BRQ; i < 0x0608d088 - BRQ; i++) {     /* the player's and the creatures' values */
         sum = (sum ^ (i < size ? d[i] : 0)) * 0x01000193;
     }
     for (i = 0x060928e0 - BRQ; i < 0x06095c08 - BRQ; i++) {     /* the items */
         sum = (sum ^ (i < size ? d[i] : 0)) * 0x01000193;
     }
-    if (sum != 0x5dee817a && sum != 0x7cadbb34) {     /* the English patch has changed only where the texts are */
+    *long_ = size;
+    *is = sum;
+    return d;
+}
+
+static void fan_forget(void) {
+    if (fan.file) {
+        image_close(&fan);
+    }
+}
+
+int saturn_open(const char *path) {
+    Image m;
+    unsigned size, sum;
+    unsigned char *d;
+    if (!image_open(&m, path)) {
+        return 0;
+    }
+    d = m.delta ? 0 : main_program(&m, &size, &sum);        /* (a patch is not a disc) */
+    if (!d) {
+        image_close(&m);
+        return 0;
+    }
+    if (sum != JAPANESE && sum != ENGLISH) {
         host_log("%s: another version of the Saturn's disc (%08x)", path, sum);
         free(d);
         image_close(&m);
         return -1;
     }
     free(brq);
-    patched = sum == 0x7cadbb34;
+    patched = sum == ENGLISH;
     brq = d;
     brq_size = size;
     image_close(&image);
     image = m;
+    if (fan.delta) {                            /* it was read through the other one */
+        fan_forget();
+    }
+    snprintf(image_path, sizeof image_path, "%s", path);
     floor_count = 0;
     free(program);
     program = 0;
     return 1;
 }
+
+int saturn_is_japanese(const char *path) {
+    Image m;
+    unsigned size, sum = 0;
+    if (!image_open(&m, path)) {
+        return 0;
+    }
+    free(m.delta ? 0 : main_program(&m, &size, &sum));
+    image_close(&m);
+    return sum == JAPANESE;
+}
+
+int saturn_fan_open(const char *path) {
+    Image m;
+    unsigned size, sum = 0;
+    unsigned char *d;
+    if (!image_open_on(&m, path, brq && !patched ? image_path : "")) {
+        return 0;
+    }
+    d = main_program(&m, &size, &sum);
+    free(d);
+    if (sum != ENGLISH) {
+        image_close(&m);
+        return d && sum != JAPANESE ? -1 : 0;
+    }
+    fan_forget();
+    fan = m;
+    return 1;
+}
+
+static const Image *english(void) { return fan.file ? &fan : saturn_patched() ? &image : 0; }
+int saturn_fan_there(void) { return english() != 0; }
+int saturn_fan_apart(void) { return fan.file != 0; }
+int saturn_fan_file(const char *name, unsigned *sector, unsigned *size) { return english() && image_find(english(), name, sector, size); }
+static void part_of(const Image *from, unsigned sector, unsigned at, unsigned size, unsigned char *to) {
+    unsigned char *all = malloc(size + 4096);
+    image_read(from, sector + at / 2048, at % 2048 + size, all);
+    memcpy(to, all + at % 2048, size);
+    free(all);
+}
+void saturn_read(unsigned sector, unsigned at, unsigned size, unsigned char *to) { part_of(&image, sector, at, size, to); }
+void saturn_fan_read(unsigned sector, unsigned at, unsigned size, unsigned char *to) { part_of(english() ? english() : &image, sector, at, size, to); }
 
 /* The game's own packing: up to 127 bytes as they are, or a piece of what is there already. */
 static unsigned char *unpacked(const unsigned char *d, unsigned size, unsigned *long_) {

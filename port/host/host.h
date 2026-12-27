@@ -41,7 +41,8 @@ unsigned video_blanks(void);
 /* audio.c */
 void audio_cd(const short *sound, int count, int rate, int channels);        /* sound that has come from the disc */
 void audio_cd_stop(void);
-int saturn_film_open(const char *name);         /* "OP01": port/host/saturn_film.c */
+void saturn_film_behind(void);                  /* for our own subtitles: the film of the patched disc runs beside it */
+int saturn_film_open(const char *name, int english);    /* "OP01": port/host/saturn_film.c; english: with the fans' subtitles */
 int saturn_film_go(double seconds);
 void saturn_film_close(void);
 int saturn_film_sound(const char *name);        /* only its sound, for the PlayStation's film of that name; 0 = not there, or not the same */
@@ -76,7 +77,7 @@ int slot_store(int slot);
 void slot_stamp(unsigned char *block);
 
 typedef struct {
-    const char *disc, *shots, *keys, *mouse, *press, *sound, *items, *say, *film, *other[4];
+    const char *disc, *shots, *keys, *mouse, *press, *sound, *items, *say, *film, *other[5];
     int tour, setup, pad;
     unsigned items_from;
     int frames, fast;                  /* fast: do not wait */

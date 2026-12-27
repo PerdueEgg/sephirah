@@ -10,12 +10,14 @@ enum { WIDE = 352, HIGH = 224, EDGE = 8 };      /* the console shows 240 lines: 
 typedef struct { unsigned at, size, when, long_; } Sample;
 static struct {
     char name[16];
-    int on, count, next_picture, next_sound, shown, only_sound;
+    int on, english, count, next_picture, next_sound, shown, only_sound;
     unsigned sector, size, body, clock, rate, channels;
     Sample *samples;
     double time, owed;
 } film;
-static unsigned char picture[WIDE * (HIGH + 2 * EDGE) * 4];
+static unsigned char pictures[2][WIDE * (HIGH + 2 * EDGE) * 4], *picture = pictures[0];
+/* The same film from the disc with the English patch, run beside the Japanese one when our own subtitles are wanted: what is behind the Japanese letters can be seen there. */
+static struct { unsigned sector, size, body; int count, next; Sample *samples; } second;
 
 static unsigned get(const unsigned char *d, int bytes) {
     unsigned v = 0;
@@ -28,7 +30,7 @@ static unsigned get(const unsigned char *d, int bytes) {
 /* ---- Cinepak: squares of 4 x 4 dots, each from one or four entries of two books that the file changes as it goes on ---- */
 
 typedef struct { unsigned char dot[4][3]; } Entry;
-static Entry books[8][2][256];                  /* for each strip: [0] four entries a square, [1] one */
+static Entry all_books[2][8][2][256], (*books)[2][256] = all_books[0];           /* for each strip: [0] four entries a square, [1] one */
 
 static unsigned char limit(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
 
@@ -191,32 +193,53 @@ static int sound_read(const unsigned char *new, unsigned size, short *to, int ro
 
 /* ---- the file ---- */
 
+static void film_read(unsigned at, unsigned size, unsigned char *to) { (film.english ? saturn_fan_read : saturn_read)(film.sector, at, size, to); }
+
 static unsigned char *sample_read(const Sample *s) {
     unsigned char *d = malloc(s->size + 8);
     memset(d, 0, s->size + 8);
     if (film.body + s->at + s->size <= film.size) {
-        saturn_read(film.sector, film.body + s->at, s->size, d);
+        film_read(film.body + s->at, s->size, d);
     }
     return d;
 }
 
 void saturn_film_close(void) {
     free(film.samples);
+    free(second.samples);
+    memset(&second, 0, sizeof second);
+    film_words_behind(0);
     memset(&film, 0, sizeof film);
 }
 
-/* name: "OP01" */
-int saturn_film_open(const char *name) {
+static Sample *table_read(int count) {
+    unsigned char *table = malloc(count * 16);
+    Sample *samples = malloc(count * sizeof(Sample));
+    int i;
+    film_read(64, count * 16, table);
+    for (i = 0; i < count; i++) {
+        samples[i].at = get(table + i * 16, 4);
+        samples[i].size = get(table + i * 16 + 4, 4);
+        samples[i].when = get(table + i * 16 + 8, 4);
+        samples[i].long_ = get(table + i * 16 + 12, 4);
+    }
+    free(table);
+    return samples;
+}
+
+/* name: "OP01"; english: the one with the fans' subtitles */
+int saturn_film_open(const char *name, int english) {
     char file[32];
-    unsigned char head[64], *table;
+    unsigned char head[64];
     int i;
     saturn_film_close();
     snprintf(file, sizeof file, "%s.CAK", name);
     snprintf(film.name, sizeof film.name, "%s", name);
-    if (!saturn_file(file, &film.sector, &film.size)) {
+    film.english = english;
+    if (!(english ? saturn_fan_file : saturn_file)(file, &film.sector, &film.size)) {
         return 0;
     }
-    saturn_read(film.sector, 0, sizeof head, head);
+    film_read(0, sizeof head, head);
     if (memcmp(head, "FILM", 4) || memcmp(head + 16, "FDSCcvid", 4) || memcmp(head + 24, "cvid", 4) || get(head + 28, 4) != HIGH || get(head + 32, 4) != WIDE || memcmp(head + 48, "STAB", 4)) {
         host_log("%s: not a film that is known", file);
         return 0;
@@ -229,26 +252,65 @@ int saturn_film_open(const char *name) {
     if (!film.clock || !film.rate || film.count > 100000 || 64 + film.count * 16 > (int)film.body) {
         return 0;
     }
-    table = malloc(film.count * 16);
-    saturn_read(film.sector, 64, film.count * 16, table);
-    film.samples = malloc(film.count * sizeof(Sample));
-    for (i = 0; i < film.count; i++) {
-        film.samples[i].at = get(table + i * 16, 4);
-        film.samples[i].size = get(table + i * 16 + 4, 4);
-        film.samples[i].when = get(table + i * 16 + 8, 4);
-        film.samples[i].long_ = get(table + i * 16 + 12, 4);
-    }
-    free(table);
-    memset(picture, 0, sizeof picture);
-    for (i = 3; i < (int)sizeof picture; i += 4) {
-        picture[i] = 255;
+    film.samples = table_read(film.count);
+    memset(pictures, 0, sizeof pictures);
+    for (i = 3; i < (int)sizeof pictures; i += 4) {
+        pictures[0][i] = 255;
     }
     memset(&adx, 0, sizeof adx);
     audio_cd_stop();
     film.owed = 0.12;                           /* so much sound waits */
     film.on = 1;
-    host_log("%s from the Saturn's disc", file);
+    host_log("%s from the Saturn's disc%s", file, english ? ", with the fans' subtitles" : "");
     return 1;
+}
+
+/* After saturn_film_open: also the one with the patch, if it is there. */
+void saturn_film_behind(void) {
+    char file[32];
+    unsigned char head[64];
+    snprintf(file, sizeof file, "%s.CAK", film.name);
+    if (film.english || !film.on || !saturn_fan_there() || !saturn_fan_file(file, &second.sector, &second.size)) {
+        return;
+    }
+    saturn_fan_read(second.sector, 0, sizeof head, head);
+    second.count = get(head + 60, 4);
+    second.body = get(head + 4, 4);
+    if (memcmp(head, "FILM", 4) || get(head + 28, 4) != HIGH || get(head + 32, 4) != WIDE || get(head + 56, 4) != film.clock || second.count > 100000 || 64 + second.count * 16 > (int)second.body) {
+        second.count = 0;
+        return;
+    }
+    {
+        unsigned was = film.sector;             /* (the table is read from the film that is set) */
+        film.sector = second.sector;
+        film.english = 1;
+        second.samples = table_read(second.count);
+        film.sector = was;
+        film.english = 0;
+    }
+}
+
+static void second_go(void) {
+    for (; second.next < second.count; second.next++) {
+        Sample *s = &second.samples[second.next];
+        if (s->when != 0xffffffff) {
+            unsigned char *d;
+            if ((s->when & 0x7fffffff) > film.time * film.clock) {
+                break;
+            }
+            d = calloc(1, s->size + 8);
+            if (second.body + s->at + s->size <= second.size) {
+                saturn_fan_read(second.sector, second.body + s->at, s->size, d);
+            }
+            picture = pictures[1];
+            books = all_books[1];
+            picture_read(d, s->size);
+            picture = pictures[0];
+            books = all_books[0];
+            free(d);
+            film_words_behind(pictures[1]);
+        }
+    }
 }
 
 static void sound_go(double seconds) {
@@ -274,7 +336,7 @@ int saturn_film_sound(const char *name) {
     unsigned i;
     for (i = 0; i < sizeof same / sizeof *same && strcmp(same[i], name); i++) {
     }
-    if (i == sizeof same / sizeof *same || !saturn_film_open(name)) {
+    if (i == sizeof same / sizeof *same || !saturn_film_open(name, 0)) {
         return 0;
     }
     film.owed = -0.05;                          /* the PlayStation's own begins to be heard that much later: more has to wait before it flows */
@@ -308,6 +370,8 @@ int saturn_film_go(double seconds) {
         film.shown = 1;
     }
     sound_go(seconds);
+    second_go();
+    film_words_at(film.time);
     film.time += seconds;
     film_voices_at(film.time);
     return film.next_picture < film.count || film.time < last_until;
@@ -319,10 +383,14 @@ const unsigned char *saturn_film_picture(int *w, int *h) {
     }
     *w = WIDE;
     *h = HIGH + 2 * EDGE;
-    if (saturn_patched()) {                     /* (the next picture of the file builds on this one, so it stays as it is) */
-        static unsigned char shown[sizeof picture];
-        memcpy(shown, picture, sizeof picture);
-        film_respell(film.name, film.time, shown, WIDE, EDGE);
+    if (film.english || saturn_patched() || film_words_run()) {        /* (the next picture of the file builds on this one, so it stays as it is) */
+        static unsigned char shown[sizeof pictures[0]];
+        memcpy(shown, picture, sizeof shown);
+        if (film_words_run()) {
+            film_words_clean(shown, WIDE, HIGH + 2 * EDGE);
+        } else {
+            film_respell(film.name, film.time, shown, WIDE, EDGE);
+        }
         return shown;
     }
     return picture;

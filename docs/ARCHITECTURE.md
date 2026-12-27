@@ -300,3 +300,7 @@ Brightness is a factor of the game's light, 0.23 to 2.23 with 1.23 as the middle
 ## Throwing without the bag
 
 `port/sdk/quick.c` keeps one place of the bag as the slot: where the bag's list was left (`bag_screen_close`), and the list opens there (`bag_script_start`). `controls_items` and `controls_throw` (`port/host/controls.c`) say what the player wants; a throw is what `item_let_go` does, without its drawing on the bag's screen, and then the player waits 8 frames as after a strike. `port/host/slot.c` draws the frame over the finished picture, like the subtitles of films.
+
+## The Saturn's films in three languages
+
+The Japanese disc is the main one (`saturn_open`), the English patch lies beside it (`saturn_fan_open`): the patch file, read through that disc, or an image with it applied. Only the texts and films of the second are used. `film_play_either` takes the fans' film, or the Japanese one with the lines of `port/text/film_words.c` over it, or the Japanese one alone. Those lines are the PlayStation's, for most films are the same; the picture has 16 dots more at each side, and `saturn_films` has what differs. If the patch is there, its film runs beside the Japanese one (`saturn_film_behind`), and what is behind the Japanese letters comes from it where it has no letters of its own. The patch 1.0.0 has some texts in other places than 1.0.1 (`saturn_place` in `port/text/dialogue.c`). Test option `--saturn-patch FILE`.

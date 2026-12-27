@@ -166,7 +166,7 @@ s32 film_play_either(FilmInfo *info) {
     RECT all = {0, 0, 1024, 512};
     char name[16];
     const char *from = info->name + strlen(info->name);
-    s32 i, goes = 1;
+    s32 i, goes = 1, subtitles, from_fans, ours;
     if (options.film) {
         static char other[32];
         static FilmInfo changed;
@@ -185,14 +185,17 @@ s32 film_play_either(FilmInfo *info) {
         name[i] = from[i];
     }
     name[i] = 0;
-    /* with subtitles rather than without */
-    if (!settings.saturn_films || options.region >= 0 || (settings.english || disc_is_patched()) && settings.film_words && !saturn_patched() && (dialogue_have(1) || film_words_has(name)) || !saturn_film_open(name)) {
+    /* The Saturn's: with the fans' subtitles, or with ours over the Japanese ones (also the official text), or as they are. With subtitles rather than without. */
+    subtitles = (settings.english || disc_is_patched()) && settings.film_words;
+    from_fans = subtitles && saturn_fan_there() && (settings.dialogue != 2 || saturn_patched());
+    ours = subtitles && !from_fans && film_words_has(name, 1);
+    if (!settings.saturn_films || options.region >= 0 || !saturn_there() || !saturn_film_open(name, from_fans)) {
         s32 whole;
         if (settings.film_sound && saturn_there()) {
             saturn_film_sound(name);
         }
         film_voices_begin(name, 0);
-        film_words_begin(name);
+        film_words_begin(name, 0);
         whole = n_movie_film_play(info);
         film_words_end();
         film_voices_end();
@@ -205,6 +208,10 @@ s32 film_play_either(FilmInfo *info) {
     ClearImage(&all, 0, 0, 0);
     DrawSync(0);
     film_voices_begin(name, 1);
+    if (ours) {
+        film_words_begin(name, 1);
+        saturn_film_behind();
+    }
     g_runs = 1;
     if (settings.skip_films) {
         g_film_keys |= 2;
@@ -220,6 +227,7 @@ s32 film_play_either(FilmInfo *info) {
         }
     }
     film_voices_end();
+    film_words_end();
     saturn_film_close();
     SetDispMask(0);
     g_runs = 0;

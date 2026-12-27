@@ -14,6 +14,7 @@
 #include "../host/settings.h"
 #include "../host/type.h"
 #include "text.h"
+#include "saturn.h"
 
 #define WIDE 320
 #define HIGH 224
@@ -21,6 +22,9 @@
 typedef struct { short from, until, x0, y0, x1, y1; } Gone;     /* x1 = 0: the whole picture is one color but for the letters */
 /* how: 'c' = in the middle, the last line at y; 'l' = from x on, below the one before if that ends at the same time; 'r' = again and again across the whole picture, and dimmer; 'f' = grows out of the dark around x, y */
 typedef struct { short from, until; char how; short x, y, file, first, last; const char *own; } Say;    /* file: of the remake's scenes, its lines from first to last; 0 = has none */
+
+static const Gone title01_gone[] = {{800, 845, 40, 80, 282, 144}, {0}};
+static const Say title01[] = {{808, 838, 'c', 0, 104, 0, 0, 0, "How can our sins ever be healed?"}, {0}};
 
 static const Gone op01_gone[] = {{55, 87, 2, 190, 318, 222}, {111, 143, 2, 190, 318, 222}, {149, 181, 2, 190, 318, 222}, {205, 237, 2, 190, 318, 222}, {262, 294, 2, 190, 318, 222}, {0}};
 static const Say op01[] = {
@@ -213,33 +217,89 @@ static const Say end04[] = {
     {2096, 2186, 'f', 142, 55, 0, 0, 0, "Never turning our eyes from the distortion."}, {2100, 2212, 'f', 108, 167, 0, 0, 0, "We break through, here."}, {2132, 2272, 'f', 206, 92, 0, 0, 0, "Looking at each other."},
     {2142, 2272, 'f', 162, 130, 0, 0, 0, "But this is the world we brought forth."}, {2195, 2342, 'f', 70, 55, 0, 0, 0, "Steadily."}, {2256, 2342, 'f', 236, 92, 0, 0, 0, "That is why."}, {2264, 2342, 'f', 96, 167, 0, 0, 0, "Come, let's go."}, {0}};
 
+/* The Saturn's films. Most are the same ones, with 16 dots more at each side (places are counted without those). These differ. */
+static const Gone title01_saturn_gone[] = {{800, 845, 24, 80, 296, 144}, {0}};
+static const Gone op01_saturn_gone[] = {{78, 113, 30, 182, 290, 203}, {118, 153, 30, 182, 290, 203}, {158, 192, 30, 182, 290, 203}, {187, 222, 30, 182, 290, 203}, {217, 255, 30, 182, 290, 203}, {0}};
+static const Say op01_saturn[] = {
+    {81, 111, 'c', 0, 187, 1590, 0, 0, "The EEG is showing violent activity!"},
+    {121, 151, 'c', 0, 187, 1590, 1, 1, "Barbiturates, increased!"},
+    {161, 189, 'c', 0, 187, 1590, 2, 2, "E4, T4: turning into multiple spike-and-waves."},
+    {190, 219, 'c', 0, 187, 1590, 3, 3, "Showing the pattern on MRI."},
+    {220, 252, 'c', 0, 187, 1590, 4, 4, "Receptor blocker, administered!"}, {0}};
+static const Gone end03b_saturn_gone[] = {{3, 37, 82, 182, 236, 204}, {36, 64, 134, 181, 186, 203}, {66, 93, 134, 181, 186, 203},
+    {91, 132, 2, 21, 318, 41}, {101, 142, 2, 39, 318, 59}, {111, 240, 2, 57, 318, 78}, {121, 162, 2, 75, 318, 95}, {131, 172, 2, 93, 318, 113}, {141, 240, 2, 110, 318, 132}, {151, 192, 2, 129, 318, 149},
+    {161, 202, 2, 147, 318, 167}, {171, 240, 2, 165, 318, 186}, {181, 222, 2, 183, 318, 203},
+    {242, 362, 10, 21, 190, 43}, {260, 362, 10, 41, 170, 63}, {278, 362, 10, 61, 306, 83}, {298, 362, 10, 81, 220, 103}, {316, 362, 10, 101, 306, 123},
+    {360, 403, 44, 180, 272, 203}, {401, 443, 10, 101, 304, 124}, {433, 473, 14, 21, 244, 43}, {470, 514, 44, 181, 316, 203}, {511, 552, 30, 101, 288, 124},
+    {552, 654, 30, 121, 292, 143}, {575, 654, 50, 141, 262, 163}, {590, 654, 50, 161, 310, 183}, {612, 654, 50, 181, 310, 203},
+    {650, 783, 10, 21, 150, 43}, {670, 783, 10, 41, 180, 63}, {688, 783, 10, 61, 256, 83}, {706, 783, 10, 81, 284, 103}, {0}};
+static const Say end03b_saturn[] = {
+    {6, 34, 'c', 0, 187, 1598, 0, 1, "No! Don't come, don't come."},
+    {40, 63, 'c', 0, 186, 1598, 2, 2, "Help me."},
+    {69, 91, 'c', 0, 186, 1598, 2, 2, "Help me."},
+    {94, 130, 'r', 0, 24, 1598, 3, 3, "Don't go mad"},
+    {104, 140, 'r', 0, 42, 1598, 3, 3, "Don't go mad"},
+    {124, 160, 'r', 0, 78, 1598, 3, 3, "Don't go mad"},
+    {134, 170, 'r', 0, 96, 1598, 3, 3, "Don't go mad"},
+    {154, 190, 'r', 0, 132, 1598, 3, 3, "Don't go mad"},
+    {164, 200, 'r', 0, 150, 1598, 3, 3, "Don't go mad"},
+    {184, 220, 'r', 0, 186, 1598, 3, 3, "Don't go mad"},
+    {118, 237, 'c', 0, 60, 1598, 4, 4, "If you are going mad, then I will go mad, too."},
+    {148, 237, 'c', 1, 114, 1598, 5, 5, "You mean more to me than saving the world."},
+    {178, 237, 'c', 1, 168, 1598, 7, 7, "To become one with you is the meaning of my birth."},
+    {246, 360, 'l', 30, 24, 1598, 8, 8, "Won't you save the world?"},
+    {265, 360, 'l', 30, 40, 1598, 9, 9, "While everyone in it suffers under the rule of their Baroques,"},
+    {302, 360, 'l', 30, 72, 1598, 10, 10, "you, the root of it all, shut yourselves in"},
+    {320, 360, 'l', 30, 104, 1598, 11, 11, "and leave the world to its madness?"},
+    {364, 401, 'c', 0, 187, 1598, 12, 12, "Don't go mad, save the world, don't go mad"},
+    {404, 440, 'c', 0, 122, 1598, 13, 13, "I don't care. You are dearer to me than the world."},
+    {437, 470, 'l', 30, 24, 1598, 14, 14, "Do you mean to lead the world into emptiness?"},
+    {474, 511, 'c', 0, 187, 1598, 15, 15, "Don't go mad. You must not go mad!"},
+    {515, 549, 'c', 0, 107, 1598, 16, 16, "It's all right. I have chosen you."},
+    {556, 651, 'l', 30, 124, 1598, 17, 17, "But I can't hold on to myself!"},
+    {579, 651, 'l', 30, 144, 1598, 18, 18, "I'll drive you mad!"},
+    {594, 651, 'l', 30, 164, 1598, 19, 19, "Give me back my pain, my suffering!"},
+    {616, 651, 'l', 30, 184, 1598, 20, 20, "I need pain to control myself!"},
+    {655, 779, 'l', 30, 24, 1598, 21, 21, "That's right. Get away from her!"},
+    {674, 779, 'l', 30, 40, 1598, 22, 22, "God's pain was taken away and is being cultivated as Angelic Insects."},
+    {712, 779, 'l', 30, 72, 1598, 23, 23, "Those who know no pain can't control themselves!"}, {0}};
+
 static const struct Film { const char *name; const Gone *gone; const Say *say; } films[] = {
-    {"OP01", op01_gone, op01}, {"END01A", end01a_gone, end01a}, {"END01B", end01b_gone, end01b}, {"END02B1", end02b1_gone, end02b1}, {"END02B2", end02b2_gone, end02b2}, {"END03A", end03a_gone, end03a},
+    {"TITLE01", title01_gone, title01}, {"OP01", op01_gone, op01}, {"END01A", end01a_gone, end01a}, {"END01B", end01b_gone, end01b}, {"END02B1", end02b1_gone, end02b1}, {"END02B2", end02b2_gone, end02b2}, {"END03A", end03a_gone, end03a},
     {"END03B", end03b_gone, end03b}, {"END04", end04_gone, end04}};
+static const struct Film saturn_films[] = {{"TITLE01", title01_saturn_gone, title01}, {"OP01", op01_saturn_gone, op01_saturn}, {"END03B", end03b_saturn_gone, end03b_saturn}};
 static const struct Film *film;
+static int wide_now = WIDE;                     /* how wide the film's picture is */
 static double now;
 
 /* Do these films get our lines? */
 /* (The films of the disc with the English patch have large English letters over the Japanese ones. They stay as they are if there is no Japanese disc.) */
 int film_words_wanted(void) { return settings.film_words && text_is_english() && dialogue_have(4); }
 
-int film_words_has(const char *name) {
+static const struct Film *film_find(const char *name, int saturn) {
     unsigned i;
-    for (i = 0; i < sizeof films / sizeof *films && film_words_wanted(); i++) {
+    if (saturn ? saturn_patched() || !settings.film_words || !text_is_english() : !film_words_wanted()) {
+        return 0;
+    }
+    for (i = 0; saturn && i < sizeof saturn_films / sizeof *saturn_films; i++) {
+        if (!strcmp(saturn_films[i].name, name)) {
+            return &saturn_films[i];
+        }
+    }
+    for (i = 0; i < sizeof films / sizeof *films; i++) {
         if (!strcmp(films[i].name, name)) {
-            return 1;
+            return &films[i];
         }
     }
     return 0;
 }
 
-void film_words_begin(const char *name) {
-    unsigned i;
-    film = 0;
+int film_words_has(const char *name, int saturn) { return film_find(name, saturn) != 0; }
+
+void film_words_begin(const char *name, int saturn) {
+    film = film_find(name, saturn);
     now = 0;
-    for (i = 0; i < sizeof films / sizeof *films && film_words_wanted(); i++) {
-        film = strcmp(films[i].name, name) ? film : &films[i];
-    }
+    wide_now = saturn ? 352 : WIDE;
 }
 
 void film_words_at(double seconds) { now = seconds * 10; }
@@ -251,11 +311,10 @@ int film_words_run(void) { return film != 0; }
 static int least(const unsigned char *d) { return d[0] < d[1] ? d[0] < d[2] ? d[0] : d[2] : d[1] < d[2] ? d[1] : d[2]; }
 static int most(const unsigned char *d) { return d[0] > d[1] ? d[0] > d[2] ? d[0] : d[2] : d[1] > d[2] ? d[1] : d[2]; }
 
-static void letters_go(unsigned char *picture, int wide, const Gone *g) {
-    static unsigned char letter[HIGH][WIDE], dark[HIGH][WIDE], first[HIGH][WIDE], fill[HIGH][WIDE][3];
-    static const signed char ways[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
-    int x, y, a, b, k, w, fades = now < g->from + 3 || now > g->until - 5;        /* they are faint then */
 #define DOT(x, y) (picture + ((y) * wide + (x)) * 4)
+static void letters_find(const unsigned char *picture, int wide, const Gone *g, int fades, unsigned char letter[HIGH][WIDE]) {
+    static unsigned char dark[HIGH][WIDE], first[HIGH][WIDE];
+    int x, y, a, b;
     /* letters are bright, without color, and have a dark edge */
     for (y = g->y0; y < g->y1; y++) {
         for (x = g->x0; x < g->x1; x++) {
@@ -289,6 +348,68 @@ static void letters_go(unsigned char *picture, int wide, const Gone *g) {
                 }
             }
         }
+    }
+}
+
+static const unsigned char *behind;             /* the picture of the film with the fans' subtitles, or 0 */
+static unsigned char english[HIGH][WIDE];       /* where their letters are */
+static double english_at;
+void film_words_behind(const unsigned char *picture) {
+    behind = picture;
+    english_at = -1;
+}
+
+static int far_apart(const unsigned char *a, const unsigned char *b) {
+    int k, most = 0;
+    for (k = 0; k < 3; k++) {
+        most = abs(a[k] - b[k]) > most ? abs(a[k] - b[k]) : most;
+    }
+    return most;
+}
+
+/* With the other film: what looks the same there is no letter, and what is free of letters there is taken from it. */
+static void letters_look(unsigned char *picture, int wide, const Gone *g, unsigned char letter[HIGH][WIDE]) {
+    static unsigned char apart[HIGH][WIDE], taken[HIGH][WIDE];
+    static const Gone all = {0, 0, 0, 0, WIDE, HIGH};
+    const unsigned char *other = behind + ((240 - HIGH) / 2 * wide + (wide - WIDE) / 2) * 4;
+    int x, y, a, b;
+    if (english_at != now) {
+        letters_find(other, wide, &all, 0, english);
+        english_at = now;
+    }
+    for (y = g->y0; y < g->y1; y++) {
+        for (x = g->x0; x < g->x1; x++) {
+            apart[y][x] = far_apart(DOT(x, y), other + (y * wide + x) * 4) > 14;
+        }
+    }
+    for (y = g->y0; y < g->y1; y++) {
+        for (x = g->x0; x < g->x1; x++) {
+            int near = 0;
+            for (a = -2; a < 3 && letter[y][x]; a++) {
+                for (b = -2; b < 3; b++) {
+                    near |= y + a >= g->y0 && y + a < g->y1 && x + b >= g->x0 && x + b < g->x1 && apart[y + a][x + b];
+                }
+            }
+            taken[y][x] = near && !english[y][x];
+            letter[y][x] = near && english[y][x];
+        }
+    }
+    for (y = g->y0; y < g->y1; y++) {
+        for (x = g->x0; x < g->x1; x++) {
+            if (taken[y][x]) {
+                memcpy(DOT(x, y), other + (y * wide + x) * 4, 3);
+            }
+        }
+    }
+}
+
+static void letters_go(unsigned char *picture, int wide, const Gone *g) {
+    static unsigned char letter[HIGH][WIDE], fill[HIGH][WIDE][3];
+    static const signed char ways[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
+    int x, y, a, b, k, w, fades = now < g->from + 3 || now > g->until - 5;        /* they are faint then */
+    letters_find(picture, wide, g, fades, letter);
+    if (behind) {
+        letters_look(picture, wide, g, letter);
     }
 #define IS_LETTER(x, y) ((x) >= g->x0 && (x) < g->x1 && (y) >= g->y0 && (y) < g->y1 && letter[y][x])
     /* each of their dots from the nearest ones around them in eight directions, the nearer the more */
@@ -360,13 +481,18 @@ static void clean(unsigned char *picture, int wide) {
             continue;
         }
         if (g->x1) {
-            letters_go(picture, wide, g);
+            Gone all = *g;
+            if (wide_now > WIDE) {              /* the Saturn's letters are a little larger, and begin farther to the left */
+                all.x0 = all.x0 < 16 ? 0 : all.x0 - 16;
+                all.x1 = all.x1 > WIDE - 9 ? WIDE : all.x1 + 9;
+            }
+            letters_go(picture, wide, &all);
         } else {
             int x, y;
             unsigned char all[4];
             memcpy(all, DOT(2, 2), 4);
             for (y = 0; y < HIGH; y++) {
-                for (x = 0; x < WIDE; x++) {
+                for (x = (WIDE - wide_now) / 2; x < (WIDE + wide_now) / 2; x++) {
                     memcpy(DOT(x, y), all, 4);
                 }
             }

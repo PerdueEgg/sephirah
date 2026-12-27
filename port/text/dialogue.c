@@ -21,7 +21,7 @@ static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] <<
 static unsigned char *fan[FAN_FILES], *remake;
 static unsigned fan_size[FAN_FILES];
 static Image fan_image;                         /* stays open: its films have subtitles */
-static char where[4][1024];                     /* the image files: the fans', the remake, the Saturn's */
+static char where[5][1024];                     /* the image files: the fans', the remake, the Saturn's, the Japanese one, the fans' for the Saturn */
 
 typedef struct { unsigned number; const char *what; Translation made[3]; } Place;     /* made: put together when it is needed */
 static Place *places;
@@ -179,12 +179,44 @@ static int japanese_open(const char *path) {
     return 1;
 }
 
-int dialogue_have(int which) { return which == 4 ? !disc_is_patched() || japanese.file : which == 1 ? !!fan[0] : which == 2 ? !!remake : which == 3 ? saturn_there() : 1; }
+int dialogue_have(int which) { return which == 4 ? !disc_is_patched() || japanese.file : which == 1 ? !!fan[0] : which == 2 ? !!remake : which == 3 ? saturn_there() : which == 5 ? saturn_fan_there() : 1; }
 const char *dialogue_where(int which) { return where[which - 1]; }
 
-/* which: 1 = the fans' translation, 2 = the remake, 3 = the Saturn version, 4 = the Japanese disc. 1 = it is that; -1 = it is, but another version; 0 = something else */
+/* The lines that only the Saturn has, in English, if the fans' patch for it is there. Version 1.0.0 has them in other places than 1.0.1, which dialogue.txt is made from. */
+static int saturn_old;
+static void saturn_texts_read(void) {
+    unsigned sector, size, k, sum = 0x811c9dc5;
+    int i;
+    for (i = FANS; i < FAN_FILES; i++) {
+        free(fan[i]);
+        fan[i] = 0;
+        if (saturn_fan_file(fan_files[i].name, &sector, &size) && size < 1 << 20) {
+            fan[i] = malloc(size + 1);
+            saturn_fan_read(sector, 0, size, fan[i]);
+            fan[i][size] = 0xff;
+            fan_size[i] = size;
+        }
+    }
+    for (k = 0; fan[FANS] && k < fan_size[FANS]; k++) {
+        sum = (sum ^ fan[FANS][k]) * 0x01000193;
+    }
+    saturn_old = sum == 0x80f66762;
+}
+
+static unsigned saturn_place(char letter, unsigned at) {
+    static const struct { char letter; unsigned from; int moved; } old[] = {{'s', 0x52fe, -15348}, {'s', 0x2760, 2760}, {'t', 0, -340}, {'u', 0x42c4, -1070}, {'u', 0, 5526}};
+    unsigned i;
+    for (i = 0; saturn_old && i < sizeof old / sizeof *old; i++) {
+        if (old[i].letter == letter && at >= old[i].from) {
+            return at + old[i].moved;
+        }
+    }
+    return at;
+}
+
+/* which: 1 = the fans' translation, 2 = the remake, 3 = the Saturn version, 4 = the Japanese disc, 5 = the fans' translation of the Saturn version. 1 = it is that; -1 = it is, but another version; 0 = something else */
 int dialogue_open(int which, const char *path) {
-    int i, k, ok = which == 1 ? fan_open(path) : which == 2 ? remake_open(path) : which == 3 ? saturn_open(path) : japanese_open(path);
+    int i, k, ok = which == 1 ? fan_open(path) : which == 2 ? remake_open(path) : which == 3 ? saturn_open(path) : which == 5 ? saturn_fan_open(path) : japanese_open(path);
     if (ok > 0 && which == 2) {
         voice_open(path);
     }
@@ -194,18 +226,10 @@ int dialogue_open(int which, const char *path) {
             host_log("the Japanese disc, for its films: %s", path);
             return ok;
         }
-        for (i = FANS; which == 3 && i < FAN_FILES; i++) {  /* the lines that only the Saturn has, in English, if it is the patched disc */
-            unsigned sector, size;
-            free(fan[i]);
-            fan[i] = 0;
-            if (saturn_patched() && saturn_file(fan_files[i].name, &sector, &size) && size < 1 << 20) {
-                fan[i] = malloc(size + 1);
-                saturn_read(sector, 0, size, fan[i]);
-                fan[i][size] = 0xff;
-                fan_size[i] = size;
-            }
+        if (which == 3 || which == 5) {
+            saturn_texts_read();
         }
-        host_log("%s: %s", which == 1 ? "the fans' translation" : which == 2 ? "the remake's texts" : "the Saturn version", path);
+        host_log("%s: %s", which == 1 ? "the fans' translation" : which == 2 ? "the remake's texts" : which == 3 ? "the Saturn version" : "the fans' translation of the Saturn version", path);
         places_read();
         for (i = 0; i < place_count; i++) {
             for (k = 0; k < 3; k++) {
@@ -398,7 +422,7 @@ static int fan_at(const Place *p, int *file, unsigned *at) {
     const char *colon = strchr(p->what, ':');
     int i;
     for (i = 0; colon && i < FAN_FILES; i++) {
-        *at = strtoul(colon + 1, 0, 16);
+        *at = saturn_place(colon[-1], strtoul(colon + 1, 0, 16));
         if (fan[i] && fan_files[i].letter == colon[-1] && *at < fan_size[i]) {
             *file = i;
             return 1;

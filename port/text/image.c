@@ -33,14 +33,35 @@ void image_read(const Image *m, unsigned sector, unsigned size, unsigned char *t
 
 static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
 
-int image_open(Image *m, const char *path) {
+/* The file of the second track beside that of the first ("... (Track 1).bin", "..._Track_01.bin"): a patch can be for both in one file. */
+static FILE *second_track(const char *path) {
+    char other[1024], *p = 0, *q;
+    snprintf(other, sizeof other, "%s", path);
+    for (q = other; *q; q++) {
+        if (!_strnicmp(q, "track", 5)) {
+            p = q + 5;
+        }
+    }
+    while (p && *p && (*p < '1' || *p > '9')) {
+        p = *p == '\\' || *p == '.' ? 0 : p + 1;
+    }
+    if (!p || *p != '1' || p[1] >= '0' && p[1] <= '9') {
+        return 0;
+    }
+    *p = '2';
+    return fopen(other, "rb");
+}
+
+int image_open(Image *m, const char *path) { return image_open_on(m, path, base); }
+
+int image_open_on(Image *m, const char *path, const char *base) {
     static const int steps[3][2] = {{2352, 24}, {2048, 0}, {2352, 16}};
     unsigned char s[8];
     int i;
     m->file = path && *path ? fopen(path, "rb") : 0;
     m->delta = 0;
     if (m->file && delta_is(m->file)) {          /* a patch: the disc it is for has to be known */
-        m->delta = delta_open(m->file, base[0] ? fopen(base, "rb") : 0);
+        m->delta = delta_open(m->file, base[0] ? fopen(base, "rb") : 0, base[0] ? second_track(base) : 0);
         if (!m->delta) {
             m->file = 0;
         }

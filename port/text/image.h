@@ -4,6 +4,7 @@
 struct Delta;
 typedef struct { FILE *file; struct Delta *delta; int step, skip; } Image;     /* delta: it is a patch (port/text/delta.c), read as the patched disc; file is then only a sign that it is open */
 int image_open(Image *m, const char *path);
+int image_open_on(Image *m, const char *path, const char *base);       /* a patch for another disc than that of image_base */
 void image_close(Image *m);
 void image_read(const Image *m, unsigned sector, unsigned size, unsigned char *to);
 void image_base(const char *path);            /* the Japanese disc that a patch is for */

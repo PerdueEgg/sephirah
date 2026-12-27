@@ -51,10 +51,11 @@ void film_respell(const char *name, double seconds, unsigned char *picture, int 
 /* film_words.c: our own written lines over the PlayStation's films */
 struct SDL_Renderer;
 int film_words_wanted(void);                    /* the player wants English ones */
-int film_words_has(const char *name);           /* there are some for this film */
-void film_words_begin(const char *name);
+int film_words_has(const char *name, int saturn);       /* there are some for this film */
+void film_words_begin(const char *name, int saturn);
 void film_words_at(double seconds);
 void film_words_end(void);
+void film_words_behind(const unsigned char *picture);  /* the same picture with other letters, for what is behind the Japanese ones; 0 = there is none */
 int film_words_run(void);
 void film_words_clean(unsigned char *picture, int wide, int high);     /* RGBA: without the Japanese ones */
 unsigned film_words_state(void);                /* the same number = what film_words_draw draws is the same; 0 = nothing */

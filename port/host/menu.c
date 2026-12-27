@@ -107,7 +107,8 @@ static const Row handling[] = {
 static const Row computer[] = {
     {"Game Disc", "PS1 disc image, Japanese or with fan patch 1.0.2 applied. Selecting another restarts the program; unsaved progress is lost.", 0, OTHER_DISC},
     {"Fan Patch", "Fan translation patch 1.0.2 (.xdelta), or Track 1 (.bin) of a disc with it applied. Used for dialogue and names.", 0, ENGLISH_DISC, 1},
-    {"Saturn Disc", "Track 1 (.bin) of the Saturn disc, Japanese or with fan patch 1.0.1 applied. Used for the Saturn ruleset and movies.", 0, ENGLISH_DISC, 3},
+    {"Saturn Disc", "Track 1 (.bin) of the Japanese Saturn disc. Used for the Saturn ruleset and movies.", 0, ENGLISH_DISC, 3},
+    {"Saturn Fan Patch", "Fan translation patch for the Saturn disc (.xdelta), or Track 1 (.bin) of a disc with it applied. Used for movie subtitles and Saturn dialogue.", 0, ENGLISH_DISC, 5},
     {"PS2 Disc", "Disc image (.iso) of the US PS2 version. Used for the official dialogue and voice acting.", 0, ENGLISH_DISC, 2},
     {"Japanese Disc", "Track 1 (.bin) of the original PS1 disc. Provides movies without built-in English text when the Game Disc has the fan patch.", 0, ENGLISH_DISC, 4},
     {"Setup Guide", "Opens the first-launch setup again. The program restarts; unsaved progress is lost.", 0, SETUP_AGAIN},
@@ -158,17 +159,24 @@ static const char *const card_helps[][4] = {
     {"Original 240p, 4:3, 20 to 30 FPS.", "High resolution, widescreen and high FPS.", "Choose a preset, or change individual options below."},
     {"PS1 button layout without a mouse or free camera.", "Mouse look or twin sticks, with vertical look.", "Choose a control scheme."},
 };
-static const Row setup_discs[] = {
+static Row setup_discs[] = {
     {"Welcome! Sephirah reads the game from your own disc images.", "", 0, HEADING},
     {"Game Disc", "PS1 disc image, Japanese or with fan patch 1.0.2 applied. Disc images near the program are found automatically.", 0, GAME_DISC},
-    {"Saturn Disc", "Track 1 (.bin) of the Saturn disc, Japanese or with fan patch 1.0.1 applied.", 0, ENGLISH_DISC, 3},
+    {"Saturn Disc", "Track 1 (.bin) of the Japanese Saturn disc.", 0, ENGLISH_DISC, 3},
     {"PS2 Disc", "Disc image (.iso) of the US PS2 version.", 0, ENGLISH_DISC, 2},
-    {"Fan Patch", "Fan translation patch 1.0.2 (.xdelta), or Track 1 (.bin) of a disc with it applied.", 0, ENGLISH_DISC, 1},
-    {"Japanese Disc", "Track 1 (.bin) of the original PS1 disc.", 0, ENGLISH_DISC, 4},
+    {"Saturn Fan Patch", "Fan translation patch for the Saturn disc (.xdelta), or Track 1 (.bin) of a disc with it applied.", 0, ENGLISH_DISC, 5},
+    {"", "", 0, ENGLISH_DISC, 1},               /* patch_row() */
     {"Next", "Goes to the next page.", 0, NEXT},
 };
+/* Beside a Japanese disc it is the patch that adds something, beside a patched one the Japanese one. */
+static void patch_row(void) {
+    static const Row either[2] = {{"Fan Patch", "Fan translation patch 1.0.2 (.xdelta), or Track 1 (.bin) of a disc with it applied.", 0, ENGLISH_DISC, 1},
+        {"Japanese Disc", "Track 1 (.bin) of the original PS1 disc.", 0, ENGLISH_DISC, 4}};
+    setup_discs[sizeof setup_discs / sizeof *setup_discs - 2] = either[host_game_disc() == 2];
+}
 static const char *const disc_adds[] = {"Required. Japanese (SLPM-86341) or fan-patched.", "Fan-translated dialogue, for a Japanese Game Disc.", "Official English dialogue and voice acting.",
-    "Saturn ruleset, dialogue, movies and movie audio.", "Movies without built-in text, for a patched Game Disc."};
+    "Saturn ruleset, dialogue, movies and movie audio.", "Movies without built-in text, for a patched Game Disc.",
+    "Fan-translated subtitles and dialogue of the Saturn version."};
 static Row setup_graphics[12], setup_controls[18], setup_presets[12];
 static const Row setup_finish[] = {
     {"Setup complete.", "", 0, HEADING},
@@ -877,7 +885,7 @@ static void row_draw(const Row *r, int y, int is) {
         return;
     } else if (r->kind == ENGLISH_DISC || r->kind == GAME_DISC) {
         int game = setup ? host_game_disc() : 0, have = r->kind == GAME_DISC ? game : dialogue_have(r->low) && (!setup || game || r->low != 4);
-        value = r->kind == GAME_DISC ? game == 2 ? "Fan Patch" : game ? "Japanese" : "Not Set" : setup && (r->low == 1 && game == 2 || r->low == 4 && game == 1) ? "Not Needed" : have ? "Found" : "Not Set";
+        value = r->kind == GAME_DISC ? game == 2 ? "Fan Patch" : game ? "Japanese" : "Not Set" : have ? "Found" : "Not Set";
         color = is || have ? color : PIXEL_GREY;
         if (setup) {
             pixel_text(NAME + 8, y + 14, disc_adds[r->kind == GAME_DISC ? 0 : r->low], PIXEL_GREY);
@@ -893,6 +901,7 @@ static void row_draw(const Row *r, int y, int is) {
 
 void menu_draw(SDL_Renderer *to) {
     int w, h, i;
+    patch_row();
     SDL_GetRenderOutputSize(to, &w, &h);
     scale = w * HIGH > h * WIDE ? h / (float)HIGH : w / (float)WIDE;
     off_x = (int)((w - WIDE * scale) / 2);

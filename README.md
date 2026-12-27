@@ -43,6 +43,7 @@ Start `sephirah.exe`. The first start opens a setup:
    | PS2 version (USA) | official English dialogue and voice acting |
    | English patch 1.0.2: the patch file itself (`.xdelta`), or a PS1 disc image with it applied | fan-translated dialogue, if the game disc is the Japanese one |
    | Japanese PS1 | movies without built-in text, if the game disc is the patched one |
+   | English patch for the Saturn version, 1.0.0 or 1.0.1: the patch file itself (`.xdelta`), or a Saturn disc image with it applied | the fan translation's subtitles in the Saturn movies, and fan-translated Saturn dialogue |
 
 2. *Graphics*: Classic (240p, 4:3, 20 to 30 FPS) or Modern (high resolution, widescreen, high FPS)
 3. *Controls*: Classic (PS1 buttons) or Modern (mouse or two sticks)
@@ -149,7 +150,7 @@ With a disc image of the Saturn version (Japan, T-33901G), every new game asks f
   - the Coffin Man's and the Archangel's Saturn dialogue in the town, and the lines that only the Saturn has for the Sentry Angel, Longneck and other characters. Lines that only the PS1 version has are left out
   - items you give to a Sense Sphere lie next to one in the town in your next life (up to ten)
 
-The Saturn values are read from your disc image, the Japanese one or the one with the English patch 1.0.1. With the patch, the lines that only the Saturn has are the fan translation's. Sephirah finds it next to the PS1 disc image, or you can set it under F1, System.
+The Saturn values are read from your disc image. The Japanese disc is recommended, with the English patch beside it (*Saturn Fan Patch*); a patched disc image alone works too. The lines that only the Saturn has are the fan translation's if the patch is there, else this project's own. Sephirah finds the disc and the patch in the folders around it, or you can set them under F1, System. The patch file needs Track 1 and Track 2 of the disc in the same folder.
 
 ## Movies
 
@@ -158,7 +159,7 @@ The PS1 movies have the better picture, the Saturn's the better sound: six of th
 
 The PS1 movies have the Japanese lines in the picture. *Movie Subtitles* (F1, Language) paints them over and writes English ones at the resolution of your window. They follow *Translation*: with *Official* they are the
 remake's, read from its disc, and fit the voices; with *Fan Translation* they are this project's own translation, because the fan patch has its movie lines only as pictures. The last 18 lines of the last movie, which the
-remake only speaks, were written down by ear for *Official*. The Saturn's movies have English subtitles with the patch's disc.
+remake only speaks, were written down by ear for *Official*. The Saturn movies follow *Translation* and *Language* in the same way: Japanese, the fan translation's own subtitles (with the Saturn patch), or the official text. For that Sephirah needs the Japanese Saturn disc; a patched disc image alone always shows the fan subtitles.
 
 This needs the movies of the Japanese PS1 disc, because the patched disc has large English letters in all of its PS1 movies. If you play with the patched disc, Sephirah takes only the movies from the Japanese one:
 it finds it in the folders around it, or you can set it under F1, System, Japanese Disc. Without it the patched disc's movies are shown as they are. With the Japanese disc as the game's disc and *Official*, the patched one is not needed at all.

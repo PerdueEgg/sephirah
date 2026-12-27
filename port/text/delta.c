@@ -15,7 +15,8 @@ typedef struct {
 
 #define KEPT 3
 struct Delta {
-    FILE *patch, *base;
+    FILE *patch, *base, *more;
+    long long base_size;
     Window *windows;
     int count;
     long long size;
@@ -83,7 +84,7 @@ int delta_is(FILE *patch) {
     return patch && !_fseeki64(patch, 0, SEEK_SET) && fread(h, 1, 5, patch) == 5 && h[0] == 0xd6 && h[1] == 0xc3 && h[2] == 0xc4;
 }
 
-Delta *delta_open(FILE *patch, FILE *base) {
+Delta *delta_open(FILE *patch, FILE *base, FILE *more) {
     unsigned char h[128];
     const unsigned char *p, *end;
     unsigned long long v, source_size, source_at, rest, size, data, inst, addr;
@@ -93,6 +94,8 @@ Delta *delta_open(FILE *patch, FILE *base) {
     table_make();
     d->patch = patch;
     d->base = base;
+    d->more = more;
+    d->base_size = base && !_fseeki64(base, 0, SEEK_END) ? _ftelli64(base) : 0;
     for (i = 0; i < KEPT; i++) {
         d->kept[i].window = -1;
     }
@@ -181,6 +184,9 @@ void delta_close(Delta *d) {
     if (d->base) {
         fclose(d->base);
     }
+    if (d->more) {
+        fclose(d->more);
+    }
     free(d->windows);
     free(d);
 }
@@ -192,7 +198,13 @@ static int part(Delta *d, long long at, unsigned size, unsigned char **to) {
 }
 
 static void from_base(Delta *d, long long at, unsigned char *to, unsigned size) {
-    size_t got = _fseeki64(d->base, at, SEEK_SET) ? 0 : fread(to, 1, size, d->base);
+    size_t got = 0;
+    if (at < d->base_size && !_fseeki64(d->base, at, SEEK_SET)) {
+        got = fread(to, 1, size, d->base);
+    }
+    if (got < size && d->more && !_fseeki64(d->more, at + (long long)got - d->base_size, SEEK_SET)) {
+        got += fread(to + got, 1, size - got, d->more);
+    }
     memset(to + got, 0, size - got);
 }
 
