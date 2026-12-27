@@ -58,7 +58,9 @@ Every option can be changed on its own there, and later with F1. *Setup Guide* (
 | Look straight ahead again | middle button, Home | right stick pressed in |
 | Attack, talk | left button, Space | RT, A |
 | Items | Tab, E | Y |
-| Map | M, right button | B |
+| Throw the item in the slot | right button, F | LT |
+| Previous / next item | mouse wheel, Z / X | LB / RB |
+| Map | M | B |
 | Pause | Escape, Enter | Start |
 
 | In menus | Mouse and keyboard | Controller |
@@ -70,6 +72,8 @@ Every option can be changed on its own there, and later with F1. *Setup Guide* (
 | Previous / next page | Q / R | LB / RB |
 
 In the game's menus, point at a choice and click it; the arrows of the lists and galleries can be clicked, and the brightness bar can be dragged. The mouse wheel moves long lists and turns the pages of the bag. The buttons for Items and Map also close what they opened.
+**Quick throw:** the slot in the lower right corner shows the item last selected in the inventory, as in the PS2 version. It can be switched and thrown without opening the inventory. Equipped items cannot be thrown this way. *Quick Throw* (F1, Controls) turns it off; it needs the Modern controls.
+
 Every action can be changed (F1, Keybinds), for keyboard and mouse and for the controller. A key can do one thing on a floor and another in the menus. F1, Controls has the speeds, and brings back the PlayStation's controls if you prefer them; walking and the picture are then as they were on the console.
 
 Walking has the game's own speeds. A strike goes straight ahead, as always, wherever you look.

@@ -17,6 +17,8 @@ typedef struct {
     int level;                                  /* the player wants to look straight ahead */
 } Moves;
 void controls_moves(Moves *m);
+int controls_items(void);                       /* how many things on the player has chosen since the last time; back = less than 0 */
+int controls_throw(int can);                    /* 1 = the player wants to throw. can: whether it is possible now; if not, the wish is kept for a moment */
 
 /* Where the mouse has been moved to since the game looked at it last: the picture turns at once. */
 void controls_mouse(float *turn, float *look);

@@ -9,6 +9,7 @@
 #include "controls_host.h"
 #include "../render/render.h"
 #include "../text/text.h"
+#include "slot.h"
 #include <string.h>
 
 #define BLANKS 59.826                           /* a second, on the console without interlace */
@@ -165,7 +166,7 @@ static SDL_Surface *menu_picture(int *new) {
     static SDL_Renderer *own;
     static unsigned was;
     static float was_at[4];
-    unsigned words = film_words_state();
+    unsigned words = film_words_state() * 31 + slot_state();
     float at[4];
     int w, h;
     if (!words && !menu_open()) {
@@ -192,6 +193,9 @@ static SDL_Surface *menu_picture(int *new) {
     SDL_SetRenderDrawColor(own, 0, 0, 0, 0);
     SDL_RenderClear(own);
     film_words_draw(own, at);
+    if (!menu_open()) {
+        slot_draw(own, at);
+    }
     if (menu_open()) {
         menu_draw(own);
     }
@@ -268,6 +272,9 @@ static void show(void) {
     SDL_RenderClear(renderer);
     SDL_RenderTexture(renderer, picture, 0, &to);
     film_words_draw(renderer, &to.x);
+    if (!menu_open()) {
+        slot_draw(renderer, &to.x);
+    }
     if (menu_open()) {
         menu_draw(renderer);
         shot(w, h);

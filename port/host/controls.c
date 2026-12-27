@@ -115,9 +115,14 @@ static int pressed(int key) {
     return 0;
 }
 
+static int notch[2];                            /* on a floor: how many of the wheel's wait, up and down */
+static unsigned notch_since[2];
 static int down(int key) {
     if (options.press && pressed(key)) {
         return 1;
+    }
+    if (key == WHEEL_UP || key == WHEEL_DOWN) {
+        return video_blanks() - notch_since[key - WHEEL_UP] < 3;
     }
     if (key >= MOUSE_FIRST) {
         return mouse_down >> (key - MOUSE_FIRST) & 1;
@@ -172,6 +177,57 @@ static unsigned buttons_now(int what) {
     return is | (what == DOING_OTHER && does(ITEMS) ? items_button : 0);
 }
 
+/* ---- the thing to throw (port/sdk/quick.c) ---- */
+
+static int item_steps;
+static unsigned throw_at;                       /* 1 + when */
+
+static void items_now(int what) {
+    static int was_down[3];
+    int i;
+    for (i = 0; i < 2; i++) {                   /* a notch: held for three pictures, then let go for three, like in the menus */
+        if (what != DOING_PLAY) {
+            notch[i] = 0;
+        } else if (notch[i] && video_blanks() - notch_since[i] >= 6) {
+            notch[i]--;
+            notch_since[i] = video_blanks();
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        int is = what == DOING_PLAY && does(THROW + i);
+        if (is && !was_down[i]) {
+            item_steps += (i == ITEM_NEXT - THROW) - (i == ITEM_BACK - THROW);
+            throw_at = i ? throw_at : video_blanks() + 1;
+        }
+        was_down[i] = is;
+    }
+    if (what != DOING_PLAY) {
+        item_steps = throw_at = 0;
+    }
+}
+
+int controls_items(void) {
+    int is = item_steps;
+    item_steps = 0;
+    return is;
+}
+
+int controls_throw(int can) {
+    int is = throw_at && video_blanks() + 1 - throw_at < 15;
+    throw_at = is && !can ? throw_at : 0;
+    return is && can;
+}
+
+static int is_wheel(int action, int key) { return settings.binds[action][0] == key || settings.binds[action][1] == key; }
+static void wheel_on_floor(int by) {            /* up = more than 0 */
+    int i = by < 0, n = abs(by), key = i ? WHEEL_DOWN : WHEEL_UP;
+    if (is_wheel(ITEM_BACK, key) || is_wheel(ITEM_NEXT, key)) {     /* as fast as it turns */
+        item_steps += is_wheel(ITEM_NEXT, key) ? n : -n;
+    } else {
+        notch[i] = notch[i] + n > 3 ? 3 : notch[i] + n;
+    }
+}
+
 /* 0 in the dead zone, then 0 to 1 */
 static void stick(float *x, float *y, float curve) {
     float dead = settings.dead_zone / 100.0f, length = sqrtf(*x * *x + *y * *y), by;
@@ -197,6 +253,7 @@ unsigned controls_pad(int *plain, unsigned char sticks[4]) {
     for (i = 0; i < ACTIONS; i++) {
         over[i] &= is_held(i);
     }
+    items_now(what);
     held |= buttons_now(what);
     if (point_click && !pointing()) {
         point_click = 0;
@@ -327,6 +384,8 @@ void controls_event(const SDL_Event *e) {
     } else if (e->type == SDL_EVENT_MOUSE_WHEEL && doing() != DOING_PLAY) {
         int i = e->wheel.y < 0, n = abs((int)e->wheel.y);
         wheel[i] = wheel[i] + n > 5 ? 5 : wheel[i] + n;
+    } else if (e->type == SDL_EVENT_MOUSE_WHEEL && settings.modern) {
+        wheel_on_floor((int)e->wheel.y);
     } else if (e->type == SDL_EVENT_WINDOW_FOCUS_LOST) {
         mouse_down = wheel[0] = wheel[1] = 0;
     } else if (e->type == SDL_EVENT_GAMEPAD_ADDED && !pad) {

@@ -9,10 +9,10 @@
 #include "settings.h"
 
 Settings settings = {.new_picture = 1, .window = 720, .samples = 4, .finer = 4, .view = 53, .reach = 1, .fog = 100, .bright = 100, .menu_memory = 1, .vibration = 1, .motion = 1, .depth = 1, .volume = 100, .music = 100, .effects = 100, .voice = 100, .english = 1, .skip_films = 1, .film_sound = 1, .dialogue = 1, .film_words = 1,
-    .missable = 1, .fixes = 1, .map_live = 1, .modern = 1, .look = 1, .mouse_speed = 100, .stick_speed = 100, .dead_zone = 15};
-const char *const action_marks[ACTIONS] = {"forward", "backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "look_up", "look_down", "look_center", "attack", "items", "map", "pause",
+    .missable = 1, .fixes = 1, .map_live = 1, .modern = 1, .look = 1, .quick_throw = 1, .mouse_speed = 100, .stick_speed = 100, .dead_zone = 15};
+const char *const action_marks[ACTIONS] = {"forward", "backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "look_up", "look_down", "look_center", "attack", "items", "map", "pause", "throw_item", "previous_item", "next_item",
     "menu_up", "menu_down", "menu_left", "menu_right", "accept", "cancel", "sort", "previous_page", "next_page", "L2", "R2", "select"};
-const char *const action_names[ACTIONS] = {"Move Forward", "Move Back", "Strafe Left", "Strafe Right", "Turn Left", "Turn Right", "Look Up", "Look Down", "Center View", "Attack", "Items", "Map", "Pause",
+const char *const action_names[ACTIONS] = {"Move Forward", "Move Back", "Strafe Left", "Strafe Right", "Turn Left", "Turn Right", "Look Up", "Look Down", "Center View", "Attack", "Items", "Map", "Pause", "Throw Item", "Previous Item", "Next Item",
     "Up", "Down", "Left", "Right", "Accept", "Cancel", "Sort Items", "Previous Page", "Next Page", "L2", "R2", "Select"};
 
 static const struct { const char *name; int *at, low, high; } numbers[] = {
@@ -24,7 +24,7 @@ static const struct { const char *name; int *at, low, high; } numbers[] = {
     {"volume", &settings.volume, 0, 100}, {"music", &settings.music, 0, 100}, {"effects", &settings.effects, 0, 100}, {"voice", &settings.voice, 0, 100}, {"voices", &settings.voices, 0, 1},
     {"english", &settings.english, 0, 1}, {"skip_films", &settings.skip_films, 0, 1}, {"saturn_films", &settings.saturn_films, 0, 1}, {"film_sound", &settings.film_sound, 0, 1},
     {"dialogue", &settings.dialogue, 1, 2}, {"film_words", &settings.film_words, 0, 1}, {"item_icons", &settings.item_icons, 0, 1},
-    {"ruleset", &settings.ruleset, 0, 1}, {"grates", &settings.grates, 0, 1}, {"missable", &settings.missable, 0, 1}, {"fixes", &settings.fixes, 0, 1}, {"old_suspends", &settings.old_suspends, 0, 1}, {"cut_items", &settings.cut_items, 0, 1}, {"known_color", &settings.known_color, 0, 1}, {"cubits", &settings.cubits, 0, 1}, {"map_live", &settings.map_live, 0, 1}, {"modern", &settings.modern, 0, 1}, {"look", &settings.look, 0, 1}, {"mouse_speed", &settings.mouse_speed, 0, 500}, {"mouse_invert", &settings.mouse_invert, 0, 1},
+    {"ruleset", &settings.ruleset, 0, 1}, {"grates", &settings.grates, 0, 1}, {"missable", &settings.missable, 0, 1}, {"fixes", &settings.fixes, 0, 1}, {"old_suspends", &settings.old_suspends, 0, 1}, {"cut_items", &settings.cut_items, 0, 1}, {"known_color", &settings.known_color, 0, 1}, {"cubits", &settings.cubits, 0, 1}, {"map_live", &settings.map_live, 0, 1}, {"modern", &settings.modern, 0, 1}, {"look", &settings.look, 0, 1}, {"quick_throw", &settings.quick_throw, 0, 1}, {"mouse_speed", &settings.mouse_speed, 0, 500}, {"mouse_invert", &settings.mouse_invert, 0, 1},
     {"stick_speed", &settings.stick_speed, 20, 300}, {"stick_invert", &settings.stick_invert, 0, 1}, {"dead_zone", &settings.dead_zone, 0, 60},
 };
 
@@ -36,17 +36,19 @@ void settings_default_controls(void) {
         [MOVE_AHEAD] = {KEY(UP), N, PAD(DPAD_UP), N}, [MOVE_BACK] = {KEY(DOWN), N, PAD(DPAD_DOWN), N}, [MOVE_LEFT] = {KEY(Q), N, PAD(LEFT_SHOULDER), N}, [MOVE_RIGHT] = {KEY(W), N, PAD(RIGHT_SHOULDER), N},
         [TURN_LEFT] = {KEY(LEFT), N, PAD(DPAD_LEFT), N}, [TURN_RIGHT] = {KEY(RIGHT), N, PAD(DPAD_RIGHT), N}, [LOOK_UP] = {N, N, N, N}, [LOOK_DOWN] = {N, N, N, N}, [LOOK_LEVEL] = {N, N, N, N},
         [ATTACK] = {KEY(X), N, PAD(EAST), N}, [ITEMS] = {KEY(S), N, PAD(NORTH), N}, [MAP] = {KEY(Z), N, PAD(SOUTH), N}, [PAUSE] = {KEY(RETURN), N, PAD(START), N},
+        [THROW] = {N, N, N, N}, [ITEM_BACK] = {N, N, N, N}, [ITEM_NEXT] = {N, N, N, N},
         [MENU_UP] = {KEY(UP), N, PAD(DPAD_UP), N}, [MENU_DOWN] = {KEY(DOWN), N, PAD(DPAD_DOWN), N}, [MENU_LEFT] = {KEY(LEFT), N, PAD(DPAD_LEFT), N}, [MENU_RIGHT] = {KEY(RIGHT), N, PAD(DPAD_RIGHT), N},
         [ACCEPT] = {KEY(X), N, PAD(EAST), N}, [CANCEL] = {KEY(Z), N, PAD(SOUTH), N}, [SORT] = {KEY(A), N, PAD(WEST), N}, [PAGE_BACK] = {KEY(Q), N, PAD(LEFT_SHOULDER), N}, [PAGE_NEXT] = {KEY(W), N, PAD(RIGHT_SHOULDER), N},
         [PLAIN_L2] = {KEY(1), N, TRIGGER_LEFT, N}, [PLAIN_R2] = {KEY(2), N, TRIGGER_RIGHT, N}, [PLAIN_SELECT] = {KEY(BACKSPACE), N, PAD(BACK), N},
     }, {
-        [MOVE_AHEAD] = {KEY(W), KEY(UP), PAD(DPAD_UP), N}, [MOVE_BACK] = {KEY(S), KEY(DOWN), PAD(DPAD_DOWN), N}, [MOVE_LEFT] = {KEY(A), N, PAD(LEFT_SHOULDER), N}, [MOVE_RIGHT] = {KEY(D), N, PAD(RIGHT_SHOULDER), N},
+        [MOVE_AHEAD] = {KEY(W), KEY(UP), PAD(DPAD_UP), N}, [MOVE_BACK] = {KEY(S), KEY(DOWN), PAD(DPAD_DOWN), N}, [MOVE_LEFT] = {KEY(A), N, N, N}, [MOVE_RIGHT] = {KEY(D), N, N, N},
         [TURN_LEFT] = {KEY(LEFT), N, PAD(DPAD_LEFT), N}, [TURN_RIGHT] = {KEY(RIGHT), N, PAD(DPAD_RIGHT), N},
         [LOOK_UP] = {KEY(PAGEUP), KEY(R), N, N}, [LOOK_DOWN] = {KEY(PAGEDOWN), KEY(V), N, N}, [LOOK_LEVEL] = {KEY(HOME), MOUSE_FIRST + 2, PAD(RIGHT_STICK), N},
-        [ATTACK] = {L, KEY(SPACE), TRIGGER_RIGHT, PAD(SOUTH)}, [ITEMS] = {KEY(TAB), KEY(E), PAD(NORTH), N}, [MAP] = {KEY(M), R, PAD(EAST), N}, [PAUSE] = {KEY(RETURN), N, PAD(START), N},
+        [ATTACK] = {L, KEY(SPACE), TRIGGER_RIGHT, PAD(SOUTH)}, [ITEMS] = {KEY(TAB), KEY(E), PAD(NORTH), N}, [MAP] = {KEY(M), N, PAD(EAST), N}, [PAUSE] = {KEY(RETURN), N, PAD(START), N},
+        [THROW] = {R, KEY(F), TRIGGER_LEFT, N}, [ITEM_BACK] = {WHEEL_UP, KEY(Z), PAD(LEFT_SHOULDER), N}, [ITEM_NEXT] = {WHEEL_DOWN, KEY(X), PAD(RIGHT_SHOULDER), N},
         [MENU_UP] = {KEY(W), KEY(UP), PAD(DPAD_UP), N}, [MENU_DOWN] = {KEY(S), KEY(DOWN), PAD(DPAD_DOWN), N}, [MENU_LEFT] = {KEY(A), KEY(LEFT), PAD(DPAD_LEFT), N}, [MENU_RIGHT] = {KEY(D), KEY(RIGHT), PAD(DPAD_RIGHT), N},
         [ACCEPT] = {L, KEY(SPACE), PAD(SOUTH), TRIGGER_RIGHT}, [CANCEL] = {R, KEY(BACKSPACE), PAD(EAST), N}, [SORT] = {KEY(F), N, PAD(WEST), N}, [PAGE_BACK] = {KEY(Q), N, PAD(LEFT_SHOULDER), N},
-        [PAGE_NEXT] = {KEY(R), N, PAD(RIGHT_SHOULDER), N}, [PLAIN_L2] = {KEY(1), N, TRIGGER_LEFT, N}, [PLAIN_R2] = {KEY(2), N, N, N}, [PLAIN_SELECT] = {N, N, PAD(BACK), N},
+        [PAGE_NEXT] = {KEY(R), N, PAD(RIGHT_SHOULDER), N}, [PLAIN_L2] = {KEY(1), N, N, N}, [PLAIN_R2] = {KEY(2), N, N, N}, [PLAIN_SELECT] = {N, N, PAD(BACK), N},
     }};
 #undef KEY
 #undef PAD
@@ -62,6 +64,9 @@ const char *settings_bind_name(int slot, int value, int file) {
     const char *name;
     if (slot >= 2) {
         return value == TRIGGER_LEFT ? "LT" : value == TRIGGER_RIGHT ? "RT" : value >= 0 && value < COUNT(pad_names) ? pad_names[value] : "-";
+    }
+    if (value == WHEEL_UP || value == WHEEL_DOWN) {
+        return value == WHEEL_UP ? file ? "Wheel up" : "Wheel Up" : file ? "Wheel down" : "Wheel Dn";
     }
     if (value >= MOUSE_FIRST) {
         static const char *const short_names[] = {"", "Mouse L", "Mouse M", "Mouse R", "Mouse 4", "Mouse 5"};
@@ -97,6 +102,9 @@ static int bind_read(int slot, const char *text) {
             return MOUSE_FIRST + i;
         }
     }
+    if (!strncmp(text, "Wheel ", 6)) {
+        return strcmp(text, "Wheel up") ? WHEEL_DOWN : WHEEL_UP;
+    }
     if (!strcmp(text, "-")) {                   /* nothing; SDL calls a key so */
         return -1;
     }
@@ -128,13 +136,16 @@ static int binds_read(const char *section, const char *mark, int to[SLOTS]) {
 /* Until 2026-12-26 the console's buttons were bound, in a part of the file called [controls]. What each action is made of; two of them together where one button did two things. */
 static void binds_from_before(void) {
     static const char *const from[ACTIONS][2] = {{"ahead", "up"}, {"back", "down"}, {"step_left", "L1"}, {"step_right", "R1"}, {"left"}, {"right"}, {"look_up"}, {"look_down"}, {"look_level"},
-        {"circle"}, {"triangle"}, {"cross"}, {"start"}, {"ahead", "up"}, {"back", "down"}, {"step_left", "left"}, {"step_right", "right"}, {"circle"}, {"cross"}, {"square"}, {"L1"}, {"R1"}, {"L2"}, {"R2"}, {"select"}};
+        {"circle"}, {"triangle"}, {"cross"}, {"start"}, {0}, {0}, {0}, {"ahead", "up"}, {"back", "down"}, {"step_left", "left"}, {"step_right", "right"}, {"circle"}, {"cross"}, {"square"}, {"L1"}, {"R1"}, {"L2"}, {"R2"}, {"select"}};
     int i, k, n, other[SLOTS];
     if (!binds_read("controls", "circle", other)) {
         return;
     }
     for (i = 0; i < ACTIONS; i++) {
         int *b = settings.binds[i];
+        if (!from[i][0]) {                      /* there was no such thing yet */
+            continue;
+        }
         for (k = 0; k < SLOTS; k++) {
             b[k] = -1;
         }
@@ -160,9 +171,38 @@ static void binds_from_before(void) {
     }
 }
 
+/* A file from before the things to throw could be chosen on a floor (2026-12-27): their buttons are taken from what had them. The map had the right mouse button beside its key. */
+static void binds_make_room(void) {
+    int i, k, n, used = 0, *map = settings.binds[MAP];
+    for (n = THROW; n <= ITEM_NEXT; n++) {
+        for (k = 0; k < SLOTS; k++) {
+            int v = settings.binds[n][k];
+            for (i = 0; v >= 0 && i < ACTIONS; i++) {
+                int *b = settings.binds[i] + (k & 2);
+                if ((i >= THROW && i < FIRST_PLAIN)) {
+                    continue;
+                }
+                if (b[1] == v) {
+                    b[1] = -1;
+                }
+                if (b[0] == v) {
+                    b[0] = b[1];
+                    b[1] = -1;
+                }
+            }
+        }
+    }
+    for (i = 0; i < FIRST_IN_MENUS; i++) {
+        used |= settings.binds[i][0] == SDL_SCANCODE_M || settings.binds[i][1] == SDL_SCANCODE_M;
+    }
+    if (map[0] < 0 && !used) {
+        map[0] = SDL_SCANCODE_M;
+    }
+}
+
 /* A line for each action: "accept=Mouse left | Space | A | RT" */
 void settings_load(void) {
-    unsigned i;
+    unsigned i, there = 0;
     for (i = 0; i < sizeof numbers / sizeof *numbers; i++) {
         int v = GetPrivateProfileIntA("settings", numbers[i].name, *numbers[i].at, file());
         v = numbers[i].at == &settings.smooth_pictures && v == 2 ? 0 : v;       /* there was a third kind that looked like the first one */
@@ -171,7 +211,10 @@ void settings_load(void) {
     settings_default_controls();
     binds_from_before();
     for (i = 0; i < ACTIONS; i++) {
-        binds_read("keybinds", action_marks[i], settings.binds[i]);
+        there |= binds_read("keybinds", action_marks[i], settings.binds[i]) << (i == THROW);
+    }
+    if (settings.modern && !(there & 2)) {
+        binds_make_room();
     }
 }
 

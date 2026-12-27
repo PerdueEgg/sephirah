@@ -96,6 +96,7 @@ static const Row audio[] = {
 static const Row handling[] = {
     {"Control Scheme", "Modern supports mouse look and dual analog sticks. Classic uses the PS1 controls. Changing the scheme resets keybinds.", &settings.modern, OTHER_KEYS, 0, 1, 1, ways},
     {"Vertical Look", "Allows looking up and down and adds a full skybox. Requires Modern controls and the Enhanced renderer.", &settings.look, SWITCH, 0, 1, 1, on_off},
+    {"Quick Throw", "Shows the selected item in the lower right corner. Throw or switch items without opening the inventory. Requires Modern controls.", &settings.quick_throw, SWITCH, 0, 1, 1, on_off},
     {"Mouse Sensitivity", "Camera speed with the mouse. 0 disables mouse look.", &settings.mouse_speed, PERCENT, 0, 300, 5, percent},
     {"Invert Mouse Y", "Inverts vertical mouse look.", &settings.mouse_invert, SWITCH, 0, 1, 1, on_off},
     {"Stick Sensitivity", "Camera speed with the right stick.", &settings.stick_speed, PERCENT, 20, 300, 5, percent},
@@ -168,7 +169,7 @@ static const Row setup_discs[] = {
 };
 static const char *const disc_adds[] = {"Required. Japanese (SLPM-86341) or fan-patched.", "Fan-translated dialogue, for a Japanese Game Disc.", "Official English dialogue and voice acting.",
     "Saturn ruleset, dialogue, movies and movie audio.", "Movies without built-in text, for a patched Game Disc."};
-static Row setup_graphics[12], setup_controls[12], setup_presets[12];
+static Row setup_graphics[12], setup_controls[18], setup_presets[12];
 static const Row setup_finish[] = {
     {"Setup complete.", "", 0, HEADING},
     {"F1, or both sticks pressed in: Settings", "", 0, HEADING},
@@ -342,7 +343,7 @@ static void setup_rows(void) {
         *const control_at[] = {&settings.look, &settings.mouse_speed, &settings.mouse_invert, &settings.stick_speed};
     static const struct { const int *const *at; int count, kind; Row *to; } made[] = {{graphics_at, COUNT(graphics_at), CARDS_GRAPHICS, setup_graphics}, {preset_at, COUNT(preset_at), CARDS_PRESET, setup_presets},
         {control_at, COUNT(control_at), CARDS_CONTROLS, setup_controls}};
-    static const int keys[] = {ATTACK, ITEMS, MAP, ACCEPT, CANCEL};
+    static const int keys[] = {ATTACK, THROW, ITEM_BACK, ITEM_NEXT, ITEMS, MAP, ACCEPT, CANCEL};
     int i, k, n, m;
     for (i = 0; i < COUNT(made); i++) {
         Row *to = made[i].to;
@@ -679,6 +680,10 @@ int menu_event(const SDL_Event *e) {
         } else {
             pointed(e->type == SDL_EVENT_MOUSE_BUTTON_DOWN);
         }
+        return 1;
+    }
+    if (e->type == SDL_EVENT_MOUSE_WHEEL && waiting && !column && now()->low < FIRST_IN_MENUS && (e->wheel.y >= 1 || e->wheel.y <= -1)) {
+        bind(e->wheel.y > 0 ? WHEEL_UP : WHEEL_DOWN);
         return 1;
     }
     if (e->type == SDL_EVENT_MOUSE_WHEEL && !waiting) {

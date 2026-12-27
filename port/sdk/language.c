@@ -293,6 +293,55 @@ static u16 language_item_name_draw(Item *item, u16 x, u16 y, s32 look) {
     return x;
 }
 
+/* The name of a thing in one line, for what is not drawn by the game (port/sdk/quick.c): English, or the game's own letters as U+E100 and on. */
+static char *put_text(char *to, char *end, u8 *text) {
+    const Translation *t = text_find(text);
+    if (t) {
+        return put(to, end, says(t));
+    }
+    while (*text != 0xff && to < end - 3) {
+        u32 letter = *text++;
+        if (letter == 0xfe || letter == 0xfc) {
+            continue;
+        }
+        if (letter == 0xfd) {
+            text++;
+            continue;
+        }
+        if (letter >= 0xf8) {
+            letter = (letter & 7) + 1 << 8 | *text++;
+        }
+        if (!letter) {
+            *to++ = ' ';
+            continue;
+        }
+        letter += 0xe100;
+        *to++ = 0xe0 | letter >> 12;
+        *to++ = 0x80 | letter >> 6 & 63;
+        *to++ = 0x80 | letter & 63;
+    }
+    *to = 0;
+    return to;
+}
+
+extern s32 item_name(Item *item);
+void language_item_say(Item *item, char *to, s32 size) {
+    char *end = to + size - 1, *p = to;
+    s32 name = item_name(item), known = item->flags & 0x8000;
+    if (name & 1) {                             /* two parasites in one */
+        s32 both = item_two_ids(item);
+        p = two_names(to, end, item_text(both & 0xffff), item_text((u32)both >> 16));
+        p = p ? p : put_text(to, end, item_text(both & 0xffff));
+    } else {
+        p = put_text(p, end, (u8 *)name);
+    }
+    if (known && (item->id & 0xff00) == BONE) {
+        snprintf(p, end - p, " x%d", (u16)item->bonus);
+    } else if (known && item->flags & 0x1000 && ((item->id & 0xff00) == HEART || (item->id & 0xff00) == FLESH)) {
+        put_text(put(p, end, " "), end, TEXT(0x1014));
+    }
+}
+
 /* The patch has moved the numbers of swords and coats, for its longer names, and clears a line more below. */
 extern void n_game_item_list_draw(u16 place, s32 how, Item *bag, Item *with);
 extern void n_game_label_draw(u16 *label, u16 x, u16 y, u16 width, u16 look);

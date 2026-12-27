@@ -296,3 +296,7 @@ The sound chip has 8 voices more than the console's 24 (`SPU_VOICES`; registers 
 The controller's motors are run by `port/sdk/rumble.c`, not by the game: the PS1 has one use for them (a hit), the PS2 version has four, and those are followed here (hit, pushed back, harm without a flinch, death), with its strengths and times.
 
 Brightness is a factor of the game's light, 0.23 to 2.23 with 1.23 as the middle. With the PlayStation's light it multiplies, as on the console. On the Saturn the same number, with the same range, goes into its sum (`corner + 32 * light - 32`), so that one end is black and the other is fog. Here the finished color is multiplied instead, less so the brighter it is; a tenth of what is added goes into the sum, for the shadows (`scene_fragment` in `port/render/shaders.h`).
+
+## Throwing without the bag
+
+`port/sdk/quick.c` keeps one place of the bag as the slot: where the bag's list was left (`bag_screen_close`), and the list opens there (`bag_script_start`). `controls_items` and `controls_throw` (`port/host/controls.c`) say what the player wants; a throw is what `item_let_go` does, without its drawing on the bag's screen, and then the player waits 8 frames as after a strike. `port/host/slot.c` draws the frame over the finished picture, like the subtitles of films.

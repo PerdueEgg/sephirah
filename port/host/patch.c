@@ -34,6 +34,7 @@ extern void depth_gauge_draw_all(void), depth_gauge_update(void), depth_card_sta
 extern void fixes_camera_set_eye(int x, int y, int z), fixes_light_table_build(void);
 extern void *place_fool_flame_away;
 extern void limits_actor_add(void), limits_big_effect_add(void), limits_small_effect_add(void), limits_carried_add(void), limits_clut_fade_find_free(void);
+extern void quick_bag_open(void), quick_bag_close(void);
 extern int rumble_hit(unsigned char strength, short frames), rumble_ready(void);
 extern void rumble_stop(void), rumble_die(void *player);
 static void *instead(const char *name) {
@@ -56,7 +57,8 @@ static void *instead(const char *name) {
         {"actor_add", limits_actor_add}, {"big_effect_add", limits_big_effect_add}, {"small_effect_add", limits_small_effect_add}, {"carried_add", limits_carried_add}, {"clut_fade_find_free", limits_clut_fade_find_free},
         {"camera_set_eye", fixes_camera_set_eye}, {"light_table_build", fixes_light_table_build},
         {"motor_set", rumble_hit}, {"motor_ready", rumble_ready}, {"motor_stop", rumble_stop}, {"player_die", rumble_die},
-        {"player_update", map_player_update}, {"menu_wait_release", map_wait_release}, {0, 0},
+        {"player_update", map_player_update}, {"menu_wait_release", map_wait_release},
+        {"bag_script_start", quick_bag_open}, {"bag_screen_close", quick_bag_close}, {0, 0},
     };
     int i;
     for (i = 0; drawing[i].name; i++) {

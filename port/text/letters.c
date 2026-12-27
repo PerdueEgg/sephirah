@@ -40,6 +40,9 @@ static int sign_of(unsigned c) {
     return -1;
 }
 
+/* U+E100 and on: the letters of the game's own font, by their place in it (port/sdk/language.c, for the Japanese name of a thing) */
+static int own_place(unsigned c) { return game_font && c >= 0xe100 && c < 0xe100 + 72 * 16 ? (int)(c - 0xe100) : -1; }
+
 /* ---- the small pictures for the kinds of things, from the English patch ---- */
 
 /* In a text they are the signs U+E077 to U+E096: the patch's own places in its font, each 8 dots wide, two for a picture. */
@@ -48,7 +51,7 @@ void text_fan_font(const unsigned char *font) { fan_font = font; }
 int text_icons(void) { return fan_font && settings.item_icons; }
 static int picture_of(unsigned c) { return fan_font && c >= 0xe077 && c <= 0xe096 ? c - 0xe000 : 0; }
 
-static int letter_wide(unsigned c) { return c >= 32 && c < 127 ? letters[c - 32][0] : sign_of(c) >= 0 ? game_signs[sign_of(c)].wide : picture_of(c) ? 8 : 0; }
+static int letter_wide(unsigned c) { return c >= 32 && c < 127 ? letters[c - 32][0] : sign_of(c) >= 0 ? game_signs[sign_of(c)].wide : picture_of(c) ? 8 : own_place(c) >= 0 ? 16 : 0; }
 
 int text_wide(const char *text) {
     int wide = 0;
@@ -74,8 +77,8 @@ int text_line_at(const char *text, unsigned char *to, int room, int x) {
                     }
                 }
             }
-        } else if ((i = sign_of(c)) >= 0 && game_font) {
-            const unsigned char *from = game_font + places[i] * 64;
+        } else if (((i = sign_of(c)) >= 0 || own_place(c) >= 0) && game_font) {
+            const unsigned char *from = game_font + (i >= 0 ? places[i] : own_place(c)) * 64;
             for (row = 0; row < 16; row++) {
                 for (column = 0; column < 16; column++) {
                     int dot = from[((row >> 3) * 2 + (column >> 3)) * 16 + (row & 7) * 2 + (column >> 2 & 1)] >> (6 - 2 * (column & 3)) & 3;

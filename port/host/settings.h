@@ -3,7 +3,7 @@
 /* What the player can choose (the F1 menu, port/host/menu.c); kept in sephirah.ini beside the program. Only plain C types: the game's side reads it too. */
 /* What can be bound: what one does on a floor, what one does in menus, and three of the console's buttons that hardly do anything. The same key can be one of the first and one of the second.
  * Which button of the console that is depends on what the game is doing (port/host/controls.c). Four slots each: two for keys and the mouse's buttons, two for the controller's. */
-enum { MOVE_AHEAD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, TURN_LEFT, TURN_RIGHT, LOOK_UP, LOOK_DOWN, LOOK_LEVEL, ATTACK, ITEMS, MAP, PAUSE,
+enum { MOVE_AHEAD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, TURN_LEFT, TURN_RIGHT, LOOK_UP, LOOK_DOWN, LOOK_LEVEL, ATTACK, ITEMS, MAP, PAUSE, THROW, ITEM_BACK, ITEM_NEXT,
     MENU_UP, MENU_DOWN, MENU_LEFT, MENU_RIGHT, ACCEPT, CANCEL, SORT, PAGE_BACK, PAGE_NEXT, PLAIN_L2, PLAIN_R2, PLAIN_SELECT, ACTIONS };
 #define FIRST_IN_MENUS MENU_UP
 #define FIRST_PLAIN PLAIN_L2
@@ -11,6 +11,8 @@ enum { MOVE_AHEAD, MOVE_BACK, MOVE_LEFT, MOVE_RIGHT, TURN_LEFT, TURN_RIGHT, LOOK
 #define BRIGHT_LEAST 19
 #define BRIGHT_MOST 181
 #define MOUSE_FIRST 1000                        /* SDL's numbers for keys are smaller; 1001 = the left button, 1002 = the wheel, 1003 = the right one */
+#define WHEEL_UP 1040                           /* a notch of the wheel; only for what is done on a floor */
+#define WHEEL_DOWN 1041
 #define TRIGGER_LEFT 100                        /* behind SDL's own numbers for a controller's buttons */
 #define TRIGGER_RIGHT 101
 typedef struct {
@@ -30,6 +32,7 @@ typedef struct {
     int item_icons;                             /* the patch's small pictures in front of the names of things */
     int dialogue, film_words;                   /* 1 = the fans' translation, 2 = the names and conversations of the remake; films with English written lines */
     int modern, look;                           /* 1 = mouse, two sticks, walking in any direction; 1 = one can look up and down */
+    int quick_throw;                            /* the thing chosen in the bag is shown, and thrown without opening it (port/sdk/quick.c); only with modern */
     int mouse_speed, mouse_invert, stick_speed, stick_invert, dead_zone;        /* percent */
     int binds[ACTIONS][SLOTS];                  /* SDL's numbers; -1 = none */
     int ruleset;                                /* what is chosen first when a new game asks (port/sdk/ruleset.c): 1 = the Saturn's */

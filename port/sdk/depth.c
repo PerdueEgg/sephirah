@@ -285,6 +285,7 @@ extern __declspec(data) s32 g_game_flags;
 extern __declspec(data) Pad g_pad;
 extern __declspec(data) void *g_task, *g_script;
 extern void n_player_update(Actor *self, Actor *other), n_menu_wait_release(void), map_draw(void);
+extern void quick_update(Actor *player);          /* quick.c */
 static s32 map_on;
 
 void map_player_update(Actor *self, Actor *other) {
@@ -292,6 +293,7 @@ void map_player_update(Actor *self, Actor *other) {
         g_pad.pressed &= ~g_button_map;
         map_on = !map_on;
     }
+    quick_update(self);
     n_player_update(self, other);
 }
 
