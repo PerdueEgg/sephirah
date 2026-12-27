@@ -23,7 +23,7 @@ What is in it, beside the game as it was:
 - high resolution, widescreen (16:10, 16:9, 21:9, 32:9), anti-aliasing, per-pixel depth, a longer draw distance, optional effects; the PS1's own picture stays selectable
 - interpolation to the display's refresh rate; the game keeps its own speed
 - mouse and keyboard or twin-stick controls with vertical look, or the PS1's; every action can be rebound
-- English menus, items, dialogue and movie subtitles, fan-translated or official, and the PS2 version's English voice acting, read from your own discs
+- English menus, items, dialogue and movie subtitles, fan-translated or official, and the PS2 version's English or Japanese voice acting, read from your own discs
 - the Saturn version as an option: its ruleset, lighting, movies, dialogue and training dungeon
 - save slots, cut items and bug fixes
 
@@ -39,7 +39,8 @@ Start `sephirah.exe`. The first start opens a setup:
    | Japanese PS1 | movies without built-in text, if the game disc is the patched one |
    | Saturn version (Japan, T-33901G) | Saturn ruleset, dialogue, movies and movie audio |
    | English patch for the Saturn version, 1.0.0 or 1.0.1: the patch file itself (`.xdelta`), or a Saturn disc image with it applied | the fan translation's subtitles in the Saturn movies, and fan-translated Saturn dialogue |
-   | PS2 version (USA) | official English dialogue and voice acting |
+   | PS2 version (USA) | official English dialogue and English voice acting |
+   | PS2 version (Japan) | Japanese voice acting |
 
 2. *Graphics*: Classic (240p, 4:3, 20 to 30 FPS) or Modern (high resolution, widescreen, high FPS)
 3. *Controls*: Classic (PS1 buttons) or Modern (mouse or two sticks)
@@ -220,7 +221,7 @@ The translation of the menus, items and messages is this project's own, with the
   notes on the game's story and words; the patch is by Plissken. The names of things follow it too.
 - *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about nine of ten of the lines, those of its cutscenes included; where the remake says something else, the fan translation fills the gap. Without the fan translation, this project's own lines do.
 
-*Voice Acting* (F1, Audio; off by default) lets the characters speak: the English voices of the remake, read from the same `.iso`. They go with either translation, and fit the wording of *Official*. A text stays until its voice is through;
+*Voice Acting* (F1, Audio; off by default) lets the characters speak, with the English voices of the remake from the American `.iso` or the Japanese ones from the Japanese `.iso`. Both discs go in the row *PS2 Disc*, one or both of them. The voices go with either translation: English fits the wording of *Official*, Japanese suits *Fan Translation* and Japanese text. A text stays until its voice is through;
 the attack button skips both. The player is silent there too, and so are the lines that the remake does not have. The movies are voiced as well,
 from either disc.
 

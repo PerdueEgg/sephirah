@@ -73,7 +73,19 @@ void film_voices_at(double seconds) {
         if (options.frames) {
             host_log("film voice %d, wanted at %d, begins at %d", next->voice, next->when, (int)(seconds * 10));
         }
-        voice_start(next->voice, next->from, next->until);
+        if (settings.voices == 2) {             /* what the Japanese actors say was made for another scene too, and often takes longer */
+            const Line *after = next + 1;
+            int from = next->voice == 1905 ? next->from * 175 / 110 : next->voice == 1907 ? next->from * 160 / 170 : next->from;
+            int until = next->voice == 1905 ? next->until * 175 / 110 : next->voice == 1907 ? next->until * 160 / 170 : next->until;
+            for (; after->when && after->until < 0; after++) {
+            }
+            voice_start(next->voice, from, until);
+            if (after->when) {
+                voice_fit(after->when * 10 - (int)(seconds * 100));
+            }
+        } else {
+            voice_start(next->voice, next->from, next->until);
+        }
         next++;
     }
 }

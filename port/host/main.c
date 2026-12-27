@@ -290,7 +290,7 @@ void host_choose_game(void) {
 
 /* ---- the discs with English conversations (port/text/dialogue.c): looked for once near the program and the game's disc, or chosen in the menu ---- */
 
-static const char *const other_names[] = {"fan_disc", "remake_disc", "saturn_disc", "japanese_disc", "saturn_patch"};
+static const char *const other_names[] = {"fan_disc", "remake_disc", "saturn_disc", "japanese_disc", "saturn_patch", "remake_disc_japan"};
 
 static void other_keep(int which) {
     char ini[MAX_PATH + 16];
@@ -302,7 +302,7 @@ static void other_keep(int which) {
 
 /* The Japanese disc of the Saturn is better than the one with the English patch, which can be there beside it. */
 static int missing(int which) { return !dialogue_have(which) || which == 3 && saturn_patched() || which == 5 && !saturn_fan_apart() || which == 4 && setting_up && !dialogue_where(4)[0]; }
-static int missing_any(void) { return missing(1) || missing(2) || missing(3) || missing(4) || missing(5); }
+static int missing_any(void) { return missing(1) || missing(2) || missing(3) || missing(4) || missing(5) || missing(6); }
 
 static int other_try(int which, const char *path) {
     if (which == 3 && dialogue_have(3)) {       /* only for the Japanese one, then */
@@ -336,7 +336,7 @@ static void look_in(const char *place, int deeper) {
                 }
             }
         } else if (end && (!_stricmp(end, ".bin") || !_stricmp(end, ".iso") || !_stricmp(end, ".img")) && (f.nFileSizeHigh || f.nFileSizeLow > 100 << 20)) {
-            for (which = 1; which <= 5; which++) {
+            for (which = 1; which <= 6; which++) {
                 if (missing(which) && other_try(which, name)) {
                     other_keep(which);
                     break;
@@ -352,7 +352,7 @@ static void others_find(int again) {
     char ini[MAX_PATH + 16], path[1024];
     int which;
     snprintf(ini, sizeof ini, "%s\\sephirah.ini", folder);
-    for (which = 1; which <= 5 && !again; which++) {
+    for (which = 1; which <= 6 && !again; which++) {
         if (options.other[which - 1]) {
             dialogue_open(which, options.other[which - 1]);
             continue;
@@ -362,10 +362,10 @@ static void others_find(int again) {
             dialogue_open(which, path);
         }
     }
-    if (options.frames || !setting_up && dialogue_have(1) && dialogue_have(2) && dialogue_have(3) && (!missing_any() || GetPrivateProfileIntA("sephirah", "looked", 0, ini) >= 4)) {
+    if (options.frames || !setting_up && dialogue_have(1) && dialogue_have(2) && dialogue_have(3) && (!missing_any() || GetPrivateProfileIntA("sephirah", "looked", 0, ini) >= 5)) {
         return;
     }
-    WritePrivateProfileStringA("sephirah", "looked", "4", ini);         /* 2: also for the Saturn's disc with the patch; 3: for the Japanese one beside a patched one; 4: the same for the Saturn */
+    WritePrivateProfileStringA("sephirah", "looked", "5", ini);         /* 2: also for the Saturn's disc with the patch; 3: for the Japanese one beside a patched one; 4: the same for the Saturn; 5: for the Japanese PS2 disc */
     if (saturn_patched() && missing(5)) {       /* until 2026-12-27 it was the only one: it stays for its texts */
         snprintf(path, sizeof path, "%s", dialogue_where(3));
         if (dialogue_open(5, path) > 0) {
@@ -417,12 +417,16 @@ int host_choose_other(int which) {
     o.lpstrFilter = which == 1 || which == 5 ? "Patch or patched disc image (*.xdelta, *.bin)\0*.xdelta;*.bin;*.img\0" : which != 2 ? "Disc image (*.bin)\0*.bin;*.img\0" : "Disc image (*.iso)\0*.iso;*.bin\0";
     o.lpstrFile = path;
     o.nMaxFile = sizeof path;
-    o.lpstrTitle = which == 1 ? "Select Fan Patch 1.0.2 (.xdelta) or Patched Disc Image (Track 1)" : which == 5 ? "Select Saturn Fan Patch (.xdelta) or Patched Saturn Disc Image (Track 1)" : which == 4 ? "Select Japanese PS1 Disc Image (Track 1)" : which == 3 ? "Select Baroque Saturn Disc Image (Track 1)" : "Select Baroque PS2 Disc Image (USA)";
+    o.lpstrTitle = which == 1 ? "Select Fan Patch 1.0.2 (.xdelta) or Patched Disc Image (Track 1)" : which == 5 ? "Select Saturn Fan Patch (.xdelta) or Patched Saturn Disc Image (Track 1)" : which == 4 ? "Select Japanese PS1 Disc Image (Track 1)" : which == 3 ? "Select Baroque Saturn Disc Image (Track 1)" : "Select Baroque PS2 Disc Image (USA or Japan)";
     o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY;
     if (!GetOpenFileNameA(&o)) {
         return 0;
     }
     ok = dialogue_open(which, path);
+    if (which == 2 && ok <= 0 && dialogue_open(6, path) > 0) {      /* the same row takes both */
+        other_keep(6);
+        return 1;
+    }
     if (ok > 0) {
         other_keep(which);
         if (which == 3 && !saturn_fan_apart() && dialogue_where(5)[0]) {        /* a patch is read through the disc */
@@ -437,7 +441,7 @@ int host_choose_other(int which) {
         : which == 3 ? (ok ? "Unsupported Saturn disc version. Baroque for Saturn (Japan, T-33901G) is required." : "Not a Baroque Saturn disc image. Select Track 1 (.bin).")
         : which == 5 ? (ok ? "Unsupported fan patch version for the Saturn disc." : end && !_stricmp(end, ".xdelta") ? "This patch cannot be used. It requires the original Japanese Saturn disc as the Saturn Disc."
             : "Saturn fan translation not found. Select the Saturn patch (.xdelta), or Track 1 (.bin) of a Saturn disc with it applied.")
-        : which == 4 ? "Not the original Japanese PS1 disc image. Select Track 1 (.bin) without the patch." : "Not a disc image of the US PS2 version.", "Sephirah", MB_OK | MB_ICONWARNING);
+        : which == 4 ? "Not the original Japanese PS1 disc image. Select Track 1 (.bin) without the patch." : "Not a disc image of the PS2 version (USA or Japan).", "Sephirah", MB_OK | MB_ICONWARNING);
     return 0;
 }
 
@@ -522,6 +526,8 @@ int main(int argc, char **argv) {
             options.other[3] = argv[++i];
         } else if (!strcmp(argv[i], "--saturn-patch") && i + 1 < (unsigned)argc) {
             options.other[4] = argv[++i];
+        } else if (!strcmp(argv[i], "--remake-japan") && i + 1 < (unsigned)argc) {
+            options.other[5] = argv[++i];
         } else if (!strcmp(argv[i], "--rules") && i + 1 < (unsigned)argc) {
             options.rules = atoi(argv[++i]);
         } else if (!strcmp(argv[i], "--unlock")) {

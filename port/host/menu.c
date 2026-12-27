@@ -24,7 +24,7 @@ enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, 
 
 /* How to word these: 1 or 2 words that other games use, Title Case; a description of at most two short sentences that begins with what the option does. */
 static const char *const on_off[] = {"Off", "On"}, *const filters[] = {"Nearest", "Bilinear"}, *const depths[] = {"PS1", "Per-Pixel"}, *const crts[] = {"Off", "Subtle", "Strong"},
-    *const renderers[] = {"Original", "Enhanced"}, *const lights[] = {"PS1", "Saturn"}, *const rulesets[] = {"PS1", "Saturn", "Custom"}, *const shapes[] = {"Match Window", "16:10", "16:9", "21:9", "32:9", "4:3"},
+    *const renderers[] = {"Original", "Enhanced"}, *const lights[] = {"PS1", "Saturn"}, *const rulesets[] = {"PS1", "Saturn", "Custom"}, *const voiced[] = {"Off", "English", "Japanese"}, *const shapes[] = {"Match Window", "16:10", "16:9", "21:9", "32:9", "4:3"},
     *const sizes[] = {"Match Window", "1x (240p)", "2x (480p)", "3x (720p)", "4x (960p)", "5x (1200p)", "6x (1440p)", "7x (1680p)", "8x (1920p)", "9x (2160p)"},
     *const languages[] = {"Japanese", "English"}, *const ways[] = {"Classic", "Modern"}, *const talks[] = {"Japanese", "Fan Translation", "Official (PS2)"}, *const percent[] = {"%"};
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
@@ -90,7 +90,7 @@ static const Row audio[] = {
     {"Music", "Volume of music and movies.", &settings.music, PERCENT, 0, 100, 5, percent},
     {"Movie Audio", "Audio source for PS1 movies. Saturn has less noise and compression, and requires the Saturn disc.", &settings.film_sound, SWITCH, 0, 1, 1, lights},
     {"Sound Effects", "Volume of footsteps, attacks, creatures, ambience and menus.", &settings.effects, PERCENT, 0, 100, 5, percent},
-    {"Voice Acting", "English voices of the PS2 version for dialogue. Requires its disc.", &settings.voices, SWITCH, 0, 1, 1, on_off},
+    {"Voice Acting", "Voices of the PS2 version for dialogue and movies. English requires the US disc, Japanese the Japanese disc.", &settings.voices, NAMED, 0, 2, 1, voiced},
     {"Voice Volume", "Volume of the voice acting.", &settings.voice, PERCENT, 0, 100, 5, percent},
     {"Sound Output", "Mono plays the same sound on both sides.", &settings.mono, SWITCH, 0, 1, 1, outputs},
 };
@@ -110,7 +110,7 @@ static const Row computer[] = {
     {"Fan Patch", "Fan translation patch 1.0.2 (.xdelta), or Track 1 (.bin) of a disc with it applied. Used for dialogue and names.", 0, ENGLISH_DISC, 1},
     {"Saturn Disc", "Track 1 (.bin) of the Japanese Saturn disc. Used for the Saturn ruleset and movies.", 0, ENGLISH_DISC, 3},
     {"Saturn Fan Patch", "Fan translation patch for the Saturn disc (.xdelta), or Track 1 (.bin) of a disc with it applied. Used for movie subtitles and Saturn dialogue.", 0, ENGLISH_DISC, 5},
-    {"PS2 Disc", "Disc image (.iso) of the US PS2 version. Used for the official dialogue and voice acting.", 0, ENGLISH_DISC, 2},
+    {"PS2 Disc", "Disc image (.iso) of the PS2 version, US or Japanese. US: official dialogue and English voices. Japanese: Japanese voices. Both can be set.", 0, ENGLISH_DISC, 2},
     {"Japanese Disc", "Track 1 (.bin) of the original PS1 disc. Provides movies without built-in English text when the PS1 Disc has the fan patch.", 0, ENGLISH_DISC, 4},
     {"Setup Guide", "Opens the first-launch setup again. The program restarts; unsaved progress is lost.", 0, SETUP_AGAIN},
     {"Quit Game", "Closes the program. Unsaved progress is lost.", 0, QUIT},
@@ -166,7 +166,7 @@ static Row setup_discs[] = {
     {"", "", 0, ENGLISH_DISC, 1},               /* patch_row() */
     {"Saturn Disc", "Track 1 (.bin) of the Japanese Saturn disc.", 0, ENGLISH_DISC, 3},
     {"Saturn Fan Patch", "Fan translation patch for the Saturn disc (.xdelta), or Track 1 (.bin) of a disc with it applied.", 0, ENGLISH_DISC, 5},
-    {"PS2 Disc", "Disc image (.iso) of the US PS2 version.", 0, ENGLISH_DISC, 2},
+    {"PS2 Disc", "Disc image (.iso) of the PS2 version, US or Japanese. Both can be set.", 0, ENGLISH_DISC, 2},
     {"Next", "Goes to the next page.", 0, NEXT},
 };
 /* Beside a Japanese disc it is the patch that adds something, beside a patched one the Japanese one. */
@@ -175,7 +175,7 @@ static void patch_row(void) {
         {"Japanese Disc", "Track 1 (.bin) of the original PS1 disc.", 0, ENGLISH_DISC, 4}};
     setup_discs[2] = either[host_game_disc() == 2];
 }
-static const char *const disc_adds[] = {"Required. Japanese (SLPM-86341) or fan-patched.", "Fan-translated dialogue, for a Japanese PS1 Disc.", "Official English dialogue and voice acting.",
+static const char *const disc_adds[] = {"Required. Japanese (SLPM-86341) or fan-patched.", "Fan-translated dialogue, for a Japanese PS1 Disc.", "US: official dialogue, English voices. Japanese: Japanese voices.",
     "Saturn ruleset, dialogue, movies and movie audio.", "Movies without built-in text, for a patched PS1 Disc.",
     "Fan-translated subtitles and dialogue of the Saturn version."};
 static Row setup_graphics[12], setup_controls[18], setup_presets[12];
@@ -293,6 +293,9 @@ static int part_is(const Part *p, int k) {
     if (p->at == &settings.dialogue && p->is[k] == 1 && !dialogue_have(1) && dialogue_have(2)) {
         return 2;                               /* better than Japanese */
     }
+    if (p->at == &settings.voices && p->is[k] == 1 && !dialogue_have(2) && dialogue_have(6)) {
+        return 2;
+    }
     if (p->at == &settings.new_picture && !k) {
         return settings.saturn_light;           /* only the new renderer has that light; at 240p it looks nearly the same */
     }
@@ -342,7 +345,8 @@ static int needs_disc(const Row *r) {
     if (r->kind == HEADING || !at || !*at) {
         return 0;
     }
-    return (at == &settings.ruleset || at == &settings.saturn_films || at == &settings.film_sound) && !dialogue_have(3) || (at == &settings.voices || at == &settings.dialogue && *at == 2) && !dialogue_have(2)
+    return (at == &settings.ruleset || at == &settings.saturn_films || at == &settings.film_sound) && !dialogue_have(3) || (at == &settings.voices && *at == 1 || at == &settings.dialogue && *at == 2) && !dialogue_have(2)
+           || at == &settings.voices && *at == 2 && !dialogue_have(6)
            || at == &settings.dialogue && *at == 1 && !dialogue_have(1);
 }
 
@@ -890,8 +894,8 @@ static void row_draw(const Row *r, int y, int is) {
         }
         return;
     } else if (r->kind == ENGLISH_DISC || r->kind == GAME_DISC) {
-        int game = setup ? host_game_disc() : 0, have = r->kind == GAME_DISC ? game : dialogue_have(r->low) && (!setup || game || r->low != 4);
-        value = r->kind == GAME_DISC ? game == 2 ? "Fan Patch" : game ? "Japanese" : "Not Set" : have ? "Found" : "Not Set";
+        int game = setup ? host_game_disc() : 0, have = r->kind == GAME_DISC ? game : (dialogue_have(r->low) || r->low == 2 && dialogue_have(6)) && (!setup || game || r->low != 4);
+        value = r->kind == GAME_DISC ? game == 2 ? "Fan Patch" : game ? "Japanese" : "Not Set" : have && r->low == 2 ? !dialogue_have(6) ? "US" : dialogue_have(2) ? "US, Japanese" : "Japanese" : have ? "Found" : "Not Set";
         color = is || have ? color : PIXEL_GREY;
         if (setup) {
             pixel_text(NAME + 8, y + 14, disc_adds[r->kind == GAME_DISC ? 0 : r->low], PIXEL_GREY);

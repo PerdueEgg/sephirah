@@ -154,6 +154,10 @@ Films with subtitles are the same size at the same place on the patched disc, so
 Where the PlayStation game has several texts for one of the remake's, `dialogue.txt` also says from when to when each of them is heard. These times were measured by laying the English words over the recordings with a speech recognizer
 (PocketSphinx) and cutting at the quietest moment between two of them. Lines called out by a crowd share one recording; the first of them plays all of it.
 
+The Japanese disc of the remake (`SOUND/BRQSOUND.SFS`) has the same 1,934 recordings with the same numbers, so its voices need no list of their own but for the times: `voices_japanese.txt` says for each text which
+recording it is and from when to when. It was made by a Japanese speech recognizer that gives a time for every letter, laid over the game's text by its sounds, and cut in the pauses. Over the films a Japanese line can be
+longer than the time until the next one; then its pauses are made shorter (`voice_fit`).
+
 The scenes that the remake made into cutscenes have files of their own (`EVENT_EN`): 2,048 bytes of text, then a list of steps, where 27 shows a line and 132 plays a recording. The port only reads the texts; which recordings belong to which line was taken from
 those lists once and is in `dialogue.txt` (its first lines explain the signs). Where the game breaks a sentence over several texts, the recording runs on into the next one.
 

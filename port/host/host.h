@@ -79,7 +79,7 @@ int slot_store(int slot);
 void slot_stamp(unsigned char *block);
 
 typedef struct {
-    const char *disc, *shots, *keys, *mouse, *press, *sound, *items, *say, *film, *other[5];
+    const char *disc, *shots, *keys, *mouse, *press, *sound, *items, *say, *film, *other[6];
     int tour, setup, pad;
     unsigned items_from;
     int frames, fast;                  /* fast: do not wait */

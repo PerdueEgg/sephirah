@@ -1,5 +1,6 @@
-/* The voices of the PlayStation 2 remake (USA) for the conversations, from the player's disc. SOUND_EN/BRQSOUND.SFS has all of its sounds: first the places of all of them, in sectors from
- * its beginning, then the sounds. The voices are the last 1,934, one channel in Sony's four bits, 22,050 times a second, each behind 48 bytes with its length ("VAGp"). Which one belongs
+/* The voices of the PlayStation 2 remake for the conversations, from the player's disc: English ones from that for the USA, Japanese ones from that for Japan, where the recordings have the same
+ * numbers. SOUND_EN/BRQSOUND.SFS (in Japan SOUND/BRQSOUND.SFS) has all of its sounds: first the places of all of them, in sectors from
+ * its beginning, then the sounds. The voices are the last 1,934, one channel in Sony's four bits, 22,050 times a second (some Japanese ones 24,000), each behind 48 bytes with its length ("VAGp"). Which one belongs
  * to a text is written in the remake's file for that text (dialogue.c), and which part of it in dialogue.txt, where the PlayStation game has two texts for one there. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,28 +11,30 @@
 #include "image.h"
 
 enum { FIRST = 0xba, EFFECTS = 157, VOICES = 1934, TABLE = 5 * 2048, SLOW = 22050, FADE = 1300 };
-static Image disc;
-static unsigned begins, places[TABLE / 4];
+typedef struct { Image disc; unsigned begins, places[TABLE / 4]; } Recordings;
+static Recordings discs[2];                     /* English, Japanese */
 static short *samples;                          /* what is being said */
 static int all, count, at, half, fades, unheard;        /* all: how much there is; count: where it ends now */
 static int until_text, piece_ends, last = -1;   /* until_text: so far the text has to wait for it; piece_ends: where the next line would go on; last: the recording */
 
 static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
 
-int voice_there(void) { return !!disc.file; }
+int voice_have(int japanese) { return !!discs[japanese].disc.file; }
+int voice_there(void) { return voice_have(settings.voices == 2); }
 int voice_plays(void) { return at < until_text && at < count && !fades; }
 int voice_number(void) { return last; }
 void voice_stop(void) { fades = at < count && !fades ? FADE : fades; }
 void voice_heard(void) { unheard = 0; }         /* the game goes on: said for each of its pictures */
 
-int voice_open(const char *path) {
+int voice_open(const char *path, int japanese) {
+    Recordings *to = &discs[japanese];
     static unsigned char table[TABLE];
     Image m;
-    unsigned size, i;
+    unsigned size, i, begins, places[TABLE / 4];
     if (!image_open(&m, path)) {
         return 0;
     }
-    if (!image_find(&m, "SOUND_EN\\BRQSOUND.SFS", &begins, &size)) {
+    if (!image_find(&m, japanese ? "SOUND\\BRQSOUND.SFS" : "SOUND_EN\\BRQSOUND.SFS", &begins, &size)) {
         image_close(&m);
         return 0;
     }
@@ -44,9 +47,29 @@ int voice_open(const char *path) {
         image_close(&m);
         return 0;
     }
-    image_close(&disc);
-    disc = m;
+    image_close(&to->disc);
+    to->disc = m;
+    to->begins = begins;
+    memcpy(to->places, places, sizeof places);
     return 1;
+}
+
+/* Another speed: between each two dots, by the four around the place. */
+static short *at_our_speed(short *from, int *n, int speed) {
+    int count = (int)((long long)*n * SLOW / speed), i, k;
+    short *to = malloc((count + 1) * sizeof *to);
+    for (i = 0; i < count; i++) {
+        double x = (double)i * speed / SLOW, t = x - (int)x, p[4], s;
+        for (k = 0; k < 4; k++) {
+            int j = (int)x + k - 1;
+            p[k] = from[j < 0 ? 0 : j >= *n ? *n - 1 : j];
+        }
+        s = p[1] + t * (p[2] - p[0] + t * (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3] + t * (3 * (p[1] - p[2]) + p[3] - p[0]))) / 2;
+        to[i] = s > 32767 ? 32767 : s < -32768 ? -32768 : (short)s;
+    }
+    free(from);
+    *n = count;
+    return to;
 }
 
 /* a recording's dots; 0 = there is none */
@@ -55,9 +78,11 @@ static short *voice_read(int number, int *n) {
     unsigned char *d;
     short *to;
     unsigned long_, i, k;
-    int one = 0, two = 0;
+    int one = 0, two = 0, speed;
+    Recordings *r = &discs[settings.voices == 2];
+    const unsigned *places = r->places;
     *n = 0;
-    if (!disc.file || number < -EFFECTS || number >= VOICES) {      /* below 0: the effects that lie before them, in the same form (not all are as fast) */
+    if (!r->disc.file || number < -EFFECTS || number >= VOICES) {      /* below 0: the effects that lie before them, in the same form (not all are as fast) */
         return 0;
     }
     long_ = (places[FIRST + number + 1] - places[FIRST + number]) * 2048;
@@ -65,13 +90,14 @@ static short *voice_read(int number, int *n) {
         return 0;
     }
     d = malloc(long_);
-    image_read(&disc, begins + places[FIRST + number], long_, d);
+    image_read(&r->disc, r->begins + places[FIRST + number], long_, d);
     if (memcmp(d, "VAGp", 4)) {
         free(d);
         return 0;
     }
     i = d[12] << 24 | d[13] << 16 | d[14] << 8 | d[15];
     long_ = i < long_ - 48 ? i + 48 : long_;
+    speed = d[16] << 24 | d[17] << 16 | d[18] << 8 | d[19];
     to = malloc((long_ / 16 * 28 + 1) * sizeof *to);
     for (i = 48; i + 16 <= long_ && d[i + 1] != 7; i += 16) {
         int shift = d[i] & 15, kind = d[i] >> 4 < 5 ? d[i] >> 4 : 0;
@@ -88,7 +114,7 @@ static short *voice_read(int number, int *n) {
         }
     }
     free(d);
-    return to;
+    return speed > SLOW * 21 / 20 && speed <= 48000 && *n ? at_our_speed(to, n, speed) : to;
 }
 
 static int place(int hundredths, int most) {
@@ -124,6 +150,47 @@ int voice_start(int number, int from, int until) {
         samples[at + k] = samples[at + k] * k / 220;
     }
     return !!samples;
+}
+
+/* The one that has just been started should be through after so many hundredths: its pauses are made shorter, as far as that is needed and as they go. */
+void voice_fit(int hundredths) {
+    enum { LEFT = SLOW / 8 };
+    int want = hundredths * (SLOW / 50) / 2, over = until_text - at - want, spare = 0, pass, k, from, to = at;
+    if (!samples || over <= 0) {
+        return;
+    }
+    for (pass = 0; pass < 2; pass++) {
+        for (k = at; k < until_text;) {
+            for (from = k; k < until_text && abs(samples[k]) < QUIET; k++) {
+            }
+            if (k - from > LEFT) {
+                int less = pass ? (int)((long long)(k - from - LEFT) * (over < spare ? over : spare) / spare) : 0, keep = (k - from - less) / 2;
+                spare += pass ? 0 : k - from - LEFT;
+                if (pass) {
+                    memmove(samples + to, samples + from, keep * sizeof *samples);
+                    memmove(samples + to + keep, samples + from + keep + less, (k - from - less - keep) * sizeof *samples);
+                    to += k - from - less;
+                }
+            } else if (pass) {
+                memmove(samples + to, samples + from, (k - from) * sizeof *samples);
+                to += k - from;
+            }
+            if (k < until_text) {
+                samples[to] = pass ? samples[k] : samples[to];
+                to += pass;
+                k++;
+            }
+        }
+        if (!spare) {
+            return;
+        }
+    }
+    memmove(samples + to, samples + until_text, (all - until_text) * sizeof *samples);
+    k = until_text - to;
+    until_text -= k;
+    piece_ends -= k;
+    count -= k;
+    all -= k;
 }
 
 /* The next line's piece of the same recording, which is still to be heard: it just goes on. */

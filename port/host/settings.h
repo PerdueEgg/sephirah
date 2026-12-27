@@ -27,7 +27,7 @@ typedef struct {
     int performance;                            /* 1 = how fast it runs is to be seen (pace.c) */
     int fullscreen, window, smooth;             /* window: how high, in dots */
     int volume, music, effects, voice;          /* 0 to 100 */
-    int voices;                                 /* the remake's voices for the conversations (port/text/voice.c) */
+    int voices;                                 /* the remake's voices for the conversations (port/text/voice.c): 1 = English, 2 = Japanese */
     int english, skip_films, saturn_films;
     int film_sound;                             /* 1 = the PlayStation's films with the Saturn's sound */
     int item_icons;                             /* the patch's small pictures in front of the names of things */

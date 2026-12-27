@@ -28,8 +28,10 @@ char *dialogue_scene(int scene, int first, int last);  /* the remake's lines of 
 int dialogue_voice(unsigned number);            /* says it: 0 = nobody does, 1 = it is that text alone, 2 = several texts together */
 
 /* voice.c: the remake's voices */
-int voice_open(const char *path);
-int voice_there(void);
+int voice_open(const char *path, int japanese);
+int voice_have(int japanese);
+int voice_there(void);                          /* in the language that is wanted */
+void voice_fit(int hundredths);
 int voice_start(int number, int from, int until);
 int voice_goes_on(int number, int from, int until);
 int voice_more(int number, int from, int until);

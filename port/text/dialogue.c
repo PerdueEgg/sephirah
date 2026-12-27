@@ -21,12 +21,12 @@ static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] <<
 static unsigned char *fan[FAN_FILES], *remake;
 static unsigned fan_size[FAN_FILES];
 static Image fan_image;                         /* stays open: its films have subtitles */
-static char where[5][1024];                     /* the image files: the fans', the remake, the Saturn's, the Japanese one, the fans' for the Saturn */
+static char where[6][1024];                     /* the image files: the fans', the remake, the Saturn's, the Japanese one, the fans' for the Saturn, the remake in Japanese */
 
 typedef struct { unsigned number; const char *what; Translation made[3]; } Place;     /* made: put together when it is needed */
 static Place *places;
 static int place_count;
-extern const char text_dialogue[], text_dialogue_end[];
+extern const char text_dialogue[], text_dialogue_end[], text_voices_japanese[], text_voices_japanese_end[];
 
 static int by_number(const void *a, const void *b) {
     unsigned x = ((const Place *)a)->number, y = ((const Place *)b)->number;
@@ -179,7 +179,7 @@ static int japanese_open(const char *path) {
     return 1;
 }
 
-int dialogue_have(int which) { return which == 4 ? !disc_is_patched() || japanese.file : which == 1 ? !!fan[0] : which == 2 ? !!remake : which == 3 ? saturn_there() : which == 5 ? saturn_fan_there() : 1; }
+int dialogue_have(int which) { return which == 4 ? !disc_is_patched() || japanese.file : which == 1 ? !!fan[0] : which == 2 ? !!remake : which == 3 ? saturn_there() : which == 5 ? saturn_fan_there() : which == 6 ? voice_have(1) : 1; }
 const char *dialogue_where(int which) { return where[which - 1]; }
 
 /* The lines that only the Saturn has, in English, if the fans' patch for it is there. Version 1.0.0 has them in other places than 1.0.1, which dialogue.txt is made from. */
@@ -214,16 +214,16 @@ static unsigned saturn_place(char letter, unsigned at) {
     return at;
 }
 
-/* which: 1 = the fans' translation, 2 = the remake, 3 = the Saturn version, 4 = the Japanese disc, 5 = the fans' translation of the Saturn version. 1 = it is that; -1 = it is, but another version; 0 = something else */
+/* which: 1 = the fans' translation, 2 = the remake, 3 = the Saturn version, 4 = the Japanese disc, 5 = the fans' translation of the Saturn version, 6 = the remake in Japanese (only its voices). 1 = it is that; -1 = it is, but another version; 0 = something else */
 int dialogue_open(int which, const char *path) {
-    int i, k, ok = which == 1 ? fan_open(path) : which == 2 ? remake_open(path) : which == 3 ? saturn_open(path) : which == 5 ? saturn_fan_open(path) : japanese_open(path);
+    int i, k, ok = which == 1 ? fan_open(path) : which == 2 ? remake_open(path) : which == 3 ? saturn_open(path) : which == 5 ? saturn_fan_open(path) : which == 6 ? voice_open(path, 1) : japanese_open(path);
     if (ok > 0 && which == 2) {
-        voice_open(path);
+        voice_open(path, 0);
     }
     if (ok > 0) {
         snprintf(where[which - 1], sizeof where[0], "%s", path);
-        if (which == 4) {
-            host_log("the Japanese disc, for its films: %s", path);
+        if (which == 4 || which == 6) {
+            host_log("%s: %s", which == 4 ? "the Japanese disc, for its films" : "the remake's Japanese voices", path);
             return ok;
         }
         if (which == 3 || which == 5) {
@@ -482,10 +482,10 @@ static const Translation *find(Place *p, const Translation *own) {
  * other one, and of the recording only what is true is heard: from when to when, in hundredths of a second. */
 extern int depth_as_remake(void);
 static int marked_by_color(void) { return settings.known_color; }
-static const struct Unsure { unsigned number; int (*as_remake)(void); const char *file; short voice, from, until; } unsure[] = {
-    {0xb2d7535a, depth_as_remake, " 153", 162, 323, 0},         /* "The bottom floor here is 400 Cubits underground." Don't die. ... */
-    {0x842e66aa, depth_as_remake, " 665", 798, 0, 283},         /* The number on the top left ... is your level. "Cubits tell you ..." */
-    {0xd9c8f081, marked_by_color, " 1102", 1214, 370, 0},       /* "... different colored text?" That means it's already on the Item List. ... */
+static const struct Unsure { unsigned number; int (*as_remake)(void); const char *file; short voice, from, until, from_japanese, until_japanese; } unsure[] = {
+    {0xb2d7535a, depth_as_remake, " 153", 162, 323, 0, 514, 0},         /* "The bottom floor here is 400 Cubits underground." Don't die. ... */
+    {0x842e66aa, depth_as_remake, " 665", 798, 0, 283, 0, 255},         /* The number on the top left ... is your level. "Cubits tell you ..." */
+    {0xd9c8f081, marked_by_color, " 1102", 1214, 370, 0, 275, 0},       /* "... different colored text?" That means it's already on the Item List. ... */
 };
 static Translation unsure_made[3];
 
@@ -495,6 +495,39 @@ static const struct Unsure *unsure_of(unsigned number) {
         if (unsure[i].number == number && remake) {
             return &unsure[i];
         }
+    }
+    return 0;
+}
+
+/* Where the Japanese recording for a text is (voices_japanese.txt), written like what is behind the @ in dialogue.txt; 0 = there is none. */
+static const char *voice_japanese(unsigned number) {
+    static struct { unsigned number; char what[32]; } *list;
+    static int count;
+    static char said[40];
+    int from = 0, to;
+    if (!list) {
+        const char *p = text_voices_japanese;
+        list = calloc((text_voices_japanese_end - p) / 10 + 1, sizeof *list);
+        while (p < text_voices_japanese_end) {
+            const char *end = memchr(p, '\n', text_voices_japanese_end - p), *after = end ? end : text_voices_japanese_end;
+            int long_ = (int)(after - p) - 9;
+            if (*p != '#' && long_ > 0) {
+                char *space;
+                list[count].number = strtoul(p, &space, 16);
+                for (; long_ && (space[long_] == '\r'); long_--) {
+                }
+                snprintf(list[count++].what, sizeof list->what, "%.*s", long_, space + 1);
+            }
+            p = after + 1;
+        }
+    }
+    for (to = count; from < to;) {
+        int middle = (from + to) / 2;
+        if (list[middle].number == number) {
+            snprintf(said, sizeof said, "@%s%s", list[middle].what[0] == '@' ? "" : "c", list[middle].what + (list[middle].what[0] == '@'));
+            return said;
+        }
+        *(list[middle].number < number ? &from : &to) = list[middle].number < number ? middle + 1 : middle;
     }
     return 0;
 }
@@ -509,8 +542,8 @@ int dialogue_voice(unsigned number) {
     together = -1;
     const struct Unsure *u = unsure_of(number);
     if (u) {
-        from = u->as_remake() ? 0 : u->from;
-        until = u->as_remake() ? 0 : u->until;
+        from = u->as_remake() ? 0 : settings.voices == 2 ? u->from_japanese : u->from;
+        until = u->as_remake() ? 0 : settings.voices == 2 ? u->until_japanese : u->until;
         if (!voice_start(u->voice, from, until)) {
             return 0;
         }
@@ -519,17 +552,24 @@ int dialogue_voice(unsigned number) {
         }
         return 1;
     }
-    want.number = number;
-    p = place_count && remake ? bsearch(&want, places, place_count, sizeof *places, by_number) : 0;
-    if (!p) {
-        return 0;
+    if (settings.voices == 2) {
+        what = part = voice_japanese(number);
+        if (!part) {
+            return 0;
+        }
+    } else {
+        want.number = number;
+        p = place_count && remake ? bsearch(&want, places, place_count, sizeof *places, by_number) : 0;
+        if (!p) {
+            return 0;
+        }
+        what = strchr(p->what, ':');
+        what = what ? strchr(what, ' ') : p->what;
+        if (!what || *what != ' ') {
+            return 0;
+        }
+        part = strchr(what, '@');
     }
-    what = strchr(p->what, ':');
-    what = what ? strchr(what, ' ') : p->what;
-    if (!what || *what != ' ') {
-        return 0;
-    }
-    part = strchr(what, '@');
     if (part && part[1] == '+') {               /* the line before says it too */
         together = before;
         return before >= 0 && voice_plays() ? 2 : 0;
