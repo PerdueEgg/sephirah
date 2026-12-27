@@ -2,7 +2,8 @@
  *
  * Where and when those stand was measured once (gone[], numbers only). There the letters are looked for in each picture as it is shown, and painted over with what is around them. The new
  * ones are drawn over the picture at the window's own resolution (port/host/video.c). What they say: the remake's text, read from the player's disc, with the official translation; else ours,
- * translated from the Japanese. The last lines of the last film are not among the remake's texts and always ours.
+ * translated from the Japanese. The last lines of the last film are not among the remake's texts, only among its recordings: they are ours, unless the player has written down what is
+ * said there (movie-lines.txt beside the program: the film, when the line begins, the line; used with the official translation).
  *
  * Times are tenths of a second, places are dots of the film, which has 320 x 224. */
 #include <SDL3/SDL.h>
@@ -155,7 +156,7 @@ static const Say end03b[] = {
     {685, 750, 'l', 30, 40, 1598, 22, 22, "God's pain was taken away and is being cultivated as Angelic Insects."},
     {715, 750, 'l', 30, 72, 1598, 23, 23, "Those who know no pain can't control themselves!"}, {0}};
 
-static const Gone end04_gone[] = {{47, 80, 130, 181, 190, 203},
+static const Gone end04_gone[] = {{47, 80, 130, 181, 190, 203}, {89, 156, 26, 71, 128, 97}, {110, 156, 26, 99, 154, 125}, {130, 156, 26, 127, 128, 153}, {156, 162, 0, 0, 0, 0},
     {195, 236, 10, 21, 310, 41}, {205, 246, 10, 39, 310, 59}, {215, 366, 10, 57, 310, 78}, {225, 266, 10, 75, 310, 95}, {235, 276, 10, 93, 310, 113}, {245, 366, 10, 110, 310, 132}, {255, 296, 10, 129, 310, 149},
     {265, 306, 10, 147, 310, 167}, {275, 373, 10, 165, 310, 186}, {285, 326, 10, 183, 310, 203},
     {376, 519, 26, 21, 162, 43}, {396, 519, 26, 41, 156, 63}, {416, 519, 26, 61, 296, 83}, {436, 519, 26, 81, 202, 103}, {452, 519, 24, 101, 300, 123},
@@ -166,6 +167,9 @@ static const Gone end04_gone[] = {{47, 80, 130, 181, 190, 203},
     {1287, 1405, 26, 81, 154, 103}, {1328, 1405, 26, 101, 154, 123}, {1366, 1405, 26, 121, 154, 143}, {1622, 1662, 100, 181, 220, 203}, {1656, 1696, 98, 181, 222, 203}, {1701, 2360, 0, 0, 0, 0}, {0}};
 static const Say end04[] = {
     {49, 78, 'c', 0, 186, 1602, 0, 0, "Help me."},
+    {93, 158, 'l', 30, 77, 1602, 3, 3, "<Pain>"},
+    {113, 158, 'l', 30, 105, 1602, 2, 2, "<O wa a>"},
+    {133, 158, 'l', 30, 133, 1602, 3, 3, "<Pain>"},
     {198, 234, 'r', 0, 24, 1602, 4, 4, "Don't go mad"},
     {208, 244, 'r', 0, 42, 1602, 4, 4, "Don't go mad"},
     {228, 264, 'r', 0, 78, 1602, 4, 4, "Don't go mad"},
@@ -397,10 +401,47 @@ void film_words_clean(unsigned char *picture, int wide, int high) {
 #define SIZE 1.1f                               /* of the settings menu's letters: 17 dots high */
 #define LINE 17
 
+/* movie-lines.txt, a line each: "END04 1712 We are ..." */
+static const char *written_down(const Say *s) {
+    static struct { char film[12]; int from; char *text; } *lines;
+    static int count = -1;
+    int i;
+    if (count < 0) {
+        char name[1100], line[400];
+        FILE *f;
+        count = 0;
+        snprintf(name, sizeof name, "%s\\movie-lines.txt", host_folder());
+        f = fopen(name, "r");
+        while (f && fgets(line, sizeof line, f)) {
+            char film_name[12];
+            int from, at = 0;
+            if (sscanf(line, "%11s %d %n", film_name, &from, &at) >= 2 && at && line[at] > ' ') {
+                lines = realloc(lines, (count + 1) * sizeof *lines);
+                line[strcspn(line, "\r\n")] = 0;
+                strcpy(lines[count].film, film_name);
+                lines[count].from = from;
+                lines[count++].text = _strdup(line + at);
+            }
+        }
+        if (f) {
+            fclose(f);
+        }
+    }
+    for (i = 0; i < count; i++) {
+        if (lines[i].from == s->from && !strcmp(lines[i].film, film->name)) {
+            return lines[i].text;
+        }
+    }
+    return 0;
+}
+
 static const char *what_is_said(const Say *s) {
     static const Say *is[128];
     static char *said[128];
     int n = (int)(s - film->say);
+    if (settings.dialogue == 2 && !s->file && written_down(s)) {
+        return written_down(s);
+    }
     if (settings.dialogue != 2 || !s->file || !dialogue_have(2) || n >= 128) {
         return s->own;
     }
@@ -498,7 +539,12 @@ void film_words_draw(SDL_Renderer *to, const float at[4]) {
             float grown = in / (s->until - s->from), size = 0.72f + 0.45f * grown;
             size = floorf(size * 40) / 40;
             bright = in < 16 ? in / 16 : out < 16 ? out / 16 : 1;
-            draw(to, at, s->x + (s->x - 160) * 0.2f * (grown - 0.5f) - type_wide(s->own) * size / 2, s->y - 8 * size, size, s->own, bright * 0.9f);
+            {
+                const char *is = what_is_said(s);
+                float wide = type_wide(is) * size, x = s->x + (s->x - 160) * 0.2f * (grown - 0.5f) - wide / 2;
+                x = x + wide > WIDE - 6 ? WIDE - 6 - wide : x;      /* a long one stays in the picture */
+                draw(to, at, x < 6 ? 6 : x, s->y - 8 * size, size, is, bright * 0.9f);
+            }
             continue;
         }
         bright = in < 3 ? (in + 1) / 4 : out < 3 ? out / 3 : 1;

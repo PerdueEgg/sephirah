@@ -5,7 +5,7 @@ A PC port of **Baroque: Yuganda Mousou** (Sting, PlayStation, 1999), built on th
 two original ones: the PlayStation's additional content, with the Saturn's look and balance as options.
 
 **You need your own copy of the game.** Nothing from the disc is in this repository or in the program: it reads
-everything from an image of the disc `SLPM-86341` (a `.cue` with its `.bin` files), either as it is or with the English patch 1.0.2 applied.
+everything from an image of the disc `SLPM-86341` or `SLPM-86328` (the limited edition, the same game; a `.cue` with its `.bin` files), either as it is or with the English patch 1.0.2 applied.
 
 ## Where it is
 
@@ -154,7 +154,7 @@ The PS1 movies have the better picture, the Saturn's the better sound: six of th
 
 The PS1 movies have the Japanese lines in the picture. *Movie Subtitles* (F1, Language) paints them over and writes English ones at the resolution of your window. They follow *Translation*: with *Official* they are the
 remake's, read from its disc, and fit the voices; with *Fan Translation* they are this project's own translation, because the fan patch has its movie lines only as pictures. So are the last 18 lines of the last movie in both cases, which the
-remake only speaks. The Saturn's movies have English subtitles with the patch's disc.
+remake only speaks. If you write down what is said there, Sephirah shows it with *Official*: a file `movie-lines.txt` beside the program, each line the movie's name, the tenth of a second at which the line of this project begins, and the text (`END04 1712 ...`). The Saturn's movies have English subtitles with the patch's disc.
 
 This needs the movies of the Japanese PS1 disc, because the patched disc has large English letters in all of its PS1 movies. If you play with the patched disc, Sephirah takes only the movies from the Japanese one:
 it finds it in the folders around it, or you can set it under F1, System, Japanese Disc. Without it the patched disc's movies are shown as they are. With the Japanese disc as the game's disc and *Official*, the patched one is not needed at all.
@@ -213,7 +213,7 @@ The translation of the menus, items and messages is this project's own, with the
 
 **The conversations** are not part of this project. Sephirah reads them from a disc image of yours, and you can change between them at any time (F1, Language, Translation):
 
-- *Fan translation*: the English patch 1.0.2, either its `.xdelta` file as it is downloaded or a PlayStation disc image with it applied. With the Japanese disc as the game's disc the patch file is all that is needed: Sephirah reads the texts and item icons out of it and leaves its movies, which have English letters built in, so the Japanese movies get this project's subtitles. The translation is by [The Nerve Tower](https://nervetower.neocities.org/), whose site also has
+- *Fan translation*: the English patch 1.0.2, either its `.xdelta` file as it is downloaded or a PlayStation disc image with it applied. **This is the recommended way to play in English.** With the Japanese disc as the game's disc the patch file is all that is needed: Sephirah reads the texts and item icons out of it and leaves its movies, which have English letters built in, so the Japanese movies get this project's subtitles. The translation is by [The Nerve Tower](https://nervetower.neocities.org/), whose site also has
   notes on the game's story and words; the patch is by Plissken. The names of things follow it too.
 - *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about nine of ten of the lines, those of its cutscenes included; where the remake says something else, the fan translation fills the gap. Without the fan translation, this project's own lines do.
 

@@ -107,20 +107,25 @@ int disc_open(const char *path, char *why, int size) {
         static unsigned char font[72 * 1024];
         for (i = 0; i < file_count && strcmp(files[i].name, "\\SLPM_863.28;1"); i++) {
         }
-        if (i == file_count || !disc_find("\\MSG\\MSG0.MSB;1", &at, &length)) {
-            snprintf(why, size, "Wrong disc. Baroque for PS1 (Japan, SLPM-86341) is required, with or without the English patch.");
+        if (i == file_count) {
+            snprintf(why, size, "Wrong disc. Baroque for PS1 (Japan, SLPM-86341 or SLPM-86328) is required, with or without the English patch.");
             return 0;
         }
-        if (dialogue_open(1, bin) <= 0) {
-            snprintf(why, size, "Unsupported version of the English patch. Version 1.0.2 is required.");
-            return 0;
+        if (!disc_find("\\MSG\\MSG0.MSB;1", &at, &length)) {       /* SLPM-86328, the limited edition of the same day, as it is: the same game under another number */
+            strcpy(files[i].name, "\\SLPM_863.41;1");
+            host_log("the disc is SLPM-86328");
+        } else {
+            if (dialogue_open(1, bin) <= 0) {
+                snprintf(why, size, "Unsupported version of the English patch. Version 1.0.2 is required.");
+                return 0;
+            }
+            strcpy(files[i].name, "\\SLPM_863.41;1");
+            disc_find("\\ETC\\FONT.BIN;1", &at, &length);
+            disc_read(at, length / 2048, font);
+            patched_open(font);
+            patched = 1;
+            host_log("the disc has the English patch");
         }
-        strcpy(files[i].name, "\\SLPM_863.41;1");
-        disc_find("\\ETC\\FONT.BIN;1", &at, &length);
-        disc_read(at, length / 2048, font);
-        patched_open(font);
-        patched = 1;
-        host_log("the disc has the English patch");
     }
     image_base(patched ? "" : bin);              /* the fans' patch by itself is read through this disc (port/text/delta.c) */
     return 1;
