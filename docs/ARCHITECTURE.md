@@ -285,4 +285,6 @@ The game knows one saved game (`SAVE`), one suspended game (`CONT`) and the syst
 
 The settings of the title program and the brightness of `BRIGHT.BIN` are the ones of `sephirah.ini`; `port/sdk/options.c` writes them into the game's places before they are used, and takes over what is changed there. The game itself always plays at its loudest: volumes and mono are made where all sound is mixed (`port/host/audio.c`).
 
+The controller's motors are run by `port/sdk/rumble.c`, not by the game: the PS1 has one use for them (a hit), the PS2 version has four, and those are followed here (hit, pushed back, harm without a flinch, death), with its strengths and times.
+
 Brightness is a factor of the game's light, 0.23 to 2.23 with 1.23 as the middle. With the PlayStation's light it multiplies, as on the console. On the Saturn the same number, with the same range, goes into its sum (`corner + 32 * light - 32`), so that one end is black and the other is fog. Here the finished color is multiplied instead, less so the brighter it is; a tenth of what is added goes into the sum, for the shadows (`scene_fragment` in `port/render/shaders.h`).

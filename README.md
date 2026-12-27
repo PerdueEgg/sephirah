@@ -110,7 +110,7 @@ Of three more, only the names and descriptions are left on the discs. These are 
 All eight are about as common as other items of their kind, and stay usable if you turn the option off. They do not count toward the item collection. Their names follow the Translation setting; the fan names are Wings of the Holy Ghost, Chaos Torturer, Stair Bone, Treasure Bone, Box Worm,
 Emission Wings, Flight Box and Alignment Torturer, from nervetower.neocities.org.
 
-The game's own *Settings* and *Brightness* (title screen, Options) and the F1 menu change the same settings: brightness, music and effects volume, stereo or mono, menu memory and vibration. They apply to all save slots and are kept in `sephirah.ini`. *Controller* there opens the keybinds. A controller vibrates when you take damage, as on the PS1.
+The game's own *Settings* and *Brightness* (title screen, Options) and the F1 menu change the same settings: brightness, music and effects volume, stereo or mono, menu memory and vibration. They apply to all save slots and are kept in `sephirah.ini`. *Controller* there opens the keybinds. A controller vibrates like on the PS2: a jolt when you are hit, a longer rumble while you are knocked back, one on death, and a light tick when poison hurts you.
 
 ## Save Slots
 

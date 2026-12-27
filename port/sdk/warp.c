@@ -80,6 +80,8 @@ static s32 stand_near(s32 x, s32 z, s32 far) {
 }
 
 extern s32 cheat_do(s32 what, s32 how);
+extern u16 g_player_status_time[6];
+extern void rumble_poison(void);
 static s32 stay;
 
 /* As if the player had seen so many endings. What has been said in the conversations stays. */
@@ -315,6 +317,9 @@ void warp_scores_update(GameState *game) {
 
 void warp_hp_take(u16 amount) {
     if (!settings.unhurt) {
+        if (amount == 1 && g_actors[0].flags & POISONED && !(g_player_status_time[2] & 0x3f)) {
+            rumble_poison();
+        }
         n_hp_take(amount);
     }
 }

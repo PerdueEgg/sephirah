@@ -100,7 +100,7 @@ static const Row handling[] = {
     {"Stick Sensitivity", "Camera speed with the right stick.", &settings.stick_speed, PERCENT, 20, 300, 5, percent},
     {"Invert Stick Y", "Inverts vertical look on the right stick.", &settings.stick_invert, SWITCH, 0, 1, 1, on_off},
     {"Dead Zone", "Stick movement ignored around the center. Increase to stop stick drift.", &settings.dead_zone, PERCENT, 0, 60, 1, percent},
-    {"Vibration", "Controller vibration when taking damage.", &settings.vibration, SWITCH, 0, 1, 1, on_off},
+    {"Vibration", "Controller vibration when hit, knocked back, poisoned or killed.", &settings.vibration, SWITCH, 0, 1, 1, on_off},
 };
 static const Row computer[] = {
     {"Game Disc", "PS1 disc image, Japanese or with fan patch 1.0.2 applied. Selecting another restarts the program; unsaved progress is lost.", 0, OTHER_DISC},
