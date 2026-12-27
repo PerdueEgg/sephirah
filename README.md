@@ -59,10 +59,10 @@ Every option can be changed on its own there, and later with F1. *Setup Guide* (
 | Look around, up and down | mouse (or arrow keys, R / V) | right stick |
 | Look straight ahead again | middle button, Home | right stick pressed in |
 | Attack, talk | left button, Space | RT, A |
-| Items | Tab, E | Y |
+| Items | Tab | Y |
 | Throw the item in the slot | right button, F | LT |
 | Previous / next item | mouse wheel, Z / X | LB / RB |
-| Map | M | B |
+| Map | M | Back |
 | Pause | Escape, Enter | Start |
 
 | In menus | Mouse and keyboard | Controller |

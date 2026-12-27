@@ -9,7 +9,7 @@
 #include "settings.h"
 
 Settings settings = {.new_picture = 1, .window = 720, .samples = 4, .finer = 4, .view = 53, .reach = 1, .fog = 100, .bright = 100, .menu_memory = 1, .vibration = 1, .motion = 1, .depth = 1, .volume = 100, .music = 100, .effects = 100, .voice = 100, .english = 1, .skip_films = 1, .film_sound = 1, .dialogue = 1, .film_words = 1,
-    .missable = 1, .fixes = 1, .map_live = 1, .modern = 1, .look = 1, .quick_throw = 1, .mouse_speed = 100, .stick_speed = 100, .dead_zone = 15};
+    .missable = 1, .fixes = 1, .map_live = 1, .modern = 1, .look = 1, .quick_throw = 1, .mouse_speed = 100, .stick_speed = 100, .dead_zone = 5};
 const char *const action_marks[ACTIONS] = {"forward", "backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "look_up", "look_down", "look_center", "attack", "items", "map", "pause", "throw_item", "previous_item", "next_item",
     "menu_up", "menu_down", "menu_left", "menu_right", "accept", "cancel", "sort", "previous_page", "next_page", "L2", "R2", "select"};
 const char *const action_names[ACTIONS] = {"Move Forward", "Move Back", "Strafe Left", "Strafe Right", "Turn Left", "Turn Right", "Look Up", "Look Down", "Center View", "Attack", "Items", "Map", "Pause", "Throw Item", "Previous Item", "Next Item",
@@ -25,7 +25,7 @@ static const struct { const char *name; int *at, low, high; } numbers[] = {
     {"english", &settings.english, 0, 1}, {"skip_films", &settings.skip_films, 0, 1}, {"saturn_films", &settings.saturn_films, 0, 1}, {"film_sound", &settings.film_sound, 0, 1},
     {"dialogue", &settings.dialogue, 1, 2}, {"film_words", &settings.film_words, 0, 1}, {"item_icons", &settings.item_icons, 0, 1},
     {"ruleset", &settings.ruleset, 0, 1}, {"grates", &settings.grates, 0, 1}, {"missable", &settings.missable, 0, 1}, {"fixes", &settings.fixes, 0, 1}, {"old_suspends", &settings.old_suspends, 0, 1}, {"cut_items", &settings.cut_items, 0, 1}, {"known_color", &settings.known_color, 0, 1}, {"cubits", &settings.cubits, 0, 1}, {"map_live", &settings.map_live, 0, 1}, {"modern", &settings.modern, 0, 1}, {"look", &settings.look, 0, 1}, {"quick_throw", &settings.quick_throw, 0, 1}, {"mouse_speed", &settings.mouse_speed, 0, 500}, {"mouse_invert", &settings.mouse_invert, 0, 1},
-    {"stick_speed", &settings.stick_speed, 20, 300}, {"stick_invert", &settings.stick_invert, 0, 1}, {"dead_zone", &settings.dead_zone, 0, 60},
+    {"stick_speed", &settings.stick_speed, 20, 300}, {"stick_invert", &settings.stick_invert, 0, 1}, {"dead_zone", &settings.dead_zone, 0, 60}, {"control_defaults", &settings.control_defaults, 0, 2},
 };
 
 void settings_default_controls(void) {
@@ -44,11 +44,11 @@ void settings_default_controls(void) {
         [MOVE_AHEAD] = {KEY(W), KEY(UP), PAD(DPAD_UP), N}, [MOVE_BACK] = {KEY(S), KEY(DOWN), PAD(DPAD_DOWN), N}, [MOVE_LEFT] = {KEY(A), N, N, N}, [MOVE_RIGHT] = {KEY(D), N, N, N},
         [TURN_LEFT] = {KEY(LEFT), N, PAD(DPAD_LEFT), N}, [TURN_RIGHT] = {KEY(RIGHT), N, PAD(DPAD_RIGHT), N},
         [LOOK_UP] = {KEY(PAGEUP), KEY(R), N, N}, [LOOK_DOWN] = {KEY(PAGEDOWN), KEY(V), N, N}, [LOOK_LEVEL] = {KEY(HOME), MOUSE_FIRST + 2, PAD(RIGHT_STICK), N},
-        [ATTACK] = {L, KEY(SPACE), TRIGGER_RIGHT, PAD(SOUTH)}, [ITEMS] = {KEY(TAB), KEY(E), PAD(NORTH), N}, [MAP] = {KEY(M), N, PAD(EAST), N}, [PAUSE] = {KEY(RETURN), N, PAD(START), N},
+        [ATTACK] = {L, KEY(SPACE), TRIGGER_RIGHT, PAD(SOUTH)}, [ITEMS] = {KEY(TAB), N, PAD(NORTH), N}, [MAP] = {KEY(M), N, PAD(BACK), N}, [PAUSE] = {KEY(RETURN), N, PAD(START), N},
         [THROW] = {R, KEY(F), TRIGGER_LEFT, N}, [ITEM_BACK] = {WHEEL_UP, KEY(Z), PAD(LEFT_SHOULDER), N}, [ITEM_NEXT] = {WHEEL_DOWN, KEY(X), PAD(RIGHT_SHOULDER), N},
         [MENU_UP] = {KEY(W), KEY(UP), PAD(DPAD_UP), N}, [MENU_DOWN] = {KEY(S), KEY(DOWN), PAD(DPAD_DOWN), N}, [MENU_LEFT] = {KEY(A), KEY(LEFT), PAD(DPAD_LEFT), N}, [MENU_RIGHT] = {KEY(D), KEY(RIGHT), PAD(DPAD_RIGHT), N},
         [ACCEPT] = {L, KEY(SPACE), PAD(SOUTH), TRIGGER_RIGHT}, [CANCEL] = {R, KEY(BACKSPACE), PAD(EAST), N}, [SORT] = {KEY(F), N, PAD(WEST), N}, [PAGE_BACK] = {KEY(Q), N, PAD(LEFT_SHOULDER), N},
-        [PAGE_NEXT] = {KEY(R), N, PAD(RIGHT_SHOULDER), N}, [PLAIN_L2] = {KEY(1), N, N, N}, [PLAIN_R2] = {KEY(2), N, N, N}, [PLAIN_SELECT] = {N, N, PAD(BACK), N},
+        [PAGE_NEXT] = {KEY(R), N, PAD(RIGHT_SHOULDER), N}, [PLAIN_L2] = {KEY(1), N, N, N}, [PLAIN_R2] = {KEY(2), N, N, N}, [PLAIN_SELECT] = {N, N, N, N},
     }};
 #undef KEY
 #undef PAD
@@ -200,6 +200,26 @@ static void binds_make_room(void) {
     }
 }
 
+/* A file from before 2026-12-28: what the player has left as it was then becomes what it is now. (Select on a controller is only a part of the console's four buttons for a reset.) */
+static void binds_newer(void) {
+    int i, used = 0, *items = settings.binds[ITEMS], *map = settings.binds[MAP] + 2, *plain = settings.binds[PLAIN_SELECT] + 2;
+    settings.dead_zone = settings.dead_zone == 15 ? 5 : settings.dead_zone;
+    if (!settings.modern) {
+        return;
+    }
+    if (items[0] == SDL_SCANCODE_TAB && items[1] == SDL_SCANCODE_E) {
+        items[1] = -1;
+    }
+    for (i = 0; i < FIRST_IN_MENUS; i++) {
+        used |= settings.binds[i][2] == SDL_GAMEPAD_BUTTON_BACK || settings.binds[i][3] == SDL_GAMEPAD_BUTTON_BACK;
+    }
+    if (map[0] == SDL_GAMEPAD_BUTTON_EAST && map[1] < 0 && !used) {
+        map[0] = SDL_GAMEPAD_BUTTON_BACK;
+        plain[0] = plain[0] == SDL_GAMEPAD_BUTTON_BACK ? -1 : plain[0];
+        plain[1] = plain[1] == SDL_GAMEPAD_BUTTON_BACK ? -1 : plain[1];
+    }
+}
+
 /* A line for each action: "accept=Mouse left | Space | A | RT" */
 void settings_load(void) {
     unsigned i, there = 0;
@@ -215,6 +235,10 @@ void settings_load(void) {
     }
     if (settings.modern && !(there & 2)) {
         binds_make_room();
+    }
+    if (settings.control_defaults < 2) {
+        binds_newer();
+        settings.control_defaults = 2;
     }
 }
 

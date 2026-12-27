@@ -35,6 +35,7 @@ typedef struct {
     int modern, look;                           /* 1 = mouse, two sticks, walking in any direction; 1 = one can look up and down */
     int quick_throw;                            /* the thing chosen in the bag is shown, and thrown without opening it (port/sdk/quick.c); only with modern */
     int mouse_speed, mouse_invert, stick_speed, stick_invert, dead_zone;        /* percent */
+    int control_defaults;                       /* which ones the file was written with (binds_newer) */
     int binds[ACTIONS][SLOTS];                  /* SDL's numbers; -1 = none */
     int ruleset;                                /* what is chosen first when a new game asks (port/sdk/ruleset.c): 1 = the Saturn's */
     int grates;                                 /* 1 = the Saturn's, on the floors BF01 to BF09 (port/sdk/grates.c) */
