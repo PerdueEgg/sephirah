@@ -7,7 +7,7 @@
  * The game's pieces need notes, volume, pan, pitch bend, tempo, and repeats inside a piece; what the library can do beyond that is left out.
  * Notes are only remembered when they are played; the registers are written at the beginning of the next tick (voices_flush), 240 times a second. */
 
-#define VOICES 24
+#define VOICES SPU_VOICES                       /* 24 as on the console, and 8 more */
 #define BANKS 16
 #define SEPS 32
 #define TICKS 240
@@ -69,18 +69,17 @@ void SpuFree(u32 at) {
 
 /* ---- the chip's voices ---- */
 
-#define R(voice, n) ((voice) * 16 + (n))
+#define R(voice, n) (SPU_VOICE(voice) + (n))
 static u32 keys_on;                             /* which voices were told to sound last */
 
 static void two(u32 at, u32 mask) {             /* a mask of 24 voices in two registers */
     spu_write(at, mask);
-    spu_write(at + 2, mask >> 16 & 0xff);
+    spu_write(at + 2, mask >> 16);
 }
 
 static void control(u16 bit, s32 on) { spu_write(SPU_CNT, on ? spu_read(SPU_CNT) | bit : spu_read(SPU_CNT) & ~bit); }
 
 void SpuSetKey(s32 on, u32 voices) {
-    voices &= 0xffffff;
     two(on ? SPU_KON : SPU_KOFF, voices);
     keys_on = on ? keys_on | voices : keys_on & ~voices;
 }
@@ -89,7 +88,7 @@ void SpuSetKey(s32 on, u32 voices) {
 s32 SpuGetKeyStatus(u32 voices) {
     s32 v;
     for (v = 0; v < VOICES; v++) {
-        if (voices & (1 << v)) {
+        if (voices & (1u << v)) {
             s32 heard = spu_read(R(v, SPU_V_ENVX)) != 0;
             return keys_on >> v & 1 ? (heard ? 1 : 3) : heard ? 2 : 0;
         }
@@ -293,7 +292,11 @@ typedef struct {
     u8 changed;                                 /* 1 = volume, 4 = pitch, 8 = start, 0x10 = envelope */
 } Voice;
 static Voice voices[VOICES];
-static s32 voice_count;                         /* the first ones belong to the library, the others to the game */
+static s32 voice_count;                         /* the first ones belong to the library, the others of the console's 24 to the game */
+/* The library also has the 8 that the console lacks, for when its own are all taken. In town the wind keeps 11 of its 17, and the chime of the pause and the menus takes 12: its
+ * second half cut off the first, which was still ringing, with a crackle at each note. */
+#define OURS(v) ((v) < voice_count || (v) >= SPU_CHIP_VOICES)
+#define NONE VOICES
 static u32 pending_on, pending_off, echo, silent[16], silent_now;
 
 static void voice_off(s32 v) {
@@ -308,7 +311,7 @@ static void voices_flush(void) {
     u32 quiet = 0xffffffff;
     silent_now = (silent_now + 1) & 15;
     silent[silent_now] = 0;
-    for (v = 0; v < voice_count; v++) {
+    for (v = 0; v < VOICES; v++) if (OURS(v)) {
         voices[v].heard = spu_read(R(v, SPU_V_ENVX));
         if (!voices[v].heard) {
             silent[silent_now] |= 1 << v;
@@ -317,7 +320,7 @@ static void voices_flush(void) {
     for (v = 0; v < 15; v++) {                  /* silent for that long: it is free again */
         quiet &= silent[v];
     }
-    for (v = 0; v < voice_count; v++) {
+    for (v = 0; v < VOICES; v++) if (OURS(v)) {
         if (quiet & (1 << v)) {
             voices[v].key = 0;
         }
@@ -347,11 +350,11 @@ static void voices_flush(void) {
     pending_on = pending_off = 0;
 }
 
-/* The first free voice; else, among those that are not more important, the softest and then the oldest. voice_count = none. */
+/* The first free voice; else, among those that are not more important, the softest and then the oldest. NONE = none. */
 static s32 voice_find(s32 priority) {
     s32 v, best = -1, best_priority = priority;
     u32 best_heard = 0xffff, best_age = 0;
-    for (v = 0; v < voice_count; v++) {
+    for (v = 0; v < VOICES; v++) if (OURS(v)) {
         Voice *p = &voices[v];
         if (!p->key && !p->heard) {
             best = v;
@@ -367,10 +370,10 @@ static s32 voice_find(s32 priority) {
         }
     }
     if (best < 0) {
-        return voice_count;
+        return NONE;
     }
-    if (best < voice_count) {
-        for (v = 0; v < voice_count; v++) {
+    if (best < VOICES) {
+        for (v = 0; v < VOICES; v++) if (OURS(v)) {
             voices[v].age++;
         }
         voices[best].age = 0;
@@ -478,7 +481,7 @@ static void voice_volume(Voice *p, Sequence *s, s32 volume, s32 pan) {
 
 static void note_off(s32 id, Sequence *s, s32 note) {
     s32 v;
-    for (v = 0; v < voice_count; v++) {
+    for (v = 0; v < VOICES; v++) if (OURS(v)) {
         Voice *p = &voices[v];
         if (p->note == note && p->program == s->program[s->channel] && p->sequence == id && p->bank == s->bank) {
             voice_off(v);
@@ -502,7 +505,7 @@ static void note_on(s32 id, Sequence *s, s32 note, s32 velocity) {
             continue;
         }
         v = voice_find(tone[0]);
-        if (v >= voice_count) {
+        if (v >= VOICES) {
             continue;
         }
         p = &voices[v];
@@ -536,7 +539,7 @@ static void note_on(s32 id, Sequence *s, s32 note, s32 velocity) {
 /* A channel's volume or pan has changed: the notes that sound follow. (All notes of the program do, as in the library.) */
 static void channel_volume(s32 id, Sequence *s, s32 volume, s32 pan) {
     s32 v;
-    for (v = 0; v < voice_count; v++) {
+    for (v = 0; v < VOICES; v++) if (OURS(v)) {
         Voice *p = &voices[v];
         if (p->sequence == id && p->program == s->program[s->channel] && p->bank == s->bank && program_there(p->bank, p->program)) {
             voice_volume(p, s, p->velocity * (volume ? volume : 1) / 127, pan ? pan : 1);
@@ -548,7 +551,7 @@ static void piece_volume(s32 id, Sequence *s, u16 left, u16 right) {
     s32 v;
     s->left = left > 127 ? 127 : left;
     s->right = right > 127 ? 127 : right;
-    for (v = 0; v < voice_count; v++) {
+    for (v = 0; v < VOICES; v++) if (OURS(v)) {
         Voice *p = &voices[v];
         if (p->sequence == id && p->bank == s->bank && program_there(p->bank, p->program)) {
             voice_volume(p, s, p->velocity * s->volume[p->channel] / 127, p->pan);
@@ -559,7 +562,7 @@ static void piece_volume(s32 id, Sequence *s, u16 left, u16 right) {
 static void bend(s32 id, Sequence *s, s32 much) {
     s32 v;
     much -= 64;
-    for (v = 0; v < voice_count; v++) {
+    for (v = 0; v < VOICES; v++) if (OURS(v)) {
         Voice *p = &voices[v];
         if (p->sequence == id && p->bank == s->bank && p->program == s->program[s->channel]) {
             u8 *tone = banks[p->bank].tones + (p->block * 16 + p->tone) * 32;
@@ -581,7 +584,7 @@ static void bend(s32 id, Sequence *s, s32 much) {
 
 static void piece_off(s32 id) {
     s32 v;
-    for (v = 0; v < voice_count; v++) {
+    for (v = 0; v < VOICES; v++) if (OURS(v)) {
         if (voices[v].sequence == id) {
             voice_off(v);
         }
@@ -890,8 +893,8 @@ void SpuInit(void) {
         spu_write(R(v, SPU_V_PITCH), 0x3fff);
         spu_write(R(v, SPU_V_START), 0x200);
     }
-    two(SPU_KON, 0xffffff);
-    two(SPU_KOFF, 0xffffff);
+    two(SPU_KON, 0xffffffff);
+    two(SPU_KOFF, 0xffffffff);
     spu_write(SPU_CNT, 0xc000);
     spu_write(SPU_MBASE, 0xfffe);
     keys_on = 0;
@@ -901,14 +904,14 @@ void SsInit(void) {
     s32 v;
     SpuInit();
     SpuInitMalloc(32, 0);
-    voice_count = VOICES;
+    voice_count = SPU_CHIP_VOICES;
     for (v = 0; v < BANKS; v++) {
         banks[v].state = 0;
     }
     for (v = 0; v < VOICES; v++) {
         Voice *p = &voices[v];
         p->key = p->heard = p->changed = p->bank = p->program = 0;
-        p->age = 24;
+        p->age = SPU_CHIP_VOICES;
         p->sequence = -1;
         p->tone = p->sample = 255;
         spu_write(R(v, SPU_V_PITCH), 0x1000);

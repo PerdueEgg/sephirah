@@ -30,7 +30,9 @@ typedef uint32_t spu_u32;
 #endif
 
 #define SPU_RAM_SIZE 0x80000
-#define SPU_VOICES 24
+#define SPU_VOICES 32 /* Sephirah: the chip has 24; the others have their registers at 0x400, where the chip has none */
+#define SPU_CHIP_VOICES 24
+#define SPU_VOICE(v) ((v) < SPU_CHIP_VOICES ? (v) * 16 : 0x400 + ((v) - SPU_CHIP_VOICES) * 16)
 #define SPU_RATE 44100
 
 /* register offsets from 0x1F801C00 (psx-spx); voice v's registers are at v * 16 */

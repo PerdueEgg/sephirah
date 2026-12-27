@@ -37,7 +37,7 @@ typedef struct {
 
 static struct {
     uint8_t ram[SPU_RAM_SIZE];
-    uint16_t regs[0x200]; /* every register as last written (reads of most return this) */
+    uint16_t regs[0x240]; /* every register as last written (reads of most return this) */
     Voice voice[SPU_VOICES];
     uint32_t endx;
     int mvol_level[2];
@@ -110,7 +110,7 @@ int spu_gain_follow(int now, int target) {
 static uint32_t voices_silenced;
 
 void spu_set_voices_silenced(uint32_t mask) {
-    voices_silenced = mask & 0xffffff;
+    voices_silenced = mask;
     overlap_silenced();
 }
 
@@ -550,10 +550,15 @@ static void reverb_sample(const RevUnit *u, int in_l, int in_r, int *out_l, int 
 
 /* ---- registers ------------------------------------------------------------------------------ */
 
+/* the voice whose registers these are, or -1 */
+static int voice_at(uint32_t offset) {
+    return offset < 0x180 ? (int)(offset >> 4) : offset >= 0x400 ? (int)((offset - 0x400) >> 4) + SPU_CHIP_VOICES : -1;
+}
+
 void spu_write(uint32_t offset, uint16_t value) {
-    offset &= 0x3fe;
-    if (offset < 0x180) {
-        Voice *v = &spu.voice[offset >> 4];
+    offset &= offset < 0x480 ? 0x7fe : 0x3fe;
+    if (voice_at(offset) >= 0) {
+        Voice *v = &spu.voice[voice_at(offset)];
 
         switch (offset & 0xf) {
         case SPU_V_VOLL:
@@ -575,7 +580,7 @@ void spu_write(uint32_t offset, uint16_t value) {
         case SPU_V_ENVX: v->level = (int16_t)value; break; /* writable on the hardware */
         case SPU_V_REPEAT: v->repeat = value; break;
         }
-        overlap_post((int)(offset >> 4), (int)(offset & 0xf), value);
+        overlap_post(voice_at(offset), (int)(offset & 0xf), value);
         spu.regs[offset / 2] = value;
         return;
     }
@@ -644,9 +649,9 @@ void spu_write(uint32_t offset, uint16_t value) {
 }
 
 uint16_t spu_read(uint32_t offset) {
-    offset &= 0x3fe;
-    if (offset < 0x180) {
-        const Voice *v = &spu.voice[offset >> 4];
+    offset &= offset < 0x480 ? 0x7fe : 0x3fe;
+    if (voice_at(offset) >= 0) {
+        const Voice *v = &spu.voice[voice_at(offset)];
 
         switch (offset & 0xf) {
         case SPU_V_ENVX: return (uint16_t)v->level;
