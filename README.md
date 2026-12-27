@@ -145,6 +145,22 @@ With a disc image of the Saturn version (Japan, T-33901G), every new game asks f
   - the Saturn's training dungeon instead of the three PS1 lessons: random floors with the Coffin Man's voice as a guide. It is 3, then 6, then 9 floors deep, with an item at the end each time
   - the Coffin Man's and the Archangel's Saturn dialogue in the town, and the lines that only the Saturn has for the Sentry Angel, Longneck and other characters. Lines that only the PS1 version has are left out
   - items you give to a Sense Sphere lie next to one in the town in your next life (up to ten)
+- *Custom*: a mix of both. A list lets you set each difference to PS1 or Saturn, and the last mix is remembered for the next new game
+
+  | Setting | PS1 | Saturn |
+  |---|---|---|
+  | Tower | 31 floors with additional story | 21 floors in the Saturn's order, with its music |
+  | Floor Size | smaller floors, fewer enemies and items | larger floors, more enemies and items |
+  | Enemy Placement | the PS1's enemies on each floor | the Saturn's enemies on each floor |
+  | Enemy Stats | less health, higher defense, more experience | more health, lower defense, less experience |
+  | Starting HP | 99 | 166 |
+  | Item Chances | the PS1's | the Saturn's |
+  | Collector | in the town | not there; items given to Sense Spheres lie in the town |
+  | Archangel | stops you at the beginning | does not |
+  | Training | three lessons | the Saturn's training dungeon |
+  | Dialogue | lines only the PS1 has | lines only the Saturn has |
+
+  Only *Tower* changes the way through the story; both ways lead to all endings. The additional story is on the PS1's extra floors, so it needs *Tower* on PS1. Lines about something that a mix leaves out, such as the Collector, are left out or replaced too
 
 The Saturn values are read from your disc image. The Japanese disc is recommended, with the English patch beside it (*Saturn Fan Patch*); a patched disc image alone works too. The lines that only the Saturn has are the fan translation's if the patch is there, else this project's own. Sephirah finds the disc and the patch in the folders around it, or you can set them under F1, System. The patch file needs Track 1 and Track 2 of the disc in the same folder.
 

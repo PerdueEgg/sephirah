@@ -16,7 +16,7 @@
  * with its pointers moved, and whose functions the program has once more for that place (tools/build.py). Their pictures and sounds are loaded instead of the floor's. */
 
 extern u16 g_region;
-extern s32 rules_saturn(void);
+#include "rules.h"
 extern s32 n_floor_prepare(void);
 extern u16 n_stage_leave(void);
 extern void n_number_draw_large(s32 number, u16 x, u16 y), n_gauge_draw_level(s32 tiles, u16 level), n_game_number_draw(s32 number, u16 x, u16 y, s32 look);
@@ -67,10 +67,10 @@ s32 progress_number(void) {
 
 u16 progress_leave(void) {
     s32 n, shaft = 0;
-    if (g_game_flags & 0x2000 && rules_saturn() && (g_progress.death_region & 0xff00) == 0x100) {
+    if (g_game_flags & 0x2000 && rule(RULE_TOWER) && (g_progress.death_region & 0xff00) == 0x100) {
         g_progress.death_region = 0x100 + progress_number();       /* only its depth counts */
     }
-    if (!rules_saturn() || g_game_flags & 0x2000a000 || (g_region & 0xff00) != 0x100 || g_progress.flags & (BOTTOM | FALLEN)) {
+    if (!rule(RULE_TOWER) || g_game_flags & 0x2000a000 || (g_region & 0xff00) != 0x100 || g_progress.flags & (BOTTOM | FALLEN)) {
         return n_stage_leave();                 /* from the shafts and the bottom it goes on as here */
     }
     n = progress_number() + 1;
@@ -94,10 +94,13 @@ u16 progress_leave(void) {
 
 /* Which floor is the lowest one: a bone tells it (this version's number -> the Saturn's). */
 s32 progress_lowest(s32 number) {
-    if (!rules_saturn()) {
+    if (below_here()) {
+        return below_goal();
+    }
+    if (!rule(RULE_TOWER)) {
         return number;
     }
-    return (g_region & 0xff00) == 0x200 ? below_goal() : number == 5 ? 7 : number == 17 ? 14 : number == 22 ? 17 : number == 24 ? 18 : 22;
+    return number == 5 ? 7 : number == 17 ? 14 : number == 22 ? 17 : number == 24 ? 18 : 22;
 }
 
 extern s32 depth_draw_large(void), depth_draw_bag(void);
@@ -105,9 +108,9 @@ void progress_draw_large(s32 number, u16 x, u16 y) {
     if ((x == 0x1c && y == 2 && settings.cubits) || (x == 0x1f && y == 2 && depth_draw_large())) {       /* the 1 of 1F: port/sdk/depth.c */
         return;
     }
-    n_number_draw_large(rules_saturn() && x == 0x1f && y == 2 ? progress_number() : number, x, y);
+    n_number_draw_large(rule(RULE_TOWER) && x == 0x1f && y == 2 ? progress_number() : number, x, y);
 }
-void progress_draw_level(s32 tiles, u16 level) { n_gauge_draw_level(tiles, rules_saturn() && tiles == (s32)g_big_letters ? progress_number() : level); }
+void progress_draw_level(s32 tiles, u16 level) { n_gauge_draw_level(tiles, rule(RULE_TOWER) && tiles == (s32)g_big_letters ? progress_number() : level); }
 extern s32 language_list;
 void progress_draw(s32 number, u16 x, u16 y, s32 look) {
     if (language_list && (x == 39 || x == 40)) {
@@ -116,12 +119,12 @@ void progress_draw(s32 number, u16 x, u16 y, s32 look) {
     if (x == 11 && y == 1 && !look && depth_draw_bag()) {
         return;
     }
-    n_game_number_draw(rules_saturn() && x == 11 && y == 1 && !look ? progress_number() : number, x, y, look);
+    n_game_number_draw(rule(RULE_TOWER) && x == 11 && y == 1 && !look ? progress_number() : number, x, y, look);
 }
 
 void progress_score(u16 place, GameState *game) {
     u16 region = game->region;
-    if (game == &g_state && rules_saturn() && (region & 0xff00) == 0x100) {
+    if (game == &g_state && rule(RULE_TOWER) && (region & 0xff00) == 0x100) {
         game->region = 0x100 + progress_number();
     }
     n_score_insert(place, game);
@@ -136,6 +139,9 @@ enum { BF03, BF05_0, BF09_2, BF12, BF12F, BF14, BF15_0, BF17, BF20_0, TURO, NONE
 static const struct { const char *file; u8 region; } houses[] = {{"BF03", 6}, {"BF05_0", 5}, {"BF09_2", 0x0c}, {"BF12", 0x0f}, {"BF12F", 0}, {"BF14", 0x12}, {"BF15_0", 0x13}, {"BF17", 0x18}, {"BF20_0", 0x1e}, {"TURO", 0xff}};
 static const u8 homes[27] = {NONE, BF15_0, BF17, BF05_0, BF17, BF20_0, BF14, BF20_0, BF09_2, BF14, BF05_0, BF09_2, BF12, BF09_2, BF20_0, BF05_0, BF12, BF03, NONE, BF14, BF12F, BF12, BF17, BF05_0, BF05_0, TURO, TURO};
 
+/* This version's region -> the number in its floor file's name, which the Saturn's floor has too; some come twice (BF05 and BF05_0). The Saturn's creatures on this version's way go by it. */
+static const u8 files_of[32] = {0, 1, 2, 4, 6, 5, 3, 5, 7, 7, 8, 9, 9, 10, 11, 12, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21};
+
 enum { CURSEBRINGER = 43 };                     /* the Saturn's number; here 66 */
 static u16 own_music[34], own_banks[39][4];
 static s32 kept;
@@ -143,11 +149,18 @@ static FileLoad list[16];
 static u32 here;                                /* the guests that are there: a bit each */
 static u32 guests_at[NONE];
 
+/* The Cursebringer's floor belongs to the way, not to the creatures: with this version's ones he comes to them as a guest. */
+static SaturnFloor with_him;
+static s32 he_comes(void) { return rule(RULE_TOWER) && (g_region & 0xff00) == 0x100 && !(g_progress.flags & (FALLEN | BOTTOM)) && progress_number() == 4; }
+
 static const SaturnFloor *floor_there(void) {
     char name[12];
-    s32 n = progress_number();
+    s32 n = rule(RULE_TOWER) || (g_region & 0xff00) != 0x100 ? progress_number() : files_of[g_region & 0x1f];
     if (below_here()) {
         return below_floor();
+    }
+    if (!rule(RULE_ENEMIES)) {
+        return he_comes() ? &with_him : 0;
     }
     if (g_progress.flags & FALLEN) {
         return saturn_floor(g_region == 0x110 ? "BF21_2" : g_region == 0x11f ? "BF21" : "BF21_3");
@@ -193,17 +206,29 @@ void *progress_choose(void) {
     }
     memcpy(g_floor_music, own_music, sizeof own_music);
     memcpy(g_region_banks[1], own_banks, sizeof own_banks);
-    if (!rules_saturn()) {
-        return from;
+    if (rule(RULE_TOWER)) {
+        for (n = 0; n < 21; n++) {
+            g_floor_music[regions[n]] = saturn_16(0x0608b860 + 2 * n);
+        }
+        g_floor_music[31] = saturn_16(0x0608b860 + 2 * 21);
+        g_floor_music[32] = saturn_16(0x0608b860 + 2 * 22);
     }
-    for (n = 0; n < 21; n++) {
-        g_floor_music[regions[n]] = saturn_16(0x0608b860 + 2 * n);
-    }
-    g_floor_music[31] = saturn_16(0x0608b860 + 2 * 21);
-    g_floor_music[32] = saturn_16(0x0608b860 + 2 * 22);
     f = floor_there();
     if (!f || !from) {
         return from;
+    }
+    if (f == &with_him) {                       /* whose pictures are loaded, that one is there */
+        FileLoad *own;
+        s32 kind;
+        memset(&with_him, 0, sizeof with_him);
+        for (own = from, n = 0; own->id != 0xffff; own++) {
+            for (kind = 1; kind < 24 && !(own->packed == 1 && own->id == files[kind]); kind++) {
+            }
+            if (kind < 24) {
+                with_him.kinds[n++] = kind;
+            }
+        }
+        with_him.kinds[n] = CURSEBRINGER;
     }
     /* sounds: the first bank belongs to the place, the others to the creatures */
     row = below_here() ? 38 : g_region & 0xff;     /* (the dungeon's sounds: below_banks) */
@@ -211,7 +236,7 @@ void *progress_choose(void) {
     memset(g_region_banks[1] + row * 4 + 1, 0, 6);
     for (n = 0, to = list; f->kinds[n] && n < 24; n++) {
         s32 kind = f->kinds[n], same = kind == 24 ? 3 : kind == 25 ? 9 : kind == 26 ? 18 : kind, k;
-        if (kind == CURSEBRINGER && progress_number() == 4) {        /* he is on the Saturn's floor 4 too; the other people are the same in both versions */
+        if (kind == CURSEBRINGER && he_comes()) {        /* he is on the Saturn's floor 4 too; the other people are the same in both versions */
             to->id = 0x64;
             to->packed = 1;
             to->dest = (void *)(PICTURES + PICTURES_ROOM * slot++);
@@ -334,7 +359,7 @@ static s32 creatures_come(const SaturnFloor *f, SpawnEntry *own, s32 count) {
         last = k;
     }
     for (n = 0; f->kinds[n] && n < 24; n++) {
-        if (f->kinds[n] == CURSEBRINGER && progress_number() == 4 && spawns[count].kind == 0xff && creature_find(66, own, count, &one)) {
+        if (f->kinds[n] == CURSEBRINGER && he_comes() && spawns[count].kind == 0xff && creature_find(66, own, count, &one)) {
             spawns[count] = loads[load++] = one;
             one_more = 1;
         }
@@ -352,11 +377,22 @@ static s32 creatures_come(const SaturnFloor *f, SpawnEntry *own, s32 count) {
 
 extern void rules_floor(void);
 s32 progress_prepare(void) {
-    const SaturnFloor *f = rules_saturn() ? floor_there() : 0;
+    const SaturnFloor *f = floor_there();
     SpawnEntry *own = g_floor->spawns;
     s32 result, n, count = own ? g_floor->spawn_count : 0;
-    if (rules_saturn()) {
+    if (rule(RULE_FLOORS) || rule(RULE_ENEMIES)) {
         rules_floor();
+    }
+    if (f == &with_him && own) {
+        s32 k;
+        memset(&with_him, 0, sizeof with_him);
+        for (n = k = 0; k < count && k < 16; k++) {
+            if (own[k].kind < 27) {
+                with_him.kinds[n] = own[k].kind;
+                with_him.shares[n++] = g_floor->enemy_shares[k];
+            }
+        }
+        with_him.kinds[n] = CURSEBRINGER;
     }
     if (below_here() && g_region - 0x200 >= below_goal()) {
         below_numbers();

@@ -24,20 +24,20 @@ enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, 
 
 /* How to word these: 1 or 2 words that other games use, Title Case; a description of at most two short sentences that begins with what the option does. */
 static const char *const on_off[] = {"Off", "On"}, *const filters[] = {"Nearest", "Bilinear"}, *const depths[] = {"PS1", "Per-Pixel"}, *const crts[] = {"Off", "Subtle", "Strong"},
-    *const renderers[] = {"Original", "Enhanced"}, *const lights[] = {"PS1", "Saturn"}, *const shapes[] = {"Match Window", "16:10", "16:9", "21:9", "32:9", "4:3"},
+    *const renderers[] = {"Original", "Enhanced"}, *const lights[] = {"PS1", "Saturn"}, *const rulesets[] = {"PS1", "Saturn", "Custom"}, *const shapes[] = {"Match Window", "16:10", "16:9", "21:9", "32:9", "4:3"},
     *const sizes[] = {"Match Window", "1x (240p)", "2x (480p)", "3x (720p)", "4x (960p)", "5x (1200p)", "6x (1440p)", "7x (1680p)", "8x (1920p)", "9x (2160p)"},
     *const languages[] = {"Japanese", "English"}, *const ways[] = {"Classic", "Modern"}, *const talks[] = {"Japanese", "Fan Translation", "Official (PS2)"}, *const percent[] = {"%"};
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 
 static const char *const markers[] = {"Dot (PS1)", "Color (PS2)"}, *const depth_units[] = {"Floors (PS1)", "Cubits (PS2)"}, *const map_modes[] = {"Hold (PS1)", "Toggle (PS2)"};
 static const char *const presets[] = {"PS1", "Saturn", "PS2", "Custom"};
-#define RULESET_HELP "Ruleset highlighted when starting a new game. Saturn has larger floors and tougher enemies, and requires the Saturn disc."
+#define RULESET_HELP "Ruleset highlighted when starting a new game. Saturn has larger floors and tougher enemies, Custom mixes both. Requires the Saturn disc."
 static const char *const memories[] = {"Default", "Remember"}, *const outputs[] = {"Stereo", "Mono"};
 static const char *const suspends[] = {"Delete", "Keep"};
 static int preset;                              /* only to be shown: preset_is() */
 static const Row gameplay[] = {
     {"Preset", "Sets ruleset, lighting, grates, movies, translation, voices and interface options to match one version. Saturn and PS2 require their discs.", &preset, PRESET, 0, 2, 1, presets},
-    {"Default Ruleset", RULESET_HELP, &settings.ruleset, SWITCH, 0, 1, 1, lights},
+    {"Default Ruleset", RULESET_HELP, &settings.ruleset, NAMED, 0, 2, 1, rulesets},
     {"Skip Movies", "Press Start to skip any movie. When off, only movies you have already seen can be skipped.", &settings.skip_films, SWITCH, 0, 1, 1, on_off},
     {"Old Suspends", "Delete removes a slot's suspended game when a newer awakening is saved. Keep: original behavior.", &settings.old_suspends, SWITCH, 0, 1, 1, suspends},
     {"Bug Fixes", "Fixes mistakes in the original game's code. Off: original behavior.", &settings.fixes, SWITCH, 0, 1, 1, on_off},

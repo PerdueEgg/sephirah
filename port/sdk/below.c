@@ -15,7 +15,7 @@
  * player's disc has. Which creatures: progress.c. */
 
 extern u16 g_region;
-extern s32 rules_saturn(void);
+#include "rules.h"
 extern u16 rules_item(u16 id);
 extern __declspec(data) FloorData g_below_second[];
 extern FileLoad *g_floor_files[];
@@ -33,7 +33,7 @@ extern __declspec(data) Pad g_pad;
 
 static s32 files_there;                         /* the dungeon's files are in memory */
 
-s32 below_here(void) { return rules_saturn() && (g_region & 0xff00) == 0x200; }
+s32 below_here(void) { return rule(RULE_TRAINING) && (g_region & 0xff00) == 0x200; }
 s32 below_goal(void) { return g_progress.visit == 0 ? 4 : g_progress.visit == 1 ? 7 : 10; }
 const SaturnFloor *below_floor(void) { return saturn_floor_of("TRAIN", ((g_region & 0xff) - 1) / 3 % 3); }
 
@@ -155,7 +155,7 @@ void below_stage_start(void) {
     s32 last = g_state.last_region, own;
     if (!below_here()) {
         n_stage_start();
-        if (rules_saturn() && g_region == 0) {  /* a sword lies near the coffin, and the other thing somewhere else */
+        if (rule(RULE_TRAINING) && g_region == 0) {                 /* a sword lies near the coffin, and the other thing somewhere else */
             Actor *item;
             for (item = &g_actors[15]; item < &g_actors[65]; item++) {
                 if (item->update && item->x == -0x768000 && actor_info(item)->item.id == 0xb01) {
@@ -163,6 +163,8 @@ void below_stage_start(void) {
                 }
             }
             thing_put(0x101, 0xffee0000, 0x00c20000);
+        }
+        if (rule(RULE_COLLECTOR) && g_region == 0) {
             sent_lay_out();
         }
         return;
@@ -188,7 +190,7 @@ void below_stage_start(void) {
 }
 
 void below_shelf(void) {
-    if (!rules_saturn() || g_progress.tries == 0 || (g_progress.death_region & 0xf00) != 0x200) {
+    if (!rule(RULE_TRAINING) || g_progress.tries == 0 || (g_progress.death_region & 0xf00) != 0x200) {
         n_game_shelf_lay_out();
     }
 }
@@ -206,7 +208,7 @@ extern void n_game_shelf_forget(Item *item);
 
 u16 below_keeper_take(Actor *actor) {
     Item *item, *to = 0;
-    if (!rules_saturn()) {
+    if (!rule(RULE_COLLECTOR)) {
         return n_game_keeper_take(actor);
     }
     g_archangel_heard_on |= 8;
@@ -238,7 +240,7 @@ static void sent_lay_out(void) {                /* in a circle */
 void below_shelf_forget(Item *item) {
     Item *sent;
     n_game_shelf_forget(item);
-    for (sent = PLACES; rules_saturn() && item->flags & SENT && !(item->flags & 0x200) && sent < PLACES + SENT_COUNT; sent++) {
+    for (sent = PLACES; rule(RULE_COLLECTOR) && item->flags & SENT && !(item->flags & 0x200) && sent < PLACES + SENT_COUNT; sent++) {
         if (!memcmp(sent, item, sizeof *item)) {
             sent->id = 0;
             break;
@@ -582,9 +584,26 @@ enum { MORE = sizeof more / sizeof *more };
 /* What only this version has: about the Collector, the Coffin Man's great dungeon, and others. */
 static const u16 left_out[] = {0x1640, 0x15d2, 0x15fa, 0x1212, 0x1234, 0x125e, 0x1294, 0x179a, 0x18ba, 0x1726, 0x1c22, 0x1c46, 0x1c6e, 0x1c84, 0x1dd0, 0x1dfe, 0x152, 0x182, 0xe0,
                                  0x2796, 0x27e4, 0x27be, 0x283a, 0x2814, 0x286e};       /* the Archangel's voice on the first floors */
+/* Some of them are untrue without what they are about, whichever lines are chosen. */
+static s32 is_left_out(s32 text) {
+    s32 n;
+    if (text == 0x286e && rule(RULE_TOWER) || text == 0x1dd0 && rule(RULE_COLLECTOR) || (text == 0x1212 || text == 0x1234 || text == 0x1c22) && rule(RULE_TRAINING)) {
+        return 1;                               /* the fifth floor is the lowest; what the Collector gathers; the great dungeon, and dying in the lessons */
+    }
+    for (n = 0; rule(RULE_DIALOGUE) && n < (s32)(sizeof left_out / sizeof *left_out); n++) {
+        if (text == left_out[n]) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
-/* The same moment with another text: this version's, the Saturn's. */
-static const u16 other_text[][2] = {{0x4d02, 0x442}, {0x7964, 0x8518}, {0x7166, 0x6470}, {0x71a4, 0x64b2}, {0x71e0, 0x64ca}};
+/* The same moment with another text: this version's, the Saturn's. The last two are about the Collector, and other lines of the same person's wait for them; they become "Go to the lowest floor."
+ * and this version's 0xe84, a piece of advice about the floors. */
+static const struct { u16 own, other; u8 rule, here; } other_text[] = {
+    {0x4d02, 0x442, RULE_TOWER}, {0x7964, 0x8518, RULE_DIALOGUE}, {0x7166, 0x6470, RULE_DIALOGUE}, {0x71a4, 0x64b2, RULE_DIALOGUE}, {0x71e0, 0x64ca, RULE_DIALOGUE},
+    {0x3368, 0x3556, RULE_COLLECTOR}, {0x75a, 0xe84, RULE_COLLECTOR, 1},
+};
 
 static s32 talk_text(u32 *at) {                 /* of the conversation that a script's 15 is followed by; -1 = it is something else */
     u32 talk = *at;
@@ -672,17 +691,15 @@ static u32 *script_convert(u32 *own) {
         }
         from++;
         for (n = 0; n < (s32)(sizeof other_text / sizeof *other_text); n++) {
-            if (text == other_text[n][0]) {
-                *(u32 *)*from = (u32)texts + other_text[n][1] - TEXTS;
+            if (text == other_text[n].own && rule(other_text[n].rule)) {
+                *(u32 *)*from = other_text[n].here ? other_text[n].other : (u32)texts + other_text[n].other - TEXTS;
             }
         }
         for (n = 0; n < MORE; n++) {
-            changes += text == more[n].next;
+            changes += text == more[n].next && rule(RULE_DIALOGUE);
         }
-        for (n = 0; n < (s32)(sizeof left_out / sizeof *left_out); n++) {
-            changes += text == left_out[n];
-        }
-        n = text == 0x2e32 ? 0 : text == 0x2f66 ? 1 : text == 0x2ef4 ? 2 : -1;
+        changes += is_left_out(text);
+        n = !rule(RULE_DIALOGUE) ? -1 : text == 0x2e32 ? 0 : text == 0x2f66 ? 1 : text == 0x2ef4 ? 2 : -1;
         if (n >= 0) {
             pictures[n] = talk_picture((u32 *)*from);
             angel++;
@@ -707,17 +724,15 @@ static u32 *script_convert(u32 *own) {
             continue;
         }
         for (n = 0; n < MORE; n++) {
-            if (text == more[n].next && !more[n].after) {
+            if (text == more[n].next && !more[n].after && rule(RULE_DIALOGUE)) {
                 to = put_talk(to, talk_make(&more[n], (u32 *)*from));
             }
         }
-        for (n = 0; n < (s32)(sizeof left_out / sizeof *left_out) && text != left_out[n]; n++) {
-        }
-        if (n == sizeof left_out / sizeof *left_out) {
+        if (!is_left_out(text)) {
             to = put_talk(to, (u32 *)*from);
         }
         for (n = 0; n < MORE; n++) {
-            if (text == more[n].next && more[n].after) {
+            if (text == more[n].next && more[n].after && rule(RULE_DIALOGUE)) {
                 to = put_talk(to, talk_make(&more[n], (u32 *)*from));
             }
         }
@@ -746,7 +761,7 @@ static u32 *script_here(Actor *self, u32 *own) {
     known_count++;
     known[hash].own = own;
     one[0] = own;
-    known[hash].here = !texts_there() ? own : g_region == 0 && (void *)self->update == patch_at("coffin_man") ? coffin_convert(one)[0] : script_convert(own);
+    known[hash].here = !texts_there() ? own : rule(RULE_TRAINING) && g_region == 0 && (void *)self->update == patch_at("coffin_man") ? coffin_convert(one)[0] : script_convert(own);
     return known[hash].here;
 }
 
@@ -754,7 +769,7 @@ void below_run_script(Actor *self, void *scripts) {
     static u32 *table[64];
     u32 **own = scripts, *script, *here;
     s32 n, state = actor_info(self)->state;
-    if (rules_saturn() && state < 64) {
+    if (state < 64 && (rule(RULE_TOWER) || rule(RULE_COLLECTOR) || rule(RULE_TRAINING) || rule(RULE_DIALOGUE))) {
         script = own[state];
         if (!((u32)script & ~0xff) && (u32)script < 64) {                               /* the same as another state's */
             state = (s32)script;

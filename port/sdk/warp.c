@@ -27,7 +27,8 @@ static Spot spot;
 extern void *progress_choose(void);
 extern void below_left(void);
 extern FileLoad *g_floor_files[];
-extern s32 rules_saturn(void), progress_region(s32 floor), progress_number(void);
+#include "rules.h"
+extern s32 progress_region(s32 floor), progress_number(void);
 extern u16 n_status_screen(void);
 extern void below_stage_start(void);
 extern s32 n_save_store(GameState *game, s32 how), n_save_load(GameState *game);
@@ -144,6 +145,13 @@ void warp_tick(void) {
         g_worker_2_stories = wanted_floor, *(u32 *)((u8 *)&g_state + 0x218) |= wanted_floor >> 8;
         return;
     }
+    if (what == 88) {                           /* tests: which shafts are open: 1 = Eliza's, 2 = the Little's, 4 = Alice's */
+        extern __declspec(data) u8 g_eliza_state, g_little_crystal_taken, g_alice_state;
+        g_eliza_state |= wanted_floor & 1 ? 0x80 : 0;
+        g_little_crystal_taken |= wanted_floor >> 1 & 1;
+        g_alice_state |= wanted_floor >> 1 & 2;
+        return;
+    }
     if (what == 92) {                           /* tests: marks of the story */
         g_state.story_flags |= wanted_floor;
         return;
@@ -198,22 +206,22 @@ void warp_tick(void) {
     if (what == WARP_STORY) {                   /* to the town */
         story_set(wanted_floor);
     } else if (what == WARP_FLOOR) {
-        spot.region = !wanted_floor ? 0 : rules_saturn() && wanted_floor < 21 ? progress_region(wanted_floor) : 0x100 + wanted_floor % 100;
-        spot.bottom = wanted_floor > 200 ? 1 : wanted_floor > 100 || wanted_floor == 31 || (rules_saturn() && wanted_floor >= 21) ? 3 : 0;
-        if (rules_saturn() && wanted_floor >= 21 && wanted_floor < 100) {
+        spot.region = !wanted_floor ? 0 : rule(RULE_TOWER) && wanted_floor < 21 ? progress_region(wanted_floor) : 0x100 + wanted_floor % 100;
+        spot.bottom = wanted_floor > 200 ? 1 : wanted_floor > 100 || wanted_floor == 31 || (rule(RULE_TOWER) && wanted_floor >= 21) ? 3 : 0;
+        if (rule(RULE_TOWER) && wanted_floor >= 21 && wanted_floor < 100) {
             spot.region = 0x11f;                /* the Saturn's 21 is the last shaft */
         }
         if (wanted_floor > 300) {               /* the dungeon */
             s32 floor = wanted_floor - 300;
-            floor = !rules_saturn() && floor > 7 ? 7 : floor;
+            floor = !rule(RULE_TRAINING) && floor > 7 ? 7 : floor;
             spot.region = 0x200 + floor;
             spot.bottom = 0;
             if (!options.warp) {                /* how deep it is goes by how often the player has been to its end */
-                g_progress.visit = !rules_saturn() ? 0 : floor <= 4 ? 0 : floor <= 7 ? 1 : 2;
+                g_progress.visit = !rule(RULE_TRAINING) ? 0 : floor <= 4 ? 0 : floor <= 7 ? 1 : 2;
             }
         }       /* there the way always goes the deep way down */
     } else if (what >= 100) {                   /* test: creature what - 100 on a floor */
-        spot.region = rules_saturn() && wanted_floor < 21 ? progress_region(wanted_floor) : rules_saturn() ? 0x11f : 0x100 + wanted_floor;
+        spot.region = rule(RULE_TOWER) && wanted_floor < 21 ? progress_region(wanted_floor) : rule(RULE_TOWER) ? 0x11f : 0x100 + wanted_floor;
         spot.region = wanted_floor > 300 ? 0x200 + wanted_floor - 300 : spot.region;
         spot.bottom = spot.region == 0x11f ? 3 : 0;
         spot.kind = what - 100;

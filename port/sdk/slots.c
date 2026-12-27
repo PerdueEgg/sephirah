@@ -2,6 +2,7 @@
 #include "globals.h"
 #include "saves.h"
 #include "story.h"
+#include "rules.h"
 #include "../host/controls.h"
 #include "../host/settings.h"
 /* Several games, each with its own awakening data and its own suspended game. The game itself knows one of each; which slot's these are is card_slot (port/sdk/card.c). A new game gets
@@ -63,15 +64,17 @@ static void look(s32 which) {
     }
 }
 
-static s32 is_saturn(SaveFile *save) { return *((u8 *)&save->state + 0x2e) == 1; }
+static u16 rules_of(SaveFile *save) { return *(u16 *)((u8 *)&save->state + 0x2e); }
 
 /* Where a suspended game goes on. The numbers of the floors go by the game in memory, so it is this one for a moment. */
 static void place_say(SaveFile *save, char *to) {
     s32 n, flags = g_progress.flags;
-    u16 region = g_region;
+    u16 region = g_region, own = g_progress.unused_36;
     g_region = save->state.region;
     g_progress.flags = save->state.story_flags;
-    n = is_saturn(save) ? progress_number() : g_region & 0xff;
+    g_progress.unused_36 = rules_of(save);
+    n = rule(RULE_TOWER) ? progress_number() : g_region & 0xff;
+    g_progress.unused_36 = own;
     if ((g_region & 0xff00) == 0) {
         sprintf(to, "Outer World");
     } else if ((g_region & 0xff00) == 0x300) {
@@ -165,6 +168,7 @@ static void about(s32 which) {
     line(2, say, which);
 }
 
+static const char *const rulesets[] = {"PS1", "Saturn", "Custom"};
 static void rows(s32 which) {
     s32 n;
     char say[40];
@@ -182,7 +186,7 @@ static void rows(s32 which) {
         language_say(say, LEFT + 12, y, 20, 1, lit);
         sprintf(say, "Run %d", save->state.tries + 1);
         language_say(say, LEFT + 136, y, 64, 1, lit);
-        language_say(is_saturn(save) ? "Saturn" : "PS1", LEFT + 208, y, 56, 1, lit);
+        language_say(rulesets[rules_kind(rules_of(save))], LEFT + 208, y, 56, 1, lit);
         text_place(LEFT + 36, y, 0x14, 0, 0);
         for (name = save->name, k = 0; name && k < 6; k++) {
             name = text_show_line(0x801c6800, name, lit);

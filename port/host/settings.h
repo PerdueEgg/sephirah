@@ -37,7 +37,8 @@ typedef struct {
     int mouse_speed, mouse_invert, stick_speed, stick_invert, dead_zone;        /* percent */
     int control_defaults;                       /* which ones the file was written with (binds_newer) */
     int binds[ACTIONS][SLOTS];                  /* SDL's numbers; -1 = none */
-    int ruleset;                                /* what is chosen first when a new game asks (port/sdk/ruleset.c): 1 = the Saturn's */
+    int ruleset;                                /* what is chosen first when a new game asks (port/sdk/ruleset.c): 1 = the Saturn's, 2 = a mix */
+    int custom_rules;                           /* the last mix: a bit for each difference (port/sdk/rules.h) */
     int grates;                                 /* 1 = the Saturn's, on the floors BF01 to BF09 (port/sdk/grates.c) */
     int old_suspends;                           /* 0 = a suspended game goes when a newer awakening is saved (port/sdk/slots.c), 1 = it stays, as in the original */
     int fixes;                                  /* slips of the original that show in play are mended (port/sdk/fixes.c) */

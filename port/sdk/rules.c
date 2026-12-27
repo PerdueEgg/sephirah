@@ -8,7 +8,9 @@
 extern u16 g_region;
 #include "../host/host.h"
 #include "../text/saturn.h"
-/* The two rulesets. A game begins with one of them and keeps it: g_progress.unused_36, which nothing else uses, is 1 for the Saturn's (it lies in the saved game).
+#include "rules.h"
+/* The rulesets. A game begins with one of them and keeps it in g_progress.unused_36, which nothing else uses (it lies in the saved game): 0 = this version's, 1 = the Saturn's, and with bit 1 a
+ * mix of both, which has a bit for each difference (2 to 7, then 9 to 14; 0x100 is the last film's mark, port/sdk/progress.c). Each place asks for its own difference with rule().
  * Everything the Saturn has in tables is read from the player's disc and written over this version's tables, or these are put back.
  * So far: values of the player and the creatures, how likely items are, how large floors are, how many creatures and items, how soon new ones come. */
 #define RULES g_progress.unused_36
@@ -30,7 +32,21 @@ static EnemyStats own_stats[26];
 static u16 own_first[24], own_powers[40];
 static s32 kept, told;
 
-s32 rules_saturn(void) { return (RULES & 0xff) == 1 && saturn_there(); }
+#define MIXED 2
+#define BIT(which) ((which) < 6 ? 4 << (which) : 0x200 << ((which) - 6))
+static s32 rules_have(s32 which) { return (RULES & 0xff) == 1 || (RULES & MIXED && RULES & BIT(which)); }
+s32 rule(s32 which) { return rules_have(which) && saturn_there(); }
+s32 rules_kind(u16 kept) { return kept & MIXED ? RULESET_CUSTOM : (kept & 0xff) == 1; }
+static u16 rules_from(s32 mix) {                /* a bit for each difference, from 1 on */
+    s32 n, to = MIXED;
+    if (mix == 0 || mix == RULES_ALL) {
+        return mix != 0;
+    }
+    for (n = 0; n < RULE_COUNT; n++) {
+        to |= mix & 1 << n ? BIT(n) : 0;
+    }
+    return to;
+}
 
 /* The Saturn has five items more, so numbers behind them are one or two higher there. */
 static s32 item_there(s32 kind, s32 n) {        /* this version's number (0 = the first) -> the Saturn's */
@@ -120,35 +136,39 @@ static void apply(void) {
     memcpy(g_enemy_stats, own_stats, sizeof own_stats);
     memcpy(g_first_values, own_first, sizeof own_first);
     memcpy(&g_enemy_powers[1], own_powers, sizeof own_powers);
-    if (rules_saturn()) {
+    if (rule(RULE_HP)) {
         first_values();
+    }
+    if (rule(RULE_STATS)) {
         creatures();
+    }
+    if (rule(RULE_ITEMS)) {
         items();
     }
 }
 
 /* Is there something to choose? (port/sdk/ruleset.c) */
 extern s32 rules_picked;
-s32 rules_asks(void) { return saturn_there() && options.rules != 0 && options.rules != 1 && (!options.frames || options.rules == 2); }
+s32 rules_asks(void) { return saturn_there() && (options.rules < 0 || options.rules == 2) && (!options.frames || options.rules == 2); }
 
 /* A game begins (how = 0x100: a new one) or goes on. The program with the items' tables has just been loaded. */
 void rules_begin(s32 how) {
     static const char *const ok[] = {"Continue"};
-    static const char *const missing[] = {"This save uses the Saturn ruleset. PS1 rules apply until the Saturn disc is set under System."};
+    static const char *const missing[] = {"This save uses Saturn rules. PS1 rules apply until the Saturn disc is set under System."};
     if (how == 0x100) {
         below_new_game();
-        RULES = options.rules == 0 || options.rules == 1 ? options.rules : rules_picked == 1;
+        RULES = options.rules >= 16 ? rules_from(options.rules - 16) : options.rules == 0 || options.rules == 1 ? options.rules : rules_picked > 0 ? rules_from(rules_picked) : 0;
         rules_picked = -1;
     }
     told = 0;
-    if ((RULES & 0xff) == 1 && !saturn_there() && !options.frames) {
+    if (rules_kind(RULES) && !saturn_there() && !options.frames) {
         menu_ask("Saturn Disc Missing", ok, missing, 1);
     }
     apply();
 }
 
 s32 rules_item_level(void) {
-    if (!rules_saturn()) {
+    if (!rule(RULE_TOWER)) {                    /* goes by the floor's number */
         return n_game_item_level();
     }
     return g_progress.tries == 0 ? 0 : progress_number() <= 6 ? 1 : progress_number() <= 12 ? 2 : 3;
@@ -176,11 +196,13 @@ void rules_floor(void) {
     if (!f) {
         return;
     }
-    g_floor->plans = f->has_plans ? (u16 *)f->plans : g_floor->plans;
-    g_floor->enemy_counts = f->has_enemies ? (void *)f->enemies : g_floor->enemy_counts;
-    g_floor->item_counts = f->has_items ? (void *)f->items : g_floor->item_counts;
-    g_floor->spawn_times = f->has_times ? (u16 *)f->times : g_floor->spawn_times;
-    if (g_region == 0x100) {
+    if (rule(RULE_FLOORS)) {
+        g_floor->plans = f->has_plans ? (u16 *)f->plans : g_floor->plans;
+        g_floor->enemy_counts = f->has_enemies ? (void *)f->enemies : g_floor->enemy_counts;
+        g_floor->item_counts = f->has_items ? (void *)f->items : g_floor->item_counts;
+        g_floor->spawn_times = f->has_times ? (u16 *)f->times : g_floor->spawn_times;
+    }
+    if (g_region == 0x100 && rule(RULE_ENEMIES)) {
         g_floor->enemy_shares = (u16 *)f->shares;       /* the same creatures there */
     }
 }
@@ -214,8 +236,8 @@ extern void collector_comes(void);
 /* The Collector came to the town with the PlayStation version. */
 #define COLLECTOR(n) \
     Actor *(*before_collector_##n##_make)(void); \
-    Actor *restored_collector_##n(void) { collector_comes(); return rules_saturn() ? 0 : before_collector_##n##_make(); }
+    Actor *restored_collector_##n(void) { collector_comes(); return rule(RULE_COLLECTOR) ? 0 : before_collector_##n##_make(); }
 /* So did the Archangel who stands in the player's way at the very beginning: he sends one to the east, to the distorted ones. */
 Actor *(*before_archangel_5_make)(void);
-Actor *restored_archangel_5(void) { return rules_saturn() ? 0 : before_archangel_5_make(); }
+Actor *restored_archangel_5(void) { return rule(RULE_ARCHANGEL) ? 0 : before_archangel_5_make(); }
 COLLECTOR(1) COLLECTOR(2) COLLECTOR(3) COLLECTOR(4) COLLECTOR(5) COLLECTOR(6) COLLECTOR(7) COLLECTOR(8) COLLECTOR(9)

@@ -15,17 +15,18 @@ void disc_read(unsigned sector, unsigned count, void *to);
  *
  * The map over the running game: the button turns it on and off, where the game shows it only while the button is held, and stands still. */
 
-extern s32 rules_saturn(void), progress_number(void);
+#include "rules.h"
+extern s32 progress_number(void);
 extern u16 g_region;
 #define FLOOR (g_region & 0xff)
 
 #define AT_THE_BOTTOM 99999
 #define IN_THE_TOWER ((g_region & 0xff00) == 0x100)
-static s32 depth_now(void) { return IN_THE_TOWER && g_progress.flags & STORY_FLOOR_BOTTOM ? AT_THE_BOTTOM : (rules_saturn() ? progress_number() : FLOOR) * 100; }
+static s32 depth_now(void) { return IN_THE_TOWER && g_progress.flags & STORY_FLOOR_BOTTOM ? AT_THE_BOTTOM : (rule(RULE_TOWER) ? progress_number() : FLOOR) * 100; }
 /* floor: the number of the lowest one, that is, of the Absolute God's place in the tower */
 s32 depth_of_lowest(s32 floor) { return (floor - IN_THE_TOWER) * 100; }
 /* What is said of cubits is true: they are shown, and the bottom is where the remake has it. */
-int depth_as_remake(void) { return settings.cubits && !rules_saturn(); }
+int depth_as_remake(void) { return settings.cubits && !rule(RULE_TOWER); }
 
 /* ---- the word: its small letters are among the pictures of the bag, but for a T with an edge all around ---- */
 
