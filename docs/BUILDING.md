@@ -40,3 +40,22 @@ When the game calls one, the program writes its name to `sephirah.log`, returns 
 | `--fan FILE`, `--remake FILE` | the discs with English conversations; tests with `--frames` do not look for them |
 | `--say 2758,1a9` | shows these texts one after the other, by their place in `ETC/ALLMSG.MSB` |
 | `--sound FILE` | writes what is to be heard: 44,100 samples a second, two channels of 16 bits |
+
+## Debug pages
+
+The line `debug=1` under `[settings]` in `sephirah.ini` adds two pages to the F1 menu. Releases leave them out.
+
+### Warp
+
+F1, **Warp** takes you to any floor, the training dungeon and the restored features. Saving is disabled after a warp until you return to the title screen.
+
+### Cheats
+
+F1, **Cheats** is for testing and exploring:
+
+- *Unlock Gallery*: every movie, scene and item in the title menu's lists. Your save data is not changed; turn it off and the lists are as before.
+- *Give Items*: drops every item of a type around you, identified. *All* comes in batches of about 40, because a floor has no room for more; select it again for the next batch.
+- *Invincibility*, *Refill HP and VT*, *Level Up* (10 levels)
+- *Story Progress*: warps to the town as if you had seen the selected ending. *Absolute God* on the Warp page then leads to the next ending. Saving is disabled, as after a warp.
+
+Items and levels are part of your game and are saved with it.

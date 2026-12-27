@@ -228,6 +228,7 @@ void settings_load(void) {
         v = numbers[i].at == &settings.smooth_pictures && v == 2 ? 0 : v;       /* there was a third kind that looked like the first one */
         *numbers[i].at = v < numbers[i].low ? numbers[i].low : v > numbers[i].high ? numbers[i].high : v;
     }
+    settings.debug = GetPrivateProfileIntA("settings", "debug", 0, file()) != 0;
     settings_default_controls();
     binds_from_before();
     for (i = 0; i < ACTIONS; i++) {

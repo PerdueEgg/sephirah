@@ -267,7 +267,7 @@ void menu_open_keys(void) {
 }
 
 static const Page *page(void) { return setup ? &steps[section] : &sections[section]; }
-static int pages(void) { return setup ? STEPS : SECTIONS; }
+static int pages(void) { return setup ? STEPS : settings.debug ? SECTIONS : SECTIONS - 2; }      /* Warp and Cheats are for tests: debug=1 in sephirah.ini */
 static const Row *now(void) { return &page()->rows[row]; }
 static int is_keys(void) { return !setup && section == CONTROLS; }
 static int top(void) { return setup ? 12 : is_keys() ? 32 : 15; }       /* the keys' page has a line above */
@@ -284,7 +284,7 @@ static int row_at(int n) {                      /* where it is, from the top */
 /* What a preset sets: as on the PlayStation, the Saturn, in the remake. */
 typedef struct { int *at, is[3]; } Part;
 static const Part parts[] = {{&settings.ruleset, {0, 1, 0}}, {&settings.saturn_light, {0, 1, 0}}, {&settings.grates, {0, 1, 0}}, {&settings.saturn_films, {0, 1, 0}}, {&settings.film_sound, {0, 1, 0}},
-    {&settings.dialogue, {1, 1, 2}}, {&settings.voices, {0, 0, 1}}, {&settings.known_color, {0, 0, 1}}, {&settings.cubits, {0, 0, 1}}, {&settings.map_live, {0, 0, 1}}};
+    {&settings.dialogue, {1, 1, 2}}, {&settings.voices, {0, 0, 1}}, {&settings.known_color, {0, 0, 1}}, {&settings.cubits, {0, 0, 1}}, {&settings.map_live, {0, 0, 1}}, {&settings.item_icons, {0, 0, 1}}};
 static const Part look_parts[] = {{&settings.new_picture, {0, 1}}, {&settings.aspect, {5, 0}}, {&settings.resolution, {1, 0}}, {&settings.motion, {0, 1}}, {&settings.samples, {1, 4}}, {&settings.finer, {1, 4}},
     {&settings.depth, {0, 1}}, {&settings.reach, {0, 1}}};
 #define COUNT(a) (int)(sizeof (a) / sizeof *(a))

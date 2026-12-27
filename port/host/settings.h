@@ -45,6 +45,7 @@ typedef struct {
     int cubits, map_live;                       /* the remake's: how deep it is in place of the floor's number; the map over the running game (port/sdk/depth.c) */
     int known_color;                            /* things on the item list: 0 = a dot in front of the name in the bag's description, 1 = the name is red there, else white */
     int cut_items;                              /* five items that no version ever gave (port/sdk/cut.c) can be found */
+    int debug;                                  /* read from the file, never written: the settings have the pages Warp and Cheats */
     int unhurt, unlocked;                       /* not kept: nothing hurts the player; all in the title menu's lists is there (port/sdk/cheats.c) */
     int dark_now;                               /* not chosen: the player is in darkness (for the Saturn's light) */
 } Settings;

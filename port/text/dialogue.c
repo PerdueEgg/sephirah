@@ -610,6 +610,10 @@ const Translation *dialogue_find(unsigned number, const Translation *own) {
         static const Translation red = {0xd9c8f081, 0, 0, "See how some item names are red?|Those are already on the Item List.|I want to see the ones that aren't."};
         return &red;
     }
+    if (number == 0x01361f2f && text_icons()) {     /* what has rotted: the patch's small picture behind the name, which always has room; else a word (english.txt, from_fan) */
+        static const Translation rotten = {0x01361f2f, 0, 0, "\xee\x81\xbb\xee\x81\xbc"};
+        return &rotten;
+    }
     if (made_for != settings.dialogue * 2 + text_icons()) {
         made_for = settings.dialogue * 2 + text_icons();
         for (i = 0; i < place_count; i++) {

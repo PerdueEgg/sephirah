@@ -25,7 +25,7 @@ What is in it, beside the game as it was:
 - mouse and keyboard or twin-stick controls with vertical look, or the PS1's; every action can be rebound
 - English menus, items, dialogue and movie subtitles, fan-translated or official, and the PS2 version's English voice acting, read from your own discs
 - the Saturn version as an option: its ruleset, lighting, movies, dialogue and training dungeon
-- save slots, cut items, bug fixes, a warp menu and cheats
+- save slots, cut items and bug fixes
 
 ## Playing
 
@@ -162,7 +162,7 @@ it finds it in the folders around it, or you can set it under F1, System, Japane
 
 ## Presets
 
-A preset sets ten options at once, in the setup or with *Preset* (F1, Gameplay). Controls and the other graphics options stay as they are.
+A preset sets eleven options at once, in the setup or with *Preset* (F1, Gameplay). Controls and the other graphics options stay as they are.
 
 | | PS1 | Saturn | PS2 |
 |---|---|---|---|
@@ -176,6 +176,7 @@ A preset sets ten options at once, in the setup or with *Preset* (F1, Gameplay).
 | Collected Marker | Dot | Dot | Color |
 | Depth Display | Floors | Floors | Cubits |
 | Map Mode | Hold | Hold | Toggle |
+| Item Icons | Off | Off | On |
 
 Saturn and PS2 need their discs for part of this; options without their disc are marked *No Disc*. If only the PS2 disc is there, *Fan Translation* becomes *Official*.
 
@@ -191,21 +192,6 @@ Two features of the PS2 version (F1, Gameplay):
 
 - *Depth Display*, Cubits: shows the depth in Cubits instead of floors. The room where you enter the tower is 0, and each floor below it is another 100 down: BF1 is -100. The Absolute God's place is no floor and shows -99999, as on PS2 ("Bottom Layer" on the screen before it), so the first two descents end at -400 and -1600.
 - *Map Mode*, Toggle: the Map button turns the map on and off, and the game goes on under it. Hold is the PS1's way: the map is there while the button is held, and the game pauses.
-
-## Warp
-
-F1, **Warp** takes you to any floor, the training dungeon and the restored features. Saving is disabled after a warp until you return to the title screen.
-
-## Cheats
-
-F1, **Cheats** is for testing and exploring:
-
-- *Unlock Gallery*: every movie, scene and item in the title menu's lists. Your save data is not changed; turn it off and the lists are as before.
-- *Give Items*: drops every item of a type around you, identified. *All* comes in batches of about 40, because a floor has no room for more; select it again for the next batch.
-- *Invincibility*, *Refill HP and VT*, *Level Up* (10 levels)
-- *Story Progress*: warps to the town as if you had seen the selected ending. *Absolute God* on the Warp page then leads to the next ending. Saving is disabled, as after a warp.
-
-Items and levels are part of your game and are saved with it.
 
 ## English
 
