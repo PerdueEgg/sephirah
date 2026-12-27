@@ -55,8 +55,8 @@ static void read(void) {
         if (count == room) {
             list = realloc(list, (room = room * 2 + 512) * sizeof *list);
         }
-        list[count].from = *line == '?' ? 3 : *line == '!' ? 4 : 0;
-        line += *line == '?' || *line == '!';
+        list[count].from = *line == '?' ? 3 : *line == '!' ? 4 : *line == '+' ? 5 : 0;
+        line += *line == '?' || *line == '!' || *line == '+';
         list[count].number = strtoul(line, &end, 16);
         list[count].room = *end == '=' ? strtol(end + 1, &end, 10) : 0;
         if (*end == ' ') {

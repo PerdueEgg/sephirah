@@ -412,7 +412,7 @@ static const Translation *find(Place *p, const Translation *own) {
     unsigned at, number = p->number;
     for (turn = 0; turn < 2; turn++) {
         which = turn ? 3 - wish : wish;
-        if (turn && own && own->from != 3) {
+        if (turn && own && own->from != 3 && (own->from != 5 || wish == 2 && remake)) {
             return own;
         }
         if (p->made[which].text) {
@@ -567,7 +567,7 @@ const Translation *dialogue_find(unsigned number, const Translation *own) {
     if (own && own->from == 4) {
         return own;
     }
-    own = own && own->from == 3 && !remake && !fan[0] ? 0 : own;       /* conversations are Japanese then, all of them */
+    own = own && (own->from == 3 || own->from == 5) && !remake && !fan[0] ? 0 : own;       /* conversations are Japanese then, all of them */
     if (u && u->as_remake()) {
         Translation *made = &unsure_made[u - unsure];
         if (!made->text) {

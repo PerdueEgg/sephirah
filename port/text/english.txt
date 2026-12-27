@@ -13,6 +13,7 @@
 #   ~          in front of the number: used instead of the other one with the Fan Translation (for what is not on its disc)
 #
 #   ?          in front of the number: only used if neither the fans' disc nor the remake's has an English text
+#   +          in front of the number: like ?, and also used with Official in place of the fans' text (where the remake's English says something else)
 #
 # A file english.txt beside sephirah.exe is used instead of this one, so a text can be tried out without building anything.
 # Names of items and creatures are those of the official English version of the remake.
@@ -1235,7 +1236,7 @@ d9c8f081 See the dot in front of some item names?|Those are already on the Item 
 ?00da7d25 You don't have a sword?|If you haven't picked one up,|go and look for it, goddammit.
 ?05f13c0c The closer you are, the harder you hit.|Get right up to the Meta-Beings|and slash away, goddammit.
 ?10b02364 One tool now|is SYNTHESIZED
-?11ad9a50 The Absolute God is too far gone|to ever be made whole again.|Now enter the Consciousness Orb and head for the bottom floor.
++11ad9a50 The Absolute God is far too insane|to ever be restored.|Now, enter the Consciousness Orb and head for the bottom floor.
 ?3191518c Death
 ?3f40ed49 I've had my master alter the bag on my head.|I can hold 45 items now.
 ?41ddbe10 Marie said, "Attack from up close|and you do slightly more damage."
@@ -1245,7 +1246,7 @@ d9c8f081 See the dot in front of some item names?|Those are already on the Item 
 ?5539c092 The Wise Man's Treasure said,|"Injecting a Fluid raises|your HP and VT a little."
 ?5a695ab0 The food
 ?648ae39d Throw it over here properly.|Please.
-?6dab7b99 I went to the trouble of tearing you away from the Absolute God you were sinfully fusing with,|and still the mad god impaled me.
++6dab7b99 You were committing the sin of fusing with the Absolute God.|I went to the trouble of tearing you apart,|and still that lunatic God impaled me.
 ?6e47f594 PURIFICATION|of the EARTH|without THOUGHT
 ?772877d6 GOLD makes ONE BONE|SILVER makes THREE BONES|FIVE BONES of SILVER|make ONE GOLD
 ?7f547d7a <And I?>||||To him
@@ -1254,7 +1255,7 @@ d9c8f081 See the dot in front of some item names?|Those are already on the Item 
 ?9673ce81 Pain! Pain! Pain!|Stop being stupid.
 ?9965f5b4 ...
 ?99b96b5d ......
-?a2f3aa22 That's right. I am the one who erased your memories|and made you come here.
++a2f3aa22 That's right. It was I who erased your memories|and made you come here.
 ?af176c4e Luka said,|"It hurts, it hurts, don't hit me,|it hurts, it hurts."
 ?b14656b7 <What will happen?>|||The Archangel's plan, no, the world...|What will happen to it?
 ?b8ef00b4 <I, no, we...>||||The Archangel's plan, no, the world...
