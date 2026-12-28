@@ -9,12 +9,12 @@ everything from an image of the disc `SLPM-86341` or `SLPM-86328` (the limited e
 
 ## Status
 
-**Version 0.9.1, a test release.** The whole game runs: title, movies, town, every floor of the tower, the training dungeons, the endings, and saving, in Japanese or English. So far it has been
+**Version 0.9.2, a test release.** The whole game runs: title, movies, town, every floor of the tower, the training dungeons, the endings, and saving, in Japanese or English. So far it has been
 played by few people; every floor and ending has been started in automated runs, but nobody has yet reported a complete playthrough. Expect bugs, and keep a backup of your saves (`baroque.mcd` and the folder `saves`).
 
 If something goes wrong, please open an [issue](https://github.com/PerdueEgg/sephirah/issues) and attach `sephirah.log` from the program's folder. It is written anew at every start and holds the version, the discs that were found, and what went wrong.
 
-**Requirements:** Windows 10 or 11 (or Linux with Wine or Proton, see [Linux and Steam Deck](#linux-and-steam-deck)), and a disc image of the game. The Enhanced renderer needs OpenGL 3.3. A controller is optional.
+**Requirements:** 64-bit Windows 10 or 11 (or Linux with Wine or Proton, see [Linux and Steam Deck](#linux-and-steam-deck)), and a disc image of the game. The Enhanced renderer needs OpenGL 3.3. A controller is optional.
 
 **Download:** the zip under [Releases](https://github.com/PerdueEgg/sephirah/releases). Unpack it anywhere you can save files, and put your disc images in or near that folder.
 
@@ -101,7 +101,7 @@ If the folder is on an SD card and the discs are not found, add this under *Prop
 
 **Wine**
 
-1. Install Wine with 32-bit support (Debian and Ubuntu: `wine` and `wine32:i386`). Sephirah is a 32-bit program, so 32-bit graphics drivers are needed too.
+1. Install 64-bit Wine (Debian and Ubuntu: `wine`). The 32-bit Wine and drivers that versions before 0.9.2 needed are no longer necessary.
 2. Run `./sephirah.sh` in the program's folder. If it is refused: `chmod +x sephirah.sh`.
 
 The script gives Sephirah its own Wine folder, `~/.local/share/sephirah`. If Wine is not installed, or with `./sephirah.sh --proton`, it uses Proton through [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher). Saves and settings stay beside the program, as on Windows.

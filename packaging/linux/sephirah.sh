@@ -33,7 +33,7 @@ fi
 
 if [ $with = proton ]; then
     if ! command -v umu-run >/dev/null 2>&1; then
-        say "Wine not found. Install Wine with 32-bit support, or umu-launcher, or add sephirah.exe to Steam as a non-Steam game and turn on Proton. See README.md, Linux and Steam Deck."
+        say "Wine not found. Install Wine, or umu-launcher, or add sephirah.exe to Steam as a non-Steam game and turn on Proton. See README.md, Linux and Steam Deck."
         exit 1
     fi
     export WINEPREFIX="${WINEPREFIX:-$data/proton}" GAMEID="${GAMEID:-umu-default}"
@@ -41,7 +41,9 @@ if [ $with = proton ]; then
     exec umu-run "$here/sephirah.exe" "$@"
 fi
 
-export WINEPREFIX="${WINEPREFIX:-$data/wine}"
+wine="$data/wine"
+if grep -q -m1 '^#arch=win32' "$wine/system.reg" 2>/dev/null; then wine="$data/wine64"; fi          # made by a Wine of 32 bits, for Sephirah before 0.9.2
+export WINEPREFIX="${WINEPREFIX:-$wine}"
 export WINEDEBUG="${WINEDEBUG:--all}"
 export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:-mscoree,mshtml=;winemenubuilder.exe=d}"        # no questions about Mono and Gecko, no entries in the desktop's menu
 mkdir -p "$WINEPREFIX"
@@ -51,6 +53,6 @@ start=$(date +%s)
 result=$?
 after=$(stat -c %Y sephirah.log 2>/dev/null || echo 0)
 if [ $result -ne 0 ] && [ "$after" -lt "$start" ] && [ "$after" = "$before" ]; then        # it never got as far as its log
-    say "Wine could not start Sephirah. It is a 32-bit program: install your distribution's 32-bit Wine (often called wine32) and 32-bit graphics drivers. See README.md, Linux and Steam Deck."
+    say "Wine could not start Sephirah. It is a 64-bit program and needs 64-bit Wine (often called wine64). See README.md, Linux and Steam Deck."
 fi
 exit $result
