@@ -29,22 +29,22 @@ typedef struct {
     float fine[3][3], at[3];                    /* the same without the console's rounding, and where it is in the world */
     float behind;                               /* how far it stands behind what it goes around */
 } Eye;
-void exact_scene(const Eye *eye);               /* a new picture of the world */
-void exact_job(const void *model, int kind);
+EITHER_SIDE void exact_scene(const Eye *eye);               /* a new picture of the world */
+EITHER_SIDE void exact_job(const void *model, int kind);
 #define EXACT_BOTH 0x8000                      /* a flag of the game's faces that it does not use: this one is seen from behind as well (port/sdk/around.c) */
 #define PART_BEHIND -2                          /* below: it lies behind everything else in its plane */
-void exact_part(int part, const unsigned *flags);  /* what is drawn now is this part of a square of the floor, -1 = something else; where the game keeps the flags of its face */
+EITHER_SIDE void exact_part(int part, const unsigned *flags);  /* what is drawn now is this part of a square of the floor, -1 = something else; where the game keeps the flags of its face */
 const Way *exact_ways(int *count, Eye *eye);    /* of the last one */
 
 /* the game's side (port/override/sdk/gte.h, port/sdk/render.c) */
-void exact_project(int three);
-void exact_light(void);
-void exact_nclip(void);
-void exact_store(unsigned reg, void *at);
-Exact *exact_new(const void *at, unsigned word);
+EITHER_SIDE void exact_project(int three);
+EITHER_SIDE void exact_light(void);
+EITHER_SIDE void exact_nclip(void);
+EITHER_SIDE void exact_store(unsigned reg, void *at);
+EITHER_SIDE Exact *exact_new(const void *at, unsigned word);
 
 /* the renderer's */
 #define LEVEL_THINGS 128                        /* from here on: what is not part of the floor */
-const Exact *exact_find(const void *at, unsigned mask);        /* 0 = nothing is known */
-void exact_next_picture(void);
+EITHER_SIDE const Exact *exact_find(const void *at, unsigned mask);        /* 0 = nothing is known */
+EITHER_SIDE void exact_next_picture(void);
 #endif

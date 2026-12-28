@@ -22,13 +22,13 @@ static unsigned escape_is, start_is;
 static int what_before;
 
 static unsigned auto_button;
-void controls_auto(unsigned button) { auto_button = button; }
-int controls_stage(void) { return stage_there; }
+EITHER_SIDE void controls_auto(unsigned button) { auto_button = button; }
+EITHER_SIDE int controls_stage(void) { return stage_there; }
 int controls_captured(void) { return captured; }
 
 /* ---- what the game is doing ---- */
 
-void controls_doing(int what, const unsigned short buttons[5]) {
+EITHER_SIDE void controls_doing(int what, const unsigned short buttons[5]) {
     doing_at[what] = video_blanks() + 1;
     yes_button = buttons[0];
     items_button = buttons[1];
@@ -60,7 +60,7 @@ void controls_where(float at[4]) { at[0] = picture.x, at[1] = picture.y, at[2] =
 
 static int pointing(void) { return asked_at && video_blanks() + 1 - asked_at < 8 && !hidden && !captured; }
 
-int controls_pointer(int *x, int *y, unsigned yes) {
+EITHER_SIDE int controls_pointer(int *x, int *y, unsigned yes) {
     float at = picture.wide > 0 ? (point_x - picture.x) / picture.wide * picture.dots_wide : 0;
     int moved = point_moved || point_click;     /* a click also chooses what lies under it */
     asked_at = video_blanks() + 1;
@@ -76,16 +76,16 @@ int controls_pointer(int *x, int *y, unsigned yes) {
     return moved ? 3 : 1;
 }
 
-void controls_over(int is) { point_over = is; }
+EITHER_SIDE void controls_over(int is) { point_over = is; }
 
 static int left_down;
-int controls_mouse_held(void) { return left_down; }
+EITHER_SIDE int controls_mouse_held(void) { return left_down; }
 
 static int click_starts;
 static unsigned start_from;
-void controls_click_starts(int is) { click_starts = is; }
+EITHER_SIDE void controls_click_starts(int is) { click_starts = is; }
 
-int controls_clicked(void) {
+EITHER_SIDE int controls_clicked(void) {
     int is = point_click != 0;
     point_click = 0;
     return is;
@@ -206,13 +206,13 @@ static void items_now(int what) {
     }
 }
 
-int controls_items(void) {
+EITHER_SIDE int controls_items(void) {
     int is = item_steps;
     item_steps = 0;
     return is;
 }
 
-int controls_throw(int can) {
+EITHER_SIDE int controls_throw(int can) {
     int is = throw_at && video_blanks() + 1 - throw_at < 15;
     throw_at = is && !can ? throw_at : 0;
     return is && can;
@@ -241,7 +241,7 @@ static void stick(float *x, float *y, float curve) {
     *y *= by;
 }
 
-unsigned controls_pad(int *plain, unsigned char sticks[4]) {
+EITHER_SIDE unsigned controls_pad(int *plain, unsigned char sticks[4]) {
     static const unsigned arrows[2] = {0x1000, 0x4000};
     unsigned held = 0, now = video_blanks(), test = controls_test() & 0xffff;
     int i, what = doing(), focus = SDL_GetKeyboardFocus() == window;
@@ -312,7 +312,7 @@ void controls_let_go(void) {
 
 /* ---- walking and looking ---- */
 
-void controls_moves(Moves *m) {
+EITHER_SIDE void controls_moves(Moves *m) {
     unsigned now = video_blanks(), test = controls_test();
     float time = (now - moves_at) / 59.826f, x = axis(SDL_GAMEPAD_AXIS_LEFTX), y = axis(SDL_GAMEPAD_AXIS_LEFTY), fast = 200 * settings.stick_speed / 100.0f;
     time = time > 0.1f ? 0.05f : time;
@@ -335,7 +335,7 @@ void controls_moves(Moves *m) {
 }
 
 static unsigned still_at;
-void controls_still(void) { still_at = video_blanks() + 1; }
+EITHER_SIDE void controls_still(void) { still_at = video_blanks() + 1; }
 void controls_mouse(float *turn, float *look) {
     int is = doing() == DOING_PLAY && !(still_at && video_blanks() + 1 - still_at < 8);
     *turn = is ? mouse_turn : 0;
@@ -347,7 +347,7 @@ void controls_mouse(float *turn, float *look) {
 static int notches;
 static unsigned wheel_asked;
 static int wheel_taken(void) { return wheel_asked && video_blanks() + 1 - wheel_asked < 8; }
-int controls_wheel(void) {
+EITHER_SIDE int controls_wheel(void) {
     int is = wheel_taken() ? notches : 0;
     wheel_asked = video_blanks() + 1;
     wheel[0] = wheel[1] = 0;
@@ -476,7 +476,7 @@ static bool SDLCALL test_rumble(void *own, Uint16 low, Uint16 high) {
 }
 
 /* A little longer than until the next time, so that it ends by itself when the game stands still. */
-void controls_rumble(int big, int small) {
+EITHER_SIDE void controls_rumble(int big, int small) {
     static int was_big, was_small;
     static unsigned at;
     if (options.pad == 1) {

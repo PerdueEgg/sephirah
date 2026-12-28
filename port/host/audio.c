@@ -11,7 +11,7 @@
 #define RATE 44100
 #define BLANKS 59.826
 #define TICKS 240                               /* so often a second the game's sound library goes on (port/sdk/sound.c) */
-extern void sound_tick(void);
+EITHER_SIDE extern void sound_tick(void);
 
 /* ---- sound from the disc: 37,800 or 18,900 samples a second become 44,100 ---- */
 
@@ -23,14 +23,14 @@ static int flows;                               /* enough has come to begin */
 static short last[TAPS][2];                     /* the last ones before, for the next sector */
 static double place;
 
-void audio_cd_stop(void) {
+EITHER_SIDE void audio_cd_stop(void) {
     from = to = 0;
     flows = 0;
     place = 0;
     memset(last, 0, sizeof last);
 }
 
-void audio_cd(const short *sound, int count, int rate, int channels) {
+EITHER_SIDE void audio_cd(const short *sound, int count, int rate, int channels) {
     static float weights[64][TAPS];
     static short all[TAPS + 18 * 224][2];
     double step = (double)rate / RATE;
@@ -161,7 +161,7 @@ static void speakers_play(const short *sound, int count) {
     SDL_SetAtomicInt(&begun, 1);
 }
 
-void audio_blank(void) {
+EITHER_SIDE void audio_blank(void) {
     static short sound[2048 * 2];
     static double samples, until_tick;
     int left, done = 0, n;

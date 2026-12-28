@@ -6,7 +6,7 @@
 static int missing;
 
 /* Something was called that is not written yet. It says so once and returns 0. */
-static unsigned __cdecl not_there(const PortFunction *f) {
+EITHER_SIDE static unsigned not_there(const PortFunction *f) {
     static const PortFunction *said[256];
     int i;
     for (i = 0; i < missing && i < 256; i++) {
@@ -23,20 +23,20 @@ static unsigned __cdecl not_there(const PortFunction *f) {
 }
 
 /* functions that stand in for the game's own ones (port/sdk/language.c, render.c, walk.c); they call those if they need them */
-extern const struct { const char *name; void *function; } port_instead[];
-extern void film_play_either(void), render_quad_add_16(void), render_quad_add_4(void), render_face_finish_picture(void), render_floor_load(void), render_picture_split(void), render_scene_begin(void), render_scene_end(void), render_floor_draw(void), render_actor_near(void), render_position_near(void), render_part_draw(void), render_model_show(void), render_model_draw(void), render_job_run(void), render_frame_draw(void), walk_player(void), walk_camera_turn(void), walk_swing_draw(void);
-extern void restored_room_sounds(void), warp_floor_choose(void), warp_status_screen(void), warp_stage_start(void), warp_save_store(void), warp_save_load(void), warp_scores_update(void), rules_item_level(void), progress_leave(void), progress_prepare(void), progress_draw_large(void), progress_draw_level(void), progress_draw(void), progress_score(void), warp_hp_take(void), warp_floor_make(void), below_banks(void), below_item_make(void), below_shelf(void), below_run_script(void), below_keeper_take(void), below_shelf_forget(void),
+extern const struct { unsigned name, function; } port_instead[];      /* (pointers of the game's side: low.h) */
+EITHER_SIDE extern void film_play_either(void), render_quad_add_16(void), render_quad_add_4(void), render_face_finish_picture(void), render_floor_load(void), render_picture_split(void), render_scene_begin(void), render_scene_end(void), render_floor_draw(void), render_actor_near(void), render_position_near(void), render_part_draw(void), render_model_show(void), render_model_draw(void), render_job_run(void), render_frame_draw(void), walk_player(void), walk_camera_turn(void), walk_swing_draw(void);
+EITHER_SIDE extern void restored_room_sounds(void), warp_floor_choose(void), warp_status_screen(void), warp_stage_start(void), warp_save_store(void), warp_save_load(void), warp_scores_update(void), rules_item_level(void), progress_leave(void), progress_prepare(void), progress_draw_large(void), progress_draw_level(void), progress_draw(void), progress_score(void), warp_hp_take(void), warp_floor_make(void), below_banks(void), below_item_make(void), below_shelf(void), below_run_script(void), below_keeper_take(void), below_shelf_forget(void),
     cut_item_info(void), cut_item_known_bit(void), cut_items_known_count(void), cut_kind_know(void), cut_item_pick_kind(void), cut_bone_strike(void), cut_torturer_strike(void), cut_parasite_strike(void), cut_player_wing_power(void), cut_bone_use(void), cut_parasite_step(void), cut_parasite_look_into(void), cut_box_use(void), cut_box_burst_add(void),
     pointer_press_start(void), pointer_bright_menu(void), pointer_bright_confirm(void), pointer_bright_test(void), pointer_bright_adjust(void), pointer_list_move(void), pointer_chest_move(void), pointer_item_menu(void), pointer_leave_ask(void), pointer_card_menu(void), pointer_title_menu(void), pointer_start_menu(void), pointer_options(void), pointer_buttons(void), pointer_films(void), pointer_items(void), pointer_cards(void), pointer_scores(void), pointer_save_copy(void), pointer_save_load(void), pointer_save_make(void), pointer_save_check(void), pointer_save_before_name(void), pointer_save_menu(void);
-extern void slots_save_begin(void), options_sound_apply(void), options_bright(void);
-extern void cheat_bits_get(void), cheat_bits_get_from_top(void), cheat_half_get_bit(void), cheat_film_show(void);
-extern void depth_gauge_draw_all(void), depth_gauge_update(void), depth_card_status_draw(void), depth_tiles_draw(void), map_player_update(void), map_wait_release(void);
-extern void fixes_camera_set_eye(int x, int y, int z), fixes_light_table_build(void);
-extern void *place_fool_flame_away;
-extern void limits_actor_add(void), limits_big_effect_add(void), limits_small_effect_add(void), limits_carried_add(void), limits_clut_fade_find_free(void);
-extern void quick_bag_open(void), quick_bag_close(void);
-extern int rumble_hit(unsigned char strength, short frames), rumble_ready(void);
-extern void rumble_stop(void), rumble_die(void *player);
+EITHER_SIDE extern void slots_save_begin(void), options_sound_apply(void), options_bright(void);
+EITHER_SIDE extern void cheat_bits_get(void), cheat_bits_get_from_top(void), cheat_half_get_bit(void), cheat_film_show(void);
+EITHER_SIDE extern void depth_gauge_draw_all(void), depth_gauge_update(void), depth_card_status_draw(void), depth_tiles_draw(void), map_player_update(void), map_wait_release(void);
+EITHER_SIDE extern void fixes_camera_set_eye(int x, int y, int z), fixes_light_table_build(void);
+extern unsigned place_fool_flame_away;
+EITHER_SIDE extern void limits_actor_add(void), limits_big_effect_add(void), limits_small_effect_add(void), limits_carried_add(void), limits_clut_fade_find_free(void);
+EITHER_SIDE extern void quick_bag_open(void), quick_bag_close(void);
+EITHER_SIDE extern int rumble_hit(unsigned char strength, short frames), rumble_ready(void);
+EITHER_SIDE extern void rumble_stop(void), rumble_die(void *player);
 static void *instead(const char *name) {
     static const struct { const char *name; void *function; } drawing[] = {
         {"quad_add_16", render_quad_add_16}, {"quad_add_4", render_quad_add_4}, {"face_finish_picture", render_face_finish_picture}, {"floor_images_load", render_floor_load}, {"picture_split", render_picture_split},
@@ -67,15 +67,15 @@ static void *instead(const char *name) {
         }
     }
     for (i = 0; port_instead[i].name; i++) {
-        if (!strcmp(port_instead[i].name, name)) {
-            return port_instead[i].function;
+        if (!strcmp(WIDEN(const char *, port_instead[i].name), name)) {
+            return WIDEN(void *, port_instead[i].function);
         }
     }
     return 0;
 }
 
 /* functions of the floors that others stand before, and call (port/sdk/restored.c): where the one of the floor that is loaded goes */
-#define BEFORE(name, stands) extern void *before_##name; extern void restored_##stands(void);
+#define BEFORE(name, stands) extern unsigned before_##name; extern void restored_##stands(void);
 BEFORE(hanged_man_swing, hanged_man_swing) BEFORE(hanged_man_go, hanged_man_go) BEFORE(hanged_man_ground_strike, hanged_man_ground_strike)
 BEFORE(bf13_square_tremble, square_tremble) BEFORE(bf13_square_spin, square_spin) BEFORE(bf13_square_sway, square_sway)
 BEFORE(reaper_blade_thrown, reaper_blade_thrown) BEFORE(absolute_god_feather, absolute_god_feather) BEFORE(tower_choose, tower_choose)
@@ -83,7 +83,7 @@ BEFORE(archangel_5_make, archangel_5) BEFORE(collector_1_make, collector_1) BEFO
 BEFORE(collector_note_hit, collector_note_hit) BEFORE(ground_knows_20_items, ground_knows_20_items)
 BEFORE(temperance_hit, temperance_hit) BEFORE(temperance_b_hit, temperance_b_hit) BEFORE(fool_flames, fool_flames) BEFORE(angelicus6_07, angelicus6_07)
 BEFORE(collector_9_make, collector_9) BEFORE(collector_5_make, collector_5) BEFORE(collector_6_make, collector_6) BEFORE(collector_7_make, collector_7) BEFORE(collector_8_make, collector_8)
-static const struct { const char *name; void **before; void *function; } befores[] = {
+static const struct { const char *name; unsigned *before; void *function; } befores[] = {
 #define ROW(name, stands) {#name, &before_##name, restored_##stands}
     ROW(hanged_man_swing, hanged_man_swing), ROW(hanged_man_go, hanged_man_go), ROW(hanged_man_ground_strike, hanged_man_ground_strike),
     ROW(bf13_square_tremble, square_tremble), ROW(bf13_square_spin, square_spin), ROW(bf13_square_sway, square_sway),
@@ -96,11 +96,11 @@ static const struct { const char *name; void **before; void *function; } befores
 static const PortFunction *last_list;
 
 /* Where a function of the program that was loaded last is; 0 = it has none of that name. */
-void *patch_at(const char *name) {
+EITHER_SIDE void *patch_at(const char *name) {
     const PortFunction *f;
     for (f = last_list; f && f->at; f++) {
         if (f->name && !strcmp(f->name, name)) {
-            return (void *)f->at;
+            return (void *)(size_t)f->at;
         }
     }
     return 0;
@@ -109,25 +109,29 @@ void *patch_at(const char *name) {
 int patch_missing(void) { return missing; }
 
 static void write_over(const PortFunction *list) {
-    static unsigned char *stubs;                /* push f; call not_there; add esp, 4; ret */
+    static unsigned char *stubs;                /* push f; call not_there; add esp, 4; ret. With 64 bits: mov edi, f; mov eax, not_there; jmp rax */
     static unsigned used;
     int i;
     if (!stubs) {
+#ifdef WIDE_POINTERS
+        stubs = VirtualAlloc((void *)0x1f900000, 0x4000, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+#else
         stubs = VirtualAlloc(0, 0x4000, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+#endif
     }
     for (; list->at; list++) {
-        unsigned char *at = (unsigned char *)list->at;
-        unsigned to = (unsigned)list->function;
+        unsigned char *at = (unsigned char *)(size_t)list->at;
+        unsigned to = NARROW(list->function);
         if (list->name && !strcmp(list->name, "fool_flame_away")) {
-            place_fool_flame_away = at;
+            place_fool_flame_away = list->at;
         }
         if (list->name && instead(list->name)) {
-            to = (unsigned)instead(list->name);
+            to = NARROW(instead(list->name));
         }
         for (i = 0; to && list->name && befores[i].name; i++) {
             if (!strcmp(befores[i].name, list->name)) {
-                *befores[i].before = (void *)to;
-                to = (unsigned)befores[i].function;
+                *befores[i].before = to;
+                to = NARROW(befores[i].function);
                 break;
             }
         }
@@ -137,15 +141,22 @@ static void write_over(const PortFunction *list) {
             if (used + 16 > 0x4000) {
                 host_end("too many missing functions");
             }
-            v = (unsigned)list;
+            v = NARROW(list);
+#ifdef WIDE_POINTERS
+            s[0] = 0xbf; memcpy(s + 1, &v, 4);
+            v = NARROW((void *)not_there);
+            s[5] = 0xb8; memcpy(s + 6, &v, 4);
+            s[10] = 0xff; s[11] = 0xe0;
+#else
             s[0] = 0x68; memcpy(s + 1, &v, 4);
             v = (unsigned)not_there - (unsigned)(s + 10);
             s[5] = 0xe8; memcpy(s + 6, &v, 4);
             s[10] = 0x83; s[11] = 0xc4; s[12] = 4; s[13] = 0xc3;
+#endif
             used += 16;
-            to = (unsigned)s;
+            to = NARROW(s);
         }
-        to -= (unsigned)(at + 5);
+        to -= NARROW(at + 5);
         at[0] = 0xe9;
         memcpy(at + 1, &to, 4);
     }

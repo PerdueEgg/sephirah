@@ -12,6 +12,7 @@
  */
 #ifndef ST_MDEC_H
 #define ST_MDEC_H
+#include "../host/host.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,7 +35,7 @@ typedef struct MdecState {
     short scale[64];
 
     /* Current MDEC(1) command. */
-    const unsigned int *in;      /* parameter words (the word after the command word) */
+    NARROW_POINTER(const unsigned int *) in;     /* parameter words (the word after the command word) */
     unsigned int in_halfwords;   /* parameter count * 2 */
     unsigned int in_pos;         /* next run-level halfword to read */
     int depth;                   /* MDEC_DEPTH_* */
@@ -48,9 +49,10 @@ typedef struct MdecState {
     unsigned int out_len;        /* words in out[] */
     unsigned int out_pos;        /* next word of out[] to deliver */
 } MdecState;
+_Static_assert(sizeof(MdecState) == 1064, "both sides of the 64-bit program use it (docs/ARCHITECTURE.md)");
 
 /* Zero the state (tables all zero, no command). */
-void mdec_init(MdecState *s);
+EITHER_SIDE void mdec_init(MdecState *s);
 
 /* MDEC(2): 64 unsigned bytes each, zigzag order. chroma64 may be 0 (luma only,
    as MDEC(2) with bit 0 clear). */
@@ -61,19 +63,19 @@ void mdec_set_scale(MdecState *s, const short *scale64);
 
 /* The tables LIBPRESS uploads at DecDCTReset: default quant table for luma and
    chroma, standard IDCT scale table. */
-void mdec_load_default_tables(MdecState *s);
+EITHER_SIDE void mdec_load_default_tables(MdecState *s);
 
 /* Start a command. cmd[0] is the command word, cmd[1..] its parameter words.
    MDEC(1) starts a decode (parameter count = cmd[0] bits 0-15; the words are
    not copied, cmd must stay valid until the output has been read). MDEC(2) and
    MDEC(3) load the tables from cmd[1..] immediately. Others are ignored apart
    from latching the depth/signed/STP bits, as on hardware. */
-void mdec_begin(MdecState *s, const unsigned int *cmd);
+EITHER_SIDE void mdec_begin(MdecState *s, const unsigned int *cmd);
 
 /* Read up to `words` output words as DMA1 delivers them (colour macroblocks
    already reordered to 16x16 raster). Returns the number of words written;
    fewer than asked means the command's input ran out. */
-unsigned int mdec_read(MdecState *s, unsigned int *out, unsigned int words);
+EITHER_SIDE unsigned int mdec_read(MdecState *s, unsigned int *out, unsigned int words);
 
 /* 1 if the running command can produce no more output. */
 int mdec_done(const MdecState *s);
@@ -90,7 +92,7 @@ int mdec_done(const MdecState *s);
 #define MDEC_VLC_ERR_SIZE     3  /* data larger than the header's word count */
 #define MDEC_VLC_ERR_CODE     4  /* invalid Huffman code */
 #define MDEC_VLC_ERR_EOF      5  /* end of frame mid-macroblock, or bitstream ran out */
-int mdec_vlc(const unsigned int *bs, unsigned int *out, unsigned int max_words);
+EITHER_SIDE int mdec_vlc(const unsigned int *bs, unsigned int *out, unsigned int max_words);
 int mdec_vlc_n(const unsigned int *bs, unsigned int bs_words, unsigned int *out,
                unsigned int max_words);
 

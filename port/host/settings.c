@@ -243,7 +243,7 @@ void settings_load(void) {
     }
 }
 
-void settings_save(void) {
+EITHER_SIDE void settings_save(void) {
     char text[200];
     unsigned i;
     if (options.frames) {                       /* a test changes nothing */

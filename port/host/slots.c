@@ -10,7 +10,7 @@ static unsigned char *slots[SAVE_SLOTS];
 static void name_of(char *path, int size, int slot) { snprintf(path, size, "%s\\saves\\slot%02d.sav", host_folder(), slot + 1); }
 
 /* which: 0 = awakening, 1 = suspended. The place in memory, also if nothing is in it yet */
-unsigned char *slot_block(int slot, int which) {
+EITHER_SIDE unsigned char *slot_block(int slot, int which) {
     if (slot < 1 || slot >= SAVE_SLOTS) {
         return 0;
     }
@@ -37,7 +37,7 @@ unsigned char *slot_block(int slot, int which) {
 }
 
 /* Written beside the old one, which it then replaces; without anything in it the file goes. */
-int slot_store(int slot) {
+EITHER_SIDE int slot_store(int slot) {
     char path[MAX_PATH + 40], beside[MAX_PATH + 48];
     FILE *f;
     int good;
@@ -67,7 +67,7 @@ int slot_store(int slot) {
 }
 
 /* When it was saved: in 12 bytes of a card file's first part that nothing else uses. */
-void slot_stamp(unsigned char *block) {
+EITHER_SIDE void slot_stamp(unsigned char *block) {
     SYSTEMTIME t;
     unsigned short words[4];
     GetLocalTime(&t);

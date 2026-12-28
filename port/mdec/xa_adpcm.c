@@ -19,7 +19,7 @@
 static const int filter_k0[4] = { 0, 60, 115, 98 };
 static const int filter_k1[4] = { 0, 0, -52, -55 };
 
-void xa_reset(XaDecoder *d) {
+EITHER_SIDE void xa_reset(XaDecoder *d) {
     d->old[0] = d->old[1] = 0;
     d->older[0] = d->older[1] = 0;
 }
@@ -61,7 +61,7 @@ static void decode_unit(XaDecoder *d, int ch, const unsigned char *group, int un
     }
 }
 
-int xa_decode_sector(XaDecoder *d, const unsigned char *data, unsigned char coding, short *out,
+EITHER_SIDE int xa_decode_sector(XaDecoder *d, const unsigned char *data, unsigned char coding, short *out,
     int *rate, int *channels) {
     int stereo = (coding & 0x03) == 1;
     int bits8 = (coding & 0x30) == 0x10;

@@ -53,7 +53,7 @@ static int picture_of(unsigned c) { return fan_font && c >= 0xe077 && c <= 0xe09
 
 static int letter_wide(unsigned c) { return c >= 32 && c < 127 ? letters[c - 32][0] : sign_of(c) >= 0 ? game_signs[sign_of(c)].wide : picture_of(c) ? 8 : own_place(c) >= 0 ? 16 : 0; }
 
-int text_wide(const char *text) {
+EITHER_SIDE int text_wide(const char *text) {
     int wide = 0;
     while (*text && *text != '|') {
         wide += letter_wide(next_letter(&text));
@@ -62,9 +62,9 @@ int text_wide(const char *text) {
 }
 
 /* Returns how wide it is. The dots are one byte each; room is the length of a line of them, and nothing goes past it. */
-int text_line(const char *text, unsigned char *to, int room) { return text_line_at(text, to, room, 0); }
+EITHER_SIDE int text_line(const char *text, unsigned char *to, int room) { return text_line_at(text, to, room, 0); }
 
-int text_line_at(const char *text, unsigned char *to, int room, int x) {
+EITHER_SIDE int text_line_at(const char *text, unsigned char *to, int room, int x) {
     int i, row, column;
     memset(to, 0, room * 16);
     while (*text && *text != '|') {

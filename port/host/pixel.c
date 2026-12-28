@@ -61,7 +61,7 @@ void pixel_frame(int x, int y, int w, int h) {
     }
 }
 
-int pixel_wide(const char *say) { return text_wide(say); }
+EITHER_SIDE int pixel_wide(const char *say) { return text_wide(say); }
 
 void pixel_text(int x, int y, const char *say, unsigned color) {
     static unsigned char line[16 * WIDE];

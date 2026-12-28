@@ -53,7 +53,7 @@ typedef struct {
 extern Settings settings;
 extern const char *const action_names[ACTIONS], *const action_marks[ACTIONS];   /* for the player; for the file */
 void settings_load(void);
-void settings_save(void);
+EITHER_SIDE void settings_save(void);
 void settings_default_controls(void);
 const char *settings_bind_name(int slot, int value, int file);   /* file: as it is written in sephirah.ini */
 #endif

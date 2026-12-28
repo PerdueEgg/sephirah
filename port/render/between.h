@@ -10,6 +10,6 @@ typedef struct { int is; float turned, looked, most; } Lead;
 /* The ways at a point between two: part 0 = as in the first, 1 = as in the second. out has room for now->count. sky = how far the sky and its figure are moved,
  * if they are flat; seen = the camera then. */
 void moment_between(const Moment *was, const Moment *now, float part, const Lead *lead, Way *out, float sky[2], Eye *seen);
-float upright(float up);
+EITHER_SIDE float upright(float up);
 void moment_pair(const Moment *was, const Moment *now);        /* which things are the same; before the first moment_between */
 #endif

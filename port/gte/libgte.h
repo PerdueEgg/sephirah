@@ -100,13 +100,13 @@ typedef struct {
 } DIVPOLYGON4;
 
 /* ---- trigonometry and roots (CPU, table driven) ------------------------- */
-int rsin(int a);
-int rcos(int a);
+EITHER_SIDE int rsin(int a);
+EITHER_SIDE int rcos(int a);
 /* `catan` is also C99's complex arc tangent (<complex.h>; the name is
  * reserved for external linkage and clang treats it as a builtin), so the
  * LIBGTE one is linked as stgte_catan. */
 #define catan stgte_catan
-int catan(int a);
+EITHER_SIDE int catan(int a);
 stgte_long ratan2(stgte_long y, stgte_long x);
 stgte_long SquareRoot0(stgte_long a);
 void InvSquareRoot(stgte_long a, stgte_long *b, stgte_long *c);
@@ -115,7 +115,7 @@ stgte_long VectorNormalSS(SVECTOR *v0, SVECTOR *v1);
 void MatrixNormal(MATRIX *m, MATRIX *n);
 
 /* ---- setup ------------------------------------------------------------- */
-void InitGeom(void);
+EITHER_SIDE void InitGeom(void);
 void SetTransMatrix(MATRIX *m);
 void gteMIMefunc(SVECTOR *otp, SVECTOR *dfp, stgte_long n, stgte_long p);
 
@@ -127,7 +127,7 @@ VECTOR *ApplyMatrix(MATRIX *m, SVECTOR *v0, VECTOR *v1);
 SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1);
 MATRIX *TransMatrix(MATRIX *m, VECTOR *v);
 MATRIX *ScaleMatrix(MATRIX *m, VECTOR *v);
-MATRIX *TransposeMatrix(MATRIX *m0, MATRIX *m1);
+EITHER_SIDE MATRIX *TransposeMatrix(MATRIX *m0, MATRIX *m1);
 MATRIX *RotMatrix(SVECTOR *r, MATRIX *m);
 MATRIX *RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 MATRIX *RotMatrixZYX(SVECTOR *r, MATRIX *m);

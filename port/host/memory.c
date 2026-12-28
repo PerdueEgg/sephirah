@@ -8,7 +8,7 @@ int memory_start(void) {
     HANDLE memory = CreateFileMappingA(INVALID_HANDLE_VALUE, 0, PAGE_EXECUTE_READWRITE, 0, RAM_SIZE, 0);
     unsigned i;
     for (i = 0; memory && i < 4; i++) {
-        void *at = (void *)(RAM_START + i * RAM_SIZE);
+        void *at = (void *)(size_t)(RAM_START + i * RAM_SIZE);
         if (MapViewOfFileEx(memory, FILE_MAP_ALL_ACCESS | FILE_MAP_EXECUTE, 0, 0, RAM_SIZE, at) != at && i == 0) {
             return 0;
         }

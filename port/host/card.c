@@ -17,10 +17,10 @@ static void seal(int frame) {                   /* the last byte of a frame of 1
     p[127] = x;
 }
 
-void card_seal(int frame) { seal(frame); }
+EITHER_SIDE void card_seal(int frame) { seal(frame); }
 
 /* An empty card: "MC", 15 free blocks, the list of bad places with nothing in it. */
-void card_empty(void) {
+EITHER_SIDE void card_empty(void) {
     int i;
     memset(card, 0, 0x2000);
     memset(card + 0x2000, 0xff, SIZE - 0x2000);
@@ -41,7 +41,7 @@ void card_empty(void) {
 }
 
 /* 0 = there is a file, but it is no card or cannot be read: it is left alone, and the game has no card */
-unsigned char *card_open(void) {
+EITHER_SIDE unsigned char *card_open(void) {
     static int state;                           /* 1 = there, 2 = no use */
     FILE *f;
     if (state) {
@@ -69,7 +69,7 @@ unsigned char *card_open(void) {
 }
 
 /* The whole card is written beside the old one and then takes its place, so that nothing is lost if it goes wrong half way. */
-int card_store(void) {
+EITHER_SIDE int card_store(void) {
     char beside[MAX_PATH + 40];
     FILE *f;
     int good;

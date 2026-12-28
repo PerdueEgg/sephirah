@@ -25,12 +25,12 @@ static unsigned get(const unsigned char *d, unsigned size, unsigned at, int byte
     return v;
 }
 
-unsigned saturn_16(unsigned at) { return get(brq, brq_size, at - BRQ, 2); }
-unsigned saturn_32(unsigned at) { return get(brq, brq_size, at - BRQ, 4); }
-int saturn_there(void) { return brq != 0; }
+EITHER_SIDE unsigned saturn_16(unsigned at) { return get(brq, brq_size, at - BRQ, 2); }
+EITHER_SIDE unsigned saturn_32(unsigned at) { return get(brq, brq_size, at - BRQ, 4); }
+EITHER_SIDE int saturn_there(void) { return brq != 0; }
 static int patched;
-int saturn_patched(void) { return brq && patched; }
-int saturn_file(const char *name, unsigned *sector, unsigned *size) { return brq && image_find(&image, name, sector, size); }
+EITHER_SIDE int saturn_patched(void) { return brq && patched; }
+EITHER_SIDE int saturn_file(const char *name, unsigned *sector, unsigned *size) { return brq && image_find(&image, name, sector, size); }
 
 #define JAPANESE 0x5dee817a
 #define ENGLISH 0x7cadbb34                      /* the English patch has changed only where the texts are; 1.0.0 and 1.0.1 are the same here */
@@ -124,8 +124,8 @@ int saturn_fan_open(const char *path) {
 }
 
 static const Image *english(void) { return fan.file ? &fan : saturn_patched() ? &image : 0; }
-int saturn_fan_there(void) { return english() != 0; }
-int saturn_fan_apart(void) { return fan.file != 0; }
+EITHER_SIDE int saturn_fan_there(void) { return english() != 0; }
+EITHER_SIDE int saturn_fan_apart(void) { return fan.file != 0; }
 int saturn_fan_file(const char *name, unsigned *sector, unsigned *size) { return english() && image_find(english(), name, sector, size); }
 static void part_of(const Image *from, unsigned sector, unsigned at, unsigned size, unsigned char *to) {
     unsigned char *all = malloc(size + 4096);
@@ -133,7 +133,7 @@ static void part_of(const Image *from, unsigned sector, unsigned at, unsigned si
     memcpy(to, all + at % 2048, size);
     free(all);
 }
-void saturn_read(unsigned sector, unsigned at, unsigned size, unsigned char *to) { part_of(&image, sector, at, size, to); }
+EITHER_SIDE void saturn_read(unsigned sector, unsigned at, unsigned size, unsigned char *to) { part_of(&image, sector, at, size, to); }
 void saturn_fan_read(unsigned sector, unsigned at, unsigned size, unsigned char *to) { part_of(english() ? english() : &image, sector, at, size, to); }
 
 /* The game's own packing: up to 127 bytes as they are, or a piece of what is there already. */
@@ -199,12 +199,12 @@ static int program_open(const char *name) {
     return 1;
 }
 
-unsigned saturn_word(const char *name, unsigned at) { return program_open(name) ? get(program, program_size, at - FLOOR, 4) : 0; }
-unsigned saturn_half(const char *name, unsigned at) { return program_open(name) ? get(program, program_size, at - FLOOR, 2) : 0; }
+EITHER_SIDE unsigned saturn_word(const char *name, unsigned at) { return program_open(name) ? get(program, program_size, at - FLOOR, 4) : 0; }
+EITHER_SIDE unsigned saturn_half(const char *name, unsigned at) { return program_open(name) ? get(program, program_size, at - FLOOR, 2) : 0; }
 
 /* Some files are for more than one floor and have a table for each: number counts them from 0. */
-const SaturnFloor *saturn_floor(const char *name) { return saturn_floor_of(name, 0); }
-const SaturnFloor *saturn_floor_of(const char *name, int number) {
+EITHER_SIDE const SaturnFloor *saturn_floor(const char *name) { return saturn_floor_of(name, 0); }
+EITHER_SIDE const SaturnFloor *saturn_floor_of(const char *name, int number) {
     unsigned long_, i, at;
     unsigned char *d;
     SaturnFloor *f;

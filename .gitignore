@@ -14,3 +14,4 @@ SLPM*
 sephirah.ini
 sephirah.log
 *.mcd
+/build64/

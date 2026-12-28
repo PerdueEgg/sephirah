@@ -12,7 +12,7 @@
 static Exact list[(SIZE + MORE_SIZE) / 4];
 
 static Exact *of(const void *at) {
-    unsigned n = (unsigned)at - START;
+    unsigned n = (unsigned)(size_t)at - START;
     return n < SIZE ? &list[n / 4] : n - MORE < MORE_SIZE ? &list[(n - MORE + SIZE) / 4] : 0;
 }
 static unsigned picture = 2;
@@ -31,13 +31,13 @@ static int way_was_at[3];
 static const void *job_model;
 static int job_kind, job_new;
 
-void exact_scene(const Eye *eye) {
+EITHER_SIDE void exact_scene(const Eye *eye) {
     eye_now = *eye;
     way_count = 1;                              /* 0 = none */
     job_new = 1;
 }
 
-void exact_job(const void *model, int kind) {
+EITHER_SIDE void exact_job(const void *model, int kind) {
     job_model = model;
     job_kind = kind;
     job_new = 1;
@@ -45,7 +45,7 @@ void exact_job(const void *model, int kind) {
 
 static int part_now = -1;
 static const unsigned *face_flags;
-void exact_part(int part, const unsigned *flags) {
+EITHER_SIDE void exact_part(int part, const unsigned *flags) {
     part_now = part;
     face_flags = flags;
 }
@@ -149,7 +149,7 @@ static void project(int n) {
 #define NEAREST 128
 #define BEHIND 65472
 
-void exact_project(int three) {
+EITHER_SIDE void exact_project(int three) {
     static int others;                          /* the three corners before this one are behind the camera */
     int i;
     for (i = 0; i < (three ? 3 : 1); i++) {
@@ -190,8 +190,8 @@ void exact_project(int three) {
 
 /* The camera stands a little behind the player, and so sometimes inside a pillar or beam. Its far sides, seen from within, would cover everything: what is nearer than this is left out, as on the console. */
 #define TOO_NEAR 1600.0                          /* 1024 = a unit; the eye is 1.2 behind the player */
-extern float render_view_by(void);
-extern int render_squeeze(void);
+EITHER_SIDE extern float render_view_by(void);
+EITHER_SIDE extern int render_squeeze(void);
 static int too_near(double a[3][3]) {
     double down = 1 / (render_view_by() * stgte.h), across = down * 4096 / render_squeeze(), p[3][3], from[3], long_, at;
     int i, k;
@@ -215,7 +215,7 @@ static int too_near(double a[3][3]) {
 }
 
 /* Which way does a face look? Worked out in space, as a corner may be behind the camera. */
-void exact_nclip(void) {
+EITHER_SIDE void exact_nclip(void) {
     stgte_command(STGTE_NCLIP);
     if (exact_open) {
         double a[3][3], d, least;
@@ -243,7 +243,7 @@ void exact_nclip(void) {
     }
 }
 
-void exact_light(void) {
+EITHER_SIDE void exact_light(void) {
     int i;
     colors[0] = colors[1];
     colors[1] = colors[2];
@@ -255,7 +255,7 @@ void exact_light(void) {
     stgte_command(STGTE_DCPL);
 }
 
-Exact *exact_new(const void *at, unsigned word) {
+EITHER_SIDE Exact *exact_new(const void *at, unsigned word) {
     static Exact nowhere;
     Exact *e = of(at);
     e = e ? e : &nowhere;
@@ -269,7 +269,7 @@ Exact *exact_new(const void *at, unsigned word) {
 }
 
 /* Stores a register as the console does, and beside it what is known about it. */
-void exact_store(unsigned reg, void *at) {
+EITHER_SIDE void exact_store(unsigned reg, void *at) {
     stgte_swc2(reg, at);
     if (reg >= 12 && reg <= 14) {
         Exact *e = exact_new(at, *(unsigned *)at);
@@ -281,9 +281,9 @@ void exact_store(unsigned reg, void *at) {
     }
 }
 
-const Exact *exact_find(const void *at, unsigned mask) {
+EITHER_SIDE const Exact *exact_find(const void *at, unsigned mask) {
     const Exact *e = of(at);
     return e && e->stamp + 1 >= picture && !((e->word ^ *(const unsigned *)at) & mask) ? e : 0;
 }
 
-void exact_next_picture(void) { drawn = 1; }
+EITHER_SIDE void exact_next_picture(void) { drawn = 1; }

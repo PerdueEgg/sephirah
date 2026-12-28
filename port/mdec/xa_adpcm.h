@@ -16,7 +16,7 @@ typedef struct {
     int older[2];
 } XaDecoder;
 
-void xa_reset(XaDecoder *d);
+EITHER_SIDE void xa_reset(XaDecoder *d);
 
 /*
  * Decodes the 2304 data bytes of a form 2 audio sector (the 18 sound groups) with
@@ -25,7 +25,7 @@ void xa_reset(XaDecoder *d);
  * holds XA_SECTOR_MAX_SAMPLES; returns the frames written. *rate and *channels
  * receive the format.
  */
-int xa_decode_sector(XaDecoder *d, const unsigned char *data, unsigned char coding, short *out,
+EITHER_SIDE int xa_decode_sector(XaDecoder *d, const unsigned char *data, unsigned char coding, short *out,
     int *rate, int *channels);
 
 #endif

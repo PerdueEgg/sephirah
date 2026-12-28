@@ -473,7 +473,7 @@ static void cmd_gpl(int sf, int lm)
     push_color();
 }
 
-void stgte_command(uint32_t cmd)
+EITHER_SIDE void stgte_command(uint32_t cmd)
 {
     const int sf = (cmd & (1u << 19)) ? 12 : 0;
     const int lm = (cmd >> 10) & 1;
@@ -546,7 +546,7 @@ static inline uint32_t pack16(int16_t lo, int16_t hi)
     return (uint32_t)(uint16_t)lo | ((uint32_t)(uint16_t)hi << 16);
 }
 
-uint32_t stgte_mfc2(unsigned reg)
+EITHER_SIDE uint32_t stgte_mfc2(unsigned reg)
 {
     switch (reg & 31) {
     case 0: return pack16(G.v[0][0], G.v[0][1]);
@@ -582,7 +582,7 @@ uint32_t stgte_mfc2(unsigned reg)
     }
 }
 
-void stgte_mtc2(unsigned reg, uint32_t v)
+EITHER_SIDE void stgte_mtc2(unsigned reg, uint32_t v)
 {
     switch (reg & 31) {
     case 0: case 2: case 4:
@@ -665,7 +665,7 @@ static inline uint32_t mat_read(const int16_t m[3][3], unsigned idx)
     return (uint32_t)(int32_t)e[8];
 }
 
-uint32_t stgte_cfc2(unsigned reg)
+EITHER_SIDE uint32_t stgte_cfc2(unsigned reg)
 {
     reg &= 31;
     if (reg <= 4) return mat_read((const int16_t(*)[3])G.rt, reg);
@@ -686,7 +686,7 @@ uint32_t stgte_cfc2(unsigned reg)
     }
 }
 
-void stgte_ctc2(unsigned reg, uint32_t v)
+EITHER_SIDE void stgte_ctc2(unsigned reg, uint32_t v)
 {
     reg &= 31;
     if (reg <= 4) { mat_write(G.rt, reg, v); return; }
@@ -710,13 +710,13 @@ void stgte_ctc2(unsigned reg, uint32_t v)
     }
 }
 
-void stgte_lwc2(unsigned reg, const void *addr)
+EITHER_SIDE void stgte_lwc2(unsigned reg, const void *addr)
 {
     const uint8_t *p = (const uint8_t *)addr;
     stgte_mtc2(reg, (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24));
 }
 
-void stgte_swc2(unsigned reg, void *addr)
+EITHER_SIDE void stgte_swc2(unsigned reg, void *addr)
 {
     uint32_t v = stgte_mfc2(reg);
     uint8_t *p = (uint8_t *)addr;

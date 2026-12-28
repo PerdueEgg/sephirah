@@ -78,7 +78,7 @@ static int covered;                             /* the next program's picture li
 static int wide_now, wide_shown, world_here, world_finished;      /* the world is in this picture; the effects are too */
 static int works, on, scale, most_scale, most_wide, drawn[4], anything_drawn;       /* drawn: where the console's picture has changed by drawing, and memory has not */
 
-int render_on(void) { return on; }
+EITHER_SIDE int render_on(void) { return on; }
 
 /* ---- the shape ---- */
 
@@ -99,8 +99,8 @@ static float shape(void) {                      /* across / down */
 }
 
 static float squeeze(void) { return on ? 1 / across : 1; }
-int render_squeeze(void) { return (int)(squeeze() * 4096 + 0.5f); }
-void render_wide(int is) {
+EITHER_SIDE int render_squeeze(void) { return (int)(squeeze() * 4096 + 0.5f); }
+EITHER_SIDE void render_wide(int is) {
     if (on) {
         flush();
         if (!recording) {
@@ -482,7 +482,7 @@ static void sky_take(Record *r) {
         return;
     }
     for (i = 0; i < 512; i++) {                 /* by their order: where they are on the picture and how far the game says it has scrolled do not belong to the same moment */
-        const unsigned *quad = sky->tiles + i * 10;
+        const unsigned *quad = WIDEN(const unsigned *, sky->tiles) + i * 10;
         int x = i % 64 * 8, y = i / 64 * 8, k;
         unsigned char eight[8][8][4];
         tile_dots(quad, eight[0][0], 32);
@@ -491,7 +491,7 @@ static void sky_take(Record *r) {
         }
     }
     for (i = 0; i < 160 && r->figure; i++) {
-        tile_dots(sky->figure + i * 10, figure_dots[i / 10 * 8][i % 10 * 8], sizeof figure_dots[0]);
+        tile_dots(WIDEN(const unsigned *, sky->figure) + i * 10, figure_dots[i / 10 * 8][i % 10 * 8], sizeof figure_dots[0]);
     }
     gl_PixelStorei(GL_UNPACK_ALIGNMENT, 4);
     if (!sky_texture) {

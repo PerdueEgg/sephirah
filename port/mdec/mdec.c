@@ -98,7 +98,7 @@ static int signed10(unsigned int n)
     return (v & 0x200) ? v - 0x400 : v;
 }
 
-void mdec_init(MdecState *s)
+EITHER_SIDE void mdec_init(MdecState *s)
 {
     memset(s, 0, sizeof(*s));
 }
@@ -115,7 +115,7 @@ void mdec_set_scale(MdecState *s, const short *scale64)
     memcpy(s->scale, scale64, sizeof(s->scale));
 }
 
-void mdec_load_default_tables(MdecState *s)
+EITHER_SIDE void mdec_load_default_tables(MdecState *s)
 {
     mdec_set_quant(s, mdec_default_quant, mdec_default_quant);
     mdec_set_scale(s, mdec_default_scale);
@@ -205,7 +205,7 @@ unsigned char mdec_y_to_mono(int y, int is_signed)
     return (unsigned char)(v & 0xFF);
 }
 
-void mdec_begin(MdecState *s, const unsigned int *cmd)
+EITHER_SIDE void mdec_begin(MdecState *s, const unsigned int *cmd)
 {
     unsigned int w = cmd[0];
     unsigned int op = (w >> 29) & 7u;
@@ -218,7 +218,7 @@ void mdec_begin(MdecState *s, const unsigned int *cmd)
 
     switch (op) {
     case 1: /* decode macroblocks */
-        s->in = cmd + 1;
+        s->in = NARROW(cmd + 1);
         s->in_halfwords = (w & 0xFFFFu) * 2u;
         s->in_pos = 0;
         s->active = 1;
@@ -245,7 +245,7 @@ void mdec_begin(MdecState *s, const unsigned int *cmd)
 
 static unsigned int in_hw(const MdecState *s, unsigned int i)
 {
-    return (s->in[i >> 1] >> (16 * (i & 1u))) & 0xFFFFu;
+    return (WIDEN(const unsigned int *, s->in)[i >> 1] >> (16 * (i & 1u))) & 0xFFFFu;
 }
 
 /* rl_decode_block (psx-spx), followed by real_idct_core.
@@ -372,7 +372,7 @@ static int decode_macroblock(MdecState *s)
     return 1;
 }
 
-unsigned int mdec_read(MdecState *s, unsigned int *out, unsigned int words)
+EITHER_SIDE unsigned int mdec_read(MdecState *s, unsigned int *out, unsigned int words)
 {
     unsigned int n = 0;
     while (n < words) {

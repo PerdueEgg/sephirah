@@ -199,7 +199,7 @@ static void turn_eye(float m[3][3], float by, float up) {
 }
 
 /* How far a creature's picture leans back when one looks up or down: it stands upright, but not when one looks at it from high above. */
-float upright(float up) { return up > 45 ? 45 : up < -45 ? -45 : up; }
+EITHER_SIDE float upright(float up) { return up > 45 ? 45 : up < -45 ? -45 : up; }
 
 void moment_between(const Moment *was, const Moment *now, float part, const Lead *lead, Way *out, float sky[2], Eye *seen) {
     float eye[3][3], at[3], up, lean, c, s, squeeze;

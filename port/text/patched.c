@@ -22,7 +22,7 @@ static int by_made(const void *a, const void *b) {
     return x < y ? -1 : x > y;
 }
 
-unsigned patched_number(unsigned number) {
+EITHER_SIDE unsigned patched_number(unsigned number) {
     Made want = {number, 0}, *m = made_count ? bsearch(&want, made, made_count, sizeof *made, by_made) : 0;
     return m ? m->real : number;
 }

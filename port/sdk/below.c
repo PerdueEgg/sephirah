@@ -306,6 +306,9 @@ static u32 *talk_convert(const char *file, u32 at, u32 text, const Swap *swaps, 
                 return 0;
             }
             v = own_pictures[n];
+        } else if (v - 0x06090000 < 0x28000) {
+            host_log("%s: a conversation reads %x (at %x, text %x)", file, v, at, text);
+            return 0;
         } else if (!told && v == 0xffffffff) {
             told = 1;
         } else if (told && !left && v >> 16 == 0xffff) {
@@ -353,7 +356,9 @@ static void guide_told(Actor *self) {
     }
     guide->told = 1;
 }
+static u16 nothing_worn;                        /* the sword and the coat that are worn: asked only together with whether the bag has one, and what is worn is in the bag */
 static const Swap guide_swaps[] = {
+    {0x0609965c, &nothing_worn}, {0x0609965e, &nothing_worn},
     {0x060d8c9c, guide_first}, {0x060d8ef8, guide_no_sword}, {0x060d8f44, guide_no_coat}, {0x060d8fbc, guide_hurt}, {0x060d901c, guide_tired}, {0x060d9100, guide_hungry},
     {0x060d9068, guide_strange}, {0x060d90b4, guide_ache}, {0x060d8c74, guide_told}, {0x060d8cc8, guide_told}, {0x060d8cf0, guide_told}, {0x060d8d18, guide_told}, {0x060d8d40, guide_told},
     {0x060d8d68, guide_told}, {0x060d8d90, guide_told}, {0x060d8db8, guide_told}, {0x060d8de0, guide_told}, {0x060d8e08, guide_told}, {0x060d8e30, guide_told}, {0x060d8e58, guide_told},

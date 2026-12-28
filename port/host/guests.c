@@ -6,7 +6,7 @@
 #define FLOOR_AT 0x8010e000u
 #define FLOOR_END 0x80141800u
 
-unsigned guest_load(const char *file) {
+EITHER_SIDE unsigned guest_load(const char *file) {
     int i;
     char name[40];
     unsigned sector, size, *p, by;
@@ -22,7 +22,7 @@ unsigned guest_load(const char *file) {
         if (!found || size > FLOOR_END - FLOOR_AT) {
             break;
         }
-        p = (unsigned *)port_guests[i].at;
+        p = (unsigned *)(size_t)port_guests[i].at;
         by = port_guests[i].at - FLOOR_AT;
         memset(p, 0, FLOOR_END - FLOOR_AT);
         disc_read(sector, (size + 2047) / 2048, p);

@@ -179,7 +179,7 @@ static int japanese_open(const char *path) {
     return 1;
 }
 
-int dialogue_have(int which) { return which == 4 ? !disc_is_patched() || japanese.file : which == 1 ? !!fan[0] : which == 2 ? !!remake : which == 3 ? saturn_there() : which == 5 ? saturn_fan_there() : which == 6 ? voice_have(1) : 1; }
+EITHER_SIDE int dialogue_have(int which) { return which == 4 ? !disc_is_patched() || japanese.file : which == 1 ? !!fan[0] : which == 2 ? !!remake : which == 3 ? saturn_there() : which == 5 ? saturn_fan_there() : which == 6 ? voice_have(1) : 1; }
 const char *dialogue_where(int which) { return where[which - 1]; }
 
 /* The lines that only the Saturn has, in English, if the fans' patch for it is there. Version 1.0.0 has them in other places than 1.0.1, which dialogue.txt is made from. */
@@ -233,7 +233,7 @@ int dialogue_open(int which, const char *path) {
         places_read();
         for (i = 0; i < place_count; i++) {
             for (k = 0; k < 3; k++) {
-                free((char *)places[i].made[k].text);
+                free(WIDEN(char *, places[i].made[k].text));
                 places[i].made[k].text = 0;
             }
         }
@@ -331,7 +331,7 @@ static char *from_fan(int file, unsigned at, const Translation *own) {
             to = text + strlen(text);
         }
     }
-    if (kind && own && strlen(own->text) > 4 && !strcmp(own->text + strlen(own->text) - 4, " Box")) {
+    if (kind && own && strlen(WIDEN(const char *, own->text)) > 4 && !strcmp(WIDEN(const char *, own->text) + strlen(WIDEN(const char *, own->text)) - 4, " Box")) {
         kind = "Box";                           /* (the patch has a sword at the empty box) */
     }
     if (kind && (!strcmp(text, "Seed") || !strcmp(text, "Fruit"))) {
@@ -448,12 +448,12 @@ static const Translation *find(Place *p, const Translation *own) {
             return &p->made[which];
         }
         if (which == 1 && fan_at(p, &i, &at)) {
-            p->made[1].text = from_fan(i, at, own);
+            p->made[1].text = NARROW(from_fan(i, at, own));
             p->made[1].number = number;
             p->made[1].room = own ? own->room : 0;
             p->made[1].from = 1;
             if (own && own->room) {             /* the description of a thing has the list's width, not the console's */
-                char *c = (char *)p->made[1].text;
+                char *c = WIDEN(char *, p->made[1].text);
                 if (i == FONT && strchr(c, '|')) {      /* the list of all things: its name and values have a line of their own */
                     c = strchr(c, '|') + 1;
                 }
@@ -467,7 +467,7 @@ static const Translation *find(Place *p, const Translation *own) {
             const char *what = strchr(p->what, ':');
             what = what ? strchr(what, ' ') : p->what;
             if (what && *what == ' ' && what[1] != '-') {
-                p->made[2].text = from_remake(what);
+                p->made[2].text = NARROW(from_remake(what));
                 p->made[2].number = number;
                 p->made[2].room = 0;
                 p->made[2].from = 2;
@@ -480,9 +480,9 @@ static const Translation *find(Place *p, const Translation *own) {
 
 /* What the remake says here is only true of the game with one of its settings. With that setting it is said as there, and written so too (official translation). Without it the text is the
  * other one, and of the recording only what is true is heard: from when to when, in hundredths of a second. */
-extern int depth_as_remake(void);
-static int marked_by_color(void) { return settings.known_color; }
-static const struct Unsure { unsigned number; int (*as_remake)(void); const char *file; short voice, from, until, from_japanese, until_japanese; } unsure[] = {
+EITHER_SIDE extern int depth_as_remake(void);
+EITHER_SIDE static int marked_by_color(void) { return settings.known_color; }
+static const struct Unsure { unsigned number; int (EITHER_SIDE *as_remake)(void); const char *file; short voice, from, until, from_japanese, until_japanese; } unsure[] = {
     {0xb2d7535a, depth_as_remake, " 153", 162, 323, 0, 514, 0},         /* "The bottom floor here is 400 Cubits underground." Don't die. ... */
     {0x842e66aa, depth_as_remake, " 665", 798, 0, 283, 0, 255},         /* The number on the top left ... is your level. "Cubits tell you ..." */
     {0xd9c8f081, marked_by_color, " 1102", 1214, 370, 0, 275, 0},       /* "... different colored text?" That means it's already on the Item List. ... */
@@ -533,7 +533,7 @@ static const char *voice_japanese(unsigned number) {
 }
 
 /* The remake's file for a text also has the number of its voice, at 1036; -1 = none, as for everything the player says. */
-int dialogue_voice(unsigned number) {
+EITHER_SIDE int dialogue_voice(unsigned number) {
     Place want, *p;
     const char *what, *part;
     unsigned n;
@@ -642,22 +642,24 @@ const Translation *dialogue_find(unsigned number, const Translation *own) {
         if (!made->text) {
             made->number = number;
             made->from = 2;
-            made->text = from_remake(u->file);
+            made->text = NARROW(from_remake(u->file));
         }
         return made;
     }
     if (number == unsure[2].number && marked_by_color() && own) {
-        static const Translation red = {0xd9c8f081, 0, 0, "See how some item names are red?|Those are already on the Item List.|I want to see the ones that aren't."};
+        static Translation red = {0xd9c8f081};
+        red.text = NARROW("See how some item names are red?|Those are already on the Item List.|I want to see the ones that aren't.");
         return &red;
     }
     if (number == 0x01361f2f && text_icons()) {     /* what has rotted: the patch's small picture behind the name, which always has room; else a word (english.txt, from_fan) */
-        static const Translation rotten = {0x01361f2f, 0, 0, "\xee\x81\xbb\xee\x81\xbc"};
+        static Translation rotten = {0x01361f2f};
+        rotten.text = NARROW("\xee\x81\xbb\xee\x81\xbc");
         return &rotten;
     }
     if (made_for != settings.dialogue * 2 + text_icons()) {
         made_for = settings.dialogue * 2 + text_icons();
         for (i = 0; i < place_count; i++) {
-            free((char *)places[i].made[0].text);
+            free(WIDEN(char *, places[i].made[0].text));
             places[i].made[0].text = 0;
         }
     }
@@ -670,12 +672,12 @@ const Translation *dialogue_find(unsigned number, const Translation *own) {
     picture = !strncmp(p->what, " k:", 3) ? strtoul(p->what + 3, 0, 16) : fan_at(p, &i, &at) && i != FONT ? fan[i][at] : 0;
     if (t && text_icons() && picture >= 0x77 && picture < 0x97) {      /* the name of a thing: the patch's picture in front of it */
         if (!p->made[0].text) {
-            int long_ = strlen(t->text);
+            int long_ = strlen(WIDEN(const char *, t->text));
             char *say = malloc(long_ + 8);
-            picture = long_ > 4 && !strcmp(t->text + long_ - 4, " Box") ? 0x87 : picture;
-            sprintf(say, "\xee%c%c\xee%c%c %s", 0x80 | picture >> 6, 0x80 | picture & 63, 0x80 | picture + 1 >> 6, 0x80 | picture + 1 & 63, t->text);
+            picture = long_ > 4 && !strcmp(WIDEN(const char *, t->text) + long_ - 4, " Box") ? 0x87 : picture;
+            sprintf(say, "\xee%c%c\xee%c%c %s", 0x80 | picture >> 6, 0x80 | picture & 63, 0x80 | picture + 1 >> 6, 0x80 | picture + 1 & 63, WIDEN(const char *, t->text));
             p->made[0] = *t;
-            p->made[0].text = say;
+            p->made[0].text = NARROW(say);
         }
         return &p->made[0];
     }

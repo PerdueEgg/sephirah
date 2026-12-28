@@ -34,7 +34,7 @@ static inline int sext11(int v) {
     return (int)((unsigned int)v << 21) >> 21;
 }
 
-void gpu_reset(void) {
+EITHER_SIDE void gpu_reset(void) {
     quirks_init();
     memset(&gpu_ds, 0, sizeof gpu_ds);
     memset(&display, 0, sizeof display);
@@ -42,13 +42,13 @@ void gpu_reset(void) {
 
 /* ---- VRAM transfers --------------------------------------------------------------------------- */
 
-void gpu_load_image(int x, int y, int w, int h, const unsigned short *src) {
+EITHER_SIDE void gpu_load_image(int x, int y, int w, int h, const unsigned short *src) {
     render_before_load();
     vram_store_load(x, y, w, h, src, gpu_ds.set_mask, gpu_ds.check_mask, gpu_pixel_op, 0xa0);
     render_loaded(x, y, w, h);
 }
 
-void gpu_store_image(int x, int y, int w, int h, unsigned short *dst) {
+EITHER_SIDE void gpu_store_image(int x, int y, int w, int h, unsigned short *dst) {
     vram_store_read(x, y, w, h, dst);
 }
 
@@ -63,7 +63,7 @@ void gpu_fill(int x, int y, int w, int h, unsigned int rgb24) {
     vram_store_fill(x, y, w, h, rgb24, gpu_pixel_op, 0x02);
 }
 
-unsigned int gpu_info(int index) {
+EITHER_SIDE unsigned int gpu_info(int index) {
     switch (index) {
     case 2:
         return gpu_ds.window;
@@ -247,7 +247,7 @@ static void set_environment(uint32_t w) {
     }
 }
 
-void gpu_gp0(const unsigned int *words, int count) {
+EITHER_SIDE void gpu_gp0(const unsigned int *words, int count) {
     int i = 0;
 
     while (i < count) {
@@ -360,7 +360,7 @@ int (*gpu_prim_filter)(const void *prim, int from_drawprim);
  * none is VRAM content shown as is (the loading screen), which the harness does not compare */
 unsigned long gpu_prims_given;
 
-void gpu_draw_prim(const void *prim) {
+EITHER_SIDE void gpu_draw_prim(const void *prim) {
     const uint32_t *p = (const uint32_t *)prim;
 
     if (gpu_census_prim_hook && (p[0] >> 24)) {
@@ -391,7 +391,7 @@ void gpu_census_otag(const void *start) {
     census_only = 0;
 }
 
-void gpu_draw_otag(const void *start) {
+EITHER_SIDE void gpu_draw_otag(const void *start) {
     const uint32_t *p = (const uint32_t *)start;
     unsigned int n = 0;
     volatile char marker = 0;
@@ -427,7 +427,7 @@ void gpu_draw_otag(const void *start) {
 
 /* ---- the display ------------------------------------------------------------------------------ */
 
-void gpu_set_display(int x, int y, int w, int h, int interlace, int rgb24) {
+EITHER_SIDE void gpu_set_display(int x, int y, int w, int h, int interlace, int rgb24) {
     display.x = x & 0x3ff;
     display.y = y & 0x1ff;
     display.w = w < 0 ? 0 : w > GPU_VRAM_W ? GPU_VRAM_W : w;
@@ -437,7 +437,7 @@ void gpu_set_display(int x, int y, int w, int h, int interlace, int rgb24) {
     render_shown();
 }
 
-void gpu_set_display_enabled(int enabled) {
+EITHER_SIDE void gpu_set_display_enabled(int enabled) {
     display.enabled = enabled;
 }
 

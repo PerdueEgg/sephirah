@@ -64,20 +64,20 @@ uint16_t stgte_scaled_h(uint16_t h);
 void stgte_reset(void);
 
 /* ---- register moves ---------------------------------------------------- */
-uint32_t stgte_mfc2(unsigned reg);              /* read data register    */
-void     stgte_mtc2(unsigned reg, uint32_t v);  /* write data register   */
-uint32_t stgte_cfc2(unsigned reg);              /* read control register */
-void     stgte_ctc2(unsigned reg, uint32_t v);  /* write control register*/
+EITHER_SIDE uint32_t stgte_mfc2(unsigned reg);              /* read data register    */
+EITHER_SIDE void     stgte_mtc2(unsigned reg, uint32_t v);  /* write data register   */
+EITHER_SIDE uint32_t stgte_cfc2(unsigned reg);              /* read control register */
+EITHER_SIDE void     stgte_ctc2(unsigned reg, uint32_t v);  /* write control register*/
 
 /* lwc2/swc2: one little-endian 32-bit word between memory and a data
  * register. The address needs no particular alignment on the host. */
-void stgte_lwc2(unsigned reg, const void *addr);
-void stgte_swc2(unsigned reg, void *addr);
+EITHER_SIDE void stgte_lwc2(unsigned reg, const void *addr);
+EITHER_SIDE void stgte_swc2(unsigned reg, void *addr);
 
 /* ---- commands ---------------------------------------------------------- */
 /* Execute a COP2 command. Accepts the full instruction word (0x4Axxxxxx)
  * or just its low 25 bits. */
-void stgte_command(uint32_t cmd);
+EITHER_SIDE void stgte_command(uint32_t cmd);
 
 /* The COP2 command words DMPSX emits for INLINE_C.H's macros (bit-identical
  * to what is in the retail executables). */

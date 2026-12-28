@@ -12,7 +12,7 @@
 #include "settings.h"
 #include "../text/text.h"
 
-extern void n_program_start(void);     /* src/main/game.c */
+EITHER_SIDE extern void n_program_start(void);     /* src/main/game.c */
 
 Options options = {.region = -1, .rules = -1};
 static FILE *log_file;
@@ -57,16 +57,56 @@ void host_again(int setup) {
     ExitProcess(0);
 }
 
+/* One instruction of ours, as far as it is needed here: what stands before it, and where the byte is that says what it works on. */
+#ifdef WIDE_POINTERS
+typedef DWORD64 Register;
+#define PLACE Rip
+#define STACK Rsp
+#else
+typedef DWORD Register;
+#define PLACE Eip
+#define STACK Esp
+#endif
+typedef struct { const unsigned char *what; int small, reg_more, base_more; } Instruction;
+
+static Instruction instruction_at(const CONTEXT *c) {
+    Instruction i = {(const unsigned char *)c->PLACE};
+    while (*i.what == 0x66 || *i.what == 0x67 || *i.what == 0xf2 || *i.what == 0xf3) {
+        i.small |= *i.what++ == 0x66;
+    }
+#ifdef WIDE_POINTERS
+    if (*i.what >> 4 == 4) {                    /* registers 8 to 15 */
+        i.reg_more = (*i.what & 4) << 1;
+        i.base_more = (*i.what++ & 1) << 3;
+    }
+#endif
+    return i;
+}
+
+static Register *register_of(CONTEXT *c, int n) {
+#ifdef WIDE_POINTERS
+    return &c->Rax + n;                         /* they lie in the order of their numbers */
+#else
+    switch (n) {
+    case 0: return &c->Eax;
+    case 1: return &c->Ecx;
+    case 2: return &c->Edx;
+    case 3: return &c->Ebx;
+    case 4: return &c->Esp;
+    case 5: return &c->Ebp;
+    case 6: return &c->Esi;
+    }
+    return &c->Edi;
+#endif
+}
+
 /* The console's processor goes on after a division by 0: the result is -1 (1 for a negative number), the rest is the number. A PC's processor stops, so the
  * result is put in here and the instruction skipped. */
 static int divided_by_0(CONTEXT *c) {
-    const unsigned char *p = (const unsigned char *)c->Eip;
-    int length = 2, sign, small = 0;
-    if (*p == 0x66) {
-        small = 1;
-        p++;
-        length++;
-    }
+    Instruction in = instruction_at(c);
+    const unsigned char *p = in.what;
+    Register *a = register_of(c, 0), *d = register_of(c, 2);
+    int length = 2, sign;
     if (*p != 0xf7 || (p[1] >> 3 & 7) < 6) {
         return 0;
     }
@@ -79,43 +119,28 @@ static int divided_by_0(CONTEXT *c) {
         }
         length += place == 1 ? 1 : place == 2 || base == 5 ? 4 : 0;
     }
-    if (small) {
-        c->Edx = (c->Edx & ~0xffff) | (c->Eax & 0xffff);
-        c->Eax = (c->Eax & ~0xffff) | (sign && (short)c->Eax < 0 ? 1 : 0xffff);
+    if (in.small) {
+        *d = (*d & ~(Register)0xffff) | (*a & 0xffff);
+        *a = (*a & ~(Register)0xffff) | (sign && (short)*a < 0 ? 1 : 0xffff);
     } else {
-        c->Edx = c->Eax;
-        c->Eax = sign && (int)c->Eax < 0 ? 1 : 0xffffffff;
+        *d = (unsigned)*a;
+        *a = sign && (int)*a < 0 ? 1 : 0xffffffff;
     }
-    c->Eip += length;
+    c->PLACE = (Register)(size_t)(p + length);
     return 1;
 }
 
 /* On the console the memory begins at address 0 as well as at 0x80000000, so the game may read through a pointer that is 0 and never know. Here
  * nothing is at 0: the register with the address is moved to 0x80000000 for this one instruction, and put back after it. */
-static DWORD moved_value;
+static Register moved_value;
 static int g_moved = -1;
 
-static DWORD *register_of(CONTEXT *c, int n) {
-    switch (n) {
-    case 0: return &c->Eax;
-    case 1: return &c->Ecx;
-    case 2: return &c->Edx;
-    case 3: return &c->Ebx;
-    case 4: return &c->Esp;
-    case 5: return &c->Ebp;
-    case 6: return &c->Esi;
-    }
-    return &c->Edi;
-}
-
 static int low_address(EXCEPTION_RECORD *r, CONTEXT *c) {
-    const unsigned char *p = (const unsigned char *)c->Eip;
+    Instruction in = instruction_at(c);
+    const unsigned char *p = in.what;
     int n;
     if (r->ExceptionInformation[1] >= 0x200000 || g_moved >= 0) {
         return 0;
-    }
-    while (*p == 0x66 || *p == 0xf2 || *p == 0xf3) {
-        p++;
     }
     p += *p == 0x0f ? 2 : 1;                    /* the instruction; then what it works on */
     n = *p & 7;
@@ -128,6 +153,7 @@ static int low_address(EXCEPTION_RECORD *r, CONTEXT *c) {
             return 0;
         }
     }
+    n += in.base_more;
     if (n == 4) {
         return 0;
     }
@@ -158,10 +184,10 @@ static int watched(CONTEXT *c) {
         return 0;
     }
     c->Dr6 = 0;
-    now = *(unsigned *)options.watch;
+    now = *(unsigned *)(size_t)options.watch;
     if (now != before && count < 200) {
         count++;
-        host_log("%u: %08x becomes %08x before %08lx", video_blanks(), before, now, c->Eip);
+        host_log("%u: %08x becomes %08x before %08x", video_blanks(), before, now, (unsigned)c->PLACE);
     }
     before = now;
     return 1;
@@ -181,12 +207,14 @@ static LONG CALLBACK crashed(EXCEPTION_POINTERS *e) {
     static int once;
     const EXCEPTION_RECORD *r = e->ExceptionRecord;
     char text[512];
-    unsigned *stack = (unsigned *)e->ContextRecord->Esp;
+    Register *stack = (Register *)e->ContextRecord->STACK;
+    const Register from = (Register)(size_t)GetModuleHandleA(0) + 0x1000;
     int i, n = 0;
-    if ((r->ExceptionCode == STATUS_INTEGER_DIVIDE_BY_ZERO || r->ExceptionCode == STATUS_INTEGER_OVERFLOW) && divided_by_0(e->ContextRecord)) {
+    if (r->ExceptionCode == STATUS_ACCESS_VIOLATION && r->ExceptionInformation[1] == (size_t)e->ContextRecord->PLACE) {
+        host_log("no code at %08x", (unsigned)e->ContextRecord->PLACE);      /* a jump went wrong: nothing can be read there */
+    } else if ((r->ExceptionCode == STATUS_INTEGER_DIVIDE_BY_ZERO || r->ExceptionCode == STATUS_INTEGER_OVERFLOW) && divided_by_0(e->ContextRecord)) {
         return EXCEPTION_CONTINUE_EXECUTION;
-    }
-    if ((r->ExceptionCode == STATUS_ACCESS_VIOLATION && low_address(r, e->ContextRecord)) || (r->ExceptionCode == STATUS_SINGLE_STEP && low_address_done(e->ContextRecord))) {
+    } else if ((r->ExceptionCode == STATUS_ACCESS_VIOLATION && low_address(r, e->ContextRecord)) || (r->ExceptionCode == STATUS_SINGLE_STEP && low_address_done(e->ContextRecord))) {
         return EXCEPTION_CONTINUE_EXECUTION;
     }
     if (r->ExceptionCode == STATUS_SINGLE_STEP && watched(e->ContextRecord)) {
@@ -195,10 +223,10 @@ static LONG CALLBACK crashed(EXCEPTION_POINTERS *e) {
     if ((r->ExceptionCode & 0xf0000000) != 0xc0000000 || once++) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
-    host_log("crash %08lx at %p, address %08lx", r->ExceptionCode, r->ExceptionAddress, r->NumberParameters > 1 ? r->ExceptionInformation[1] : 0);
-    for (i = 0; i < 400 && n < 24 && !IsBadReadPtr(stack + i, 4); i++) {
-        if (stack[i] > 0x401000 && stack[i] < 0x500000) {
-            host_log("  %08x", stack[i]);
+    host_log("crash %08lx at %p, address %p", r->ExceptionCode, r->ExceptionAddress, r->NumberParameters > 1 ? (void *)r->ExceptionInformation[1] : 0);
+    for (i = 0; i < 400 && n < 24 && !IsBadReadPtr(stack + i, sizeof *stack); i++) {
+        if (stack[i] > from && stack[i] < from + 0x300000) {
+            host_log("  %08x", (unsigned)stack[i]);
             n++;
         }
     }
@@ -223,7 +251,7 @@ static int setup_wanted(void) {
     return options.setup || !options.frames && !options.disc && (!done || done < 0 && !path[0]);
 }
 
-int host_game_disc(void) { return !game_disc[0] ? 0 : disc_is_patched() ? 2 : 1; }
+EITHER_SIDE int host_game_disc(void) { return !game_disc[0] ? 0 : disc_is_patched() ? 2 : 1; }
 
 static int game_try(const char *path, char *why, int size) {
     char before[1024];
@@ -475,7 +503,10 @@ static void setup(void) {
     }
 }
 
-int main(int argc, char **argv) {
+static int argc;
+static char **argv;
+
+static void begin(void) {
     char name[MAX_PATH + 16];
     unsigned sector, size, i;
     unsigned *head;
@@ -487,7 +518,7 @@ int main(int argc, char **argv) {
     *strrchr(folder, '\\') = 0;
     snprintf(name, sizeof name, "%s\\sephirah.log", folder);
     log_file = fopen(name, "w");
-    host_log("Sephirah %s", SEPHIRAH_VERSION);
+    host_log("Sephirah %s, %d bits", SEPHIRAH_VERSION, (int)sizeof(void *) * 8);
     for (i = 1; i < (unsigned)argc; i++) {
         if (!strcmp(argv[i], "--disc") && i + 1 < (unsigned)argc) {
             options.disc = argv[++i];
@@ -508,14 +539,14 @@ int main(int argc, char **argv) {
         } else if (!strcmp(argv[i], "--watch") && i + 1 < (unsigned)argc) {
             options.watch = strtoul(argv[++i], 0, 16);
         } else if (!strcmp(argv[i], "--warp") && i + 1 < (unsigned)argc) {
-            options.warp = argv[++i];
+            options.warp = NARROW(_strdup(argv[++i]));
         } else if (!strcmp(argv[i], "--items") && i + 1 < (unsigned)argc) {
-            options.items = argv[++i];
+            options.items = NARROW(_strdup(argv[++i]));
             options.items_from = 750;
         } else if (!strcmp(argv[i], "--film") && i + 1 < (unsigned)argc) {      /* tests: this one in place of the first one, END03A,795 */
-            options.film = argv[++i];
+            options.film = NARROW(_strdup(argv[++i]));
         } else if (!strcmp(argv[i], "--say") && i + 1 < (unsigned)argc) {
-            options.say = argv[++i];
+            options.say = NARROW(_strdup(argv[++i]));
         } else if (!strcmp(argv[i], "--tour") && i + 1 < (unsigned)argc) {
             options.tour = atoi(argv[++i]);
         } else if (!strcmp(argv[i], "--fan") && i + 1 < (unsigned)argc) {
@@ -560,8 +591,8 @@ int main(int argc, char **argv) {
     disc_find("\\SLPM_863.41;1", &sector, &size);
     disc_read(sector, 1, first);
     head = (unsigned *)first;                   /* Sony's header: 0x18 where to, 0x1c how much, 0x28 and 0x2c what is to be cleared */
-    disc_read(sector + 1, (size - 1) / 2048, (void *)head[6]);
-    memset((void *)head[10], 0, head[11]);
+    disc_read(sector + 1, (size - 1) / 2048, (void *)(size_t)head[6]);
+    memset((void *)(size_t)head[10], 0, head[11]);
     patch_program(port_functions_main);
     if (disc_find("\\ETC\\FONT.BIN;1", &sector, &size)) {    /* its signs for the controller's buttons stand among our letters */
         static const short signs[6] = {0xf5, 0xf3, 0xf2, 0xb7, 0xf6, 0xf7};
@@ -576,5 +607,19 @@ int main(int argc, char **argv) {
         watch_start();
     }
     n_program_start();
+    ExitProcess(0);
+}
+
+int main(int count, char **words) {
+    argc = count;
+    argv = words;
+#ifdef WIDE_POINTERS
+    if (!low_start()) {
+        MessageBoxA(0, "Not enough memory available. Restart the program.", "Sephirah", MB_OK | MB_ICONWARNING);
+        return 1;
+    }
+    low_stack(begin);
+#endif
+    begin();
     return 0;
 }

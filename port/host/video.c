@@ -61,7 +61,7 @@ int video_start(void) {
     return 1;
 }
 
-unsigned video_blanks(void) { return blanks; }
+EITHER_SIDE unsigned video_blanks(void) { return blanks; }
 
 /* The settings have changed. */
 void video_apply(void) {
@@ -370,7 +370,7 @@ static Uint64 screen_each(void) {               /* how long the screen shows a p
 /* The game works out a picture of the world in one go, 20 or 30 times a second. In town that takes longer than the screen shows a picture: without this the motion would stop for a moment each
  * time. (The last two pictures of the game are whole meanwhile: port/render/render.c.)
  * The game's speed is more important: it works at least as long as a picture takes to show before there is another one, and none is shown when it is late already. */
-void video_breathe(void) {
+EITHER_SIDE void video_breathe(void) {
     Uint64 now, each;
     SDL_Event e;
     if (!may_breathe) {
@@ -429,7 +429,7 @@ static void show_often(Uint64 start, Uint64 end) {
     } while (now + each / 2 < end);
 }
 
-void video_blank(void) {
+EITHER_SIDE void video_blank(void) {
     static int swap_was = -1;
     int often = modern && settings.motion && !options.fast;
     Uint64 now, start = next, one = (Uint64)(SDL_NS_PER_SECOND / BLANKS);

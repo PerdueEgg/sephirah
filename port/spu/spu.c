@@ -123,7 +123,7 @@ static int gain_apply(int x, int gain) {
     return (int)(((long long)x * gain) >> 16);
 }
 
-void spu_reset(void) {
+EITHER_SIDE void spu_reset(void) {
     SpuCdSource source = spu.cd_source;
 
     memset(&spu, 0, sizeof(spu));
@@ -565,7 +565,7 @@ static int voice_at(uint32_t offset) {
     return offset < 0x180 ? (int)(offset >> 4) : offset >= 0x400 ? (int)((offset - 0x400) >> 4) + SPU_CHIP_VOICES : -1;
 }
 
-void spu_write(uint32_t offset, uint16_t value) {
+EITHER_SIDE void spu_write(uint32_t offset, uint16_t value) {
     offset &= offset < 0x480 ? 0x7fe : 0x3fe;
     if (voice_at(offset) >= 0) {
         Voice *v = &spu.voice[voice_at(offset)];
@@ -658,7 +658,7 @@ void spu_write(uint32_t offset, uint16_t value) {
     }
 }
 
-uint16_t spu_read(uint32_t offset) {
+EITHER_SIDE uint16_t spu_read(uint32_t offset) {
     offset &= offset < 0x480 ? 0x7fe : 0x3fe;
     if (voice_at(offset) >= 0) {
         const Voice *v = &spu.voice[voice_at(offset)];
@@ -687,7 +687,7 @@ uint16_t spu_read(uint32_t offset) {
     return offset < 0x200 ? spu.regs[offset / 2] : 0;
 }
 
-void spu_dma_write(uint32_t addr, const void *data, uint32_t size) {
+EITHER_SIDE void spu_dma_write(uint32_t addr, const void *data, uint32_t size) {
     const uint8_t *p = data;
     uint32_t i;
 

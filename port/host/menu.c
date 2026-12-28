@@ -200,12 +200,12 @@ static unsigned held_before = ~0u, held_since;
 static float scale, off_x, off_y;
 
 /* A question before anything goes on: its answers one under the other. */
-static struct { const char *title; const char *const *names, *const *helps; int count, at; } ask;
+static struct { const char *title; const unsigned *names, *helps; int count, at; } ask;      /* (pointers of the game's side: low.h) */
 int menu_open(void) { return open; }
 int menu_in_setup(void) { return setup; }
 
-extern void ask_wait(void);                     /* port/sdk/rules.c: pictures go on, and with them this menu */
-int menu_ask(const char *title, const char *const *names, const char *const *helps, int count) {
+EITHER_SIDE extern void ask_wait(void);                     /* port/sdk/rules.c: pictures go on, and with them this menu */
+EITHER_SIDE int menu_ask(const char *title, const unsigned *names, const unsigned *helps, int count) {
     if (open) {
         menu_toggle();
     }
@@ -256,7 +256,7 @@ void menu_toggle(void) {
     }
 }
 
-void menu_open_keys(void) {
+EITHER_SIDE void menu_open_keys(void) {
     if (open || setup) {
         return;
     }
@@ -818,10 +818,10 @@ static void ask_draw(void) {
     pixel_text(ASK_LEFT + 14, ASK_TOP - 27, ask.title, PIXEL_WHITE);
     pixel_frame(ASK_LEFT, ASK_TOP, ASK_WIDE, 18 + ask.count * STEP);
     for (i = 0; i < ask.count; i++) {
-        pixel_text(ASK_LEFT + 14, ASK_TOP + 9 + i * STEP, ask.names[i], i == ask.at ? PIXEL_RED : PIXEL_WHITE);
+        pixel_text(ASK_LEFT + 14, ASK_TOP + 9 + i * STEP, WIDEN(const char *, ask.names[i]), i == ask.at ? PIXEL_RED : PIXEL_WHITE);
     }
     pixel_frame(ASK_LEFT, ASK_TOP + 22 + ask.count * STEP, ASK_WIDE, 62);
-    text_in_lines(ASK_LEFT + 14, ASK_TOP + 31 + ask.count * STEP, ASK_WIDE - 26, ask.helps[ask.at], PIXEL_WHITE);
+    text_in_lines(ASK_LEFT + 14, ASK_TOP + 31 + ask.count * STEP, ASK_WIDE - 26, WIDEN(const char *, ask.helps[ask.at]), PIXEL_WHITE);
 }
 
 static void cards_draw(const Row *r, int y, int is) {

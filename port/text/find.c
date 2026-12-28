@@ -48,7 +48,7 @@ static void read(void) {
             if (by_fans_count < 32) {
                 by_fans[by_fans_count].number = strtoul(line + 1, &end, 16);
                 by_fans[by_fans_count].room = *end == '=' ? strtol(end + 1, &end, 10) : 0;
-                by_fans[by_fans_count++].text = end + (*end == ' ');
+                by_fans[by_fans_count++].text = NARROW(end + (*end == ' '));
             }
             continue;
         }
@@ -60,14 +60,14 @@ static void read(void) {
         list[count].number = strtoul(line, &end, 16);
         list[count].room = *end == '=' ? strtol(end + 1, &end, 10) : 0;
         if (*end == ' ') {
-            list[count++].text = end + 1;
+            list[count++].text = NARROW(end + 1);
         }
     }
     qsort(list, count, sizeof *list, by_number);
 }
 
 /* The number that stands for a Japanese text. */
-unsigned text_number(const unsigned char *text) {
+EITHER_SIDE unsigned text_number(const unsigned char *text) {
     unsigned n = 0x811c9dc5;
     while (*text == 0) {                        /* empty places in front do not count */
         text++;
@@ -81,9 +81,9 @@ unsigned text_number(const unsigned char *text) {
     return n;
 }
 
-int text_is_english(void) { return settings.english || disc_is_patched(); }
+EITHER_SIDE int text_is_english(void) { return settings.english || disc_is_patched(); }
 
-const Translation *text_find(const unsigned char *text) {
+EITHER_SIDE const Translation *text_find(const unsigned char *text) {
     Translation want, *own;
     int i;
     if (!text_is_english()) {

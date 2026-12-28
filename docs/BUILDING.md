@@ -1,6 +1,6 @@
 # Building
 
-You need Python 3, a MinGW-w64 GCC that makes **32-bit** Windows programs (`i686-w64-mingw32-gcc`), and SDL 3.
+You need Python 3, a MinGW-w64 GCC that makes 32-bit Windows programs (`i686-w64-mingw32-gcc`), and SDL 3.
 
 1. Get the source with the decompilation in it:
 
@@ -19,6 +19,17 @@ You need Python 3, a MinGW-w64 GCC that makes **32-bit** Windows programs (`i686
 
 `build/` then has `sephirah.exe` and `SDL3.dll`. If the compiler has another name, set `SEPHIRAH_CC` to it. It works the same
 on Linux; the result runs under Wine.
+
+### The 64-bit program
+
+This one can only be built on Linux (WSL on Windows): the game's side needs Linux's own GCC (`gcc -mx32`; Debian and Ubuntu: packages `gcc`, `libc6-dev` and `gcc-mingw-w64-x86-64`).
+See "64 bits" in [ARCHITECTURE.md](ARCHITECTURE.md). SDL's folder is `x86_64-w64-mingw32`.
+
+```
+python3 tools/build.py --bits 64
+```
+
+The result is in `build64/`. `SEPHIRAH_GAME_CC` names another GCC for the game's side.
 
 `build/missing.txt` lists functions of the game that something calls and that neither the decompilation nor the port has.
 When the game calls one, the program writes its name to `sephirah.log`, returns 0 for it and goes on.

@@ -193,7 +193,13 @@ static int sound_read(const unsigned char *new, unsigned size, short *to, int ro
 
 /* ---- the file ---- */
 
-static void film_read(unsigned at, unsigned size, unsigned char *to) { (film.english ? saturn_fan_read : saturn_read)(film.sector, at, size, to); }
+static void film_read(unsigned at, unsigned size, unsigned char *to) {
+    if (film.english) {
+        saturn_fan_read(film.sector, at, size, to);
+    } else {
+        saturn_read(film.sector, at, size, to);
+    }
+}
 
 static unsigned char *sample_read(const Sample *s) {
     unsigned char *d = malloc(s->size + 8);
@@ -204,7 +210,7 @@ static unsigned char *sample_read(const Sample *s) {
     return d;
 }
 
-void saturn_film_close(void) {
+EITHER_SIDE void saturn_film_close(void) {
     free(film.samples);
     free(second.samples);
     memset(&second, 0, sizeof second);
@@ -228,7 +234,7 @@ static Sample *table_read(int count) {
 }
 
 /* name: "OP01"; english: the one with the fans' subtitles */
-int saturn_film_open(const char *name, int english) {
+EITHER_SIDE int saturn_film_open(const char *name, int english) {
     char file[32];
     unsigned char head[64];
     int i;
@@ -236,7 +242,7 @@ int saturn_film_open(const char *name, int english) {
     snprintf(file, sizeof file, "%s.CAK", name);
     snprintf(film.name, sizeof film.name, "%s", name);
     film.english = english;
-    if (!(english ? saturn_fan_file : saturn_file)(file, &film.sector, &film.size)) {
+    if (!(english ? saturn_fan_file(file, &film.sector, &film.size) : saturn_file(file, &film.sector, &film.size))) {
         return 0;
     }
     film_read(0, sizeof head, head);
@@ -266,7 +272,7 @@ int saturn_film_open(const char *name, int english) {
 }
 
 /* After saturn_film_open: also the one with the patch, if it is there. */
-void saturn_film_behind(void) {
+EITHER_SIDE void saturn_film_behind(void) {
     char file[32];
     unsigned char head[64];
     snprintf(file, sizeof file, "%s.CAK", film.name);
@@ -331,7 +337,7 @@ static void sound_go(double seconds) {
 }
 
 /* These begin at the same moment and are the same music on both discs; six of them were recorded far too quietly for the PlayStation's few bits. */
-int saturn_film_sound(const char *name) {
+EITHER_SIDE int saturn_film_sound(const char *name) {
     static const char *const same[] = {"TITLE01", "OP01", "END01A", "END01B", "END02B1", "END02B2", "END03A", "END03B", "END04", "MULTILG"};
     unsigned i;
     for (i = 0; i < sizeof same / sizeof *same && strcmp(same[i], name); i++) {
@@ -344,11 +350,11 @@ int saturn_film_sound(const char *name) {
     return 1;
 }
 
-int saturn_film_sounds(void) { return film.on && film.only_sound; }
-void saturn_film_hear(double seconds) { sound_go(seconds); }
+EITHER_SIDE int saturn_film_sounds(void) { return film.on && film.only_sound; }
+EITHER_SIDE void saturn_film_hear(double seconds) { sound_go(seconds); }
 
 /* seconds: since the last time. 0 = it is over */
-int saturn_film_go(double seconds) {
+EITHER_SIDE int saturn_film_go(double seconds) {
     static double last_until;
     if (!film.on) {
         return 0;

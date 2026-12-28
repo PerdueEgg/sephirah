@@ -38,7 +38,7 @@ static const struct { const char *name; const Line *lines, *saturn; } films[] = 
 static const Line *next;
 static int fades_at;                            /* when the chant does */
 
-void film_voices_begin(const char *name, int from_saturn) {
+EITHER_SIDE void film_voices_begin(const char *name, int from_saturn) {
     unsigned i;
     next = 0;
     fades_at = 0;
@@ -55,7 +55,7 @@ void film_voices_begin(const char *name, int from_saturn) {
 }
 
 /* for each picture of the film: how much of it has been shown. A line waits until the one before is through. */
-void film_voices_at(double seconds) {
+EITHER_SIDE void film_voices_at(double seconds) {
     voice_heard();
     while (next && next->when && next->until < 0 && seconds * 10 >= next->when) {
         voice_under(next->voice, next->until == LOOPS, next->until == LOOPS ? 45 : 100);
@@ -90,7 +90,7 @@ void film_voices_at(double seconds) {
     }
 }
 
-void film_voices_end(void) {
+EITHER_SIDE void film_voices_end(void) {
     next = 0;
     fades_at = 0;
     voice_under_fades(1);

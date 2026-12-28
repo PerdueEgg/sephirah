@@ -26,30 +26,30 @@ extern "C" {
 #define gpu_vram vram_store
 
 /* GP1(00h): the drawing state and the display back to power-on (VRAM is kept) */
-void gpu_reset(void);
+EITHER_SIDE void gpu_reset(void);
 
 /* VRAM transfers, as GP0(A0h), GP0(C0h), GP0(80h) and GP0(02h) do them: coordinates wrap
  * around VRAM; the CPU and copy transfers keep the mask settings (GP0(E6h)); the fill ignores
  * them and the drawing area, and rounds x and w to 16 pixels. */
-void gpu_load_image(int x, int y, int w, int h, const unsigned short *src);
-void gpu_store_image(int x, int y, int w, int h, unsigned short *dst);
+EITHER_SIDE void gpu_load_image(int x, int y, int w, int h, const unsigned short *src);
+EITHER_SIDE void gpu_store_image(int x, int y, int w, int h, unsigned short *dst);
 void gpu_move_image(int x, int y, int w, int h, int to_x, int to_y);
 void gpu_fill(int x, int y, int w, int h, unsigned int rgb24);
 
 /* What LIBGPU reads back from the GPU: GP1(10h)'s GPU info (index 2: the texture window, 3 and 4:
  * the drawing area's corners, 5: the offset, as the E2h..E5h commands set them; 0 otherwise) and
  * GPUSTAT bits 0..10 (the E1h draw mode: texture page, semi-transparency, depth, dither, dfe). */
-unsigned int gpu_info(int index);
+EITHER_SIDE unsigned int gpu_info(int index);
 unsigned int gpu_status_mode(void);
 
 /* GP0 command words (one or more whole commands), as a primitive's packet holds them */
-void gpu_gp0(const unsigned int *words, int count);
+EITHER_SIDE void gpu_gp0(const unsigned int *words, int count);
 /* a primitive: its tag word, then getlen() words of commands; the link is not followed */
-void gpu_draw_prim(const void *prim);
+EITHER_SIDE void gpu_draw_prim(const void *prim);
 /* walks an ordering table from `start` until the end tag (0xffffff), drawing each packet. The
  * links are 24 bits, as setaddr() and the game's own OT macros store them: the low 24 bits
  * of the host address. gpu_link.c finds the host address they belong to. */
-void gpu_draw_otag(const void *start);
+EITHER_SIDE void gpu_draw_otag(const void *start);
 /* the same walk for the draw census alone: nothing is drawn (--renderer native) */
 void gpu_census_otag(const void *start);
 void gpu_census_prim(const void *prim);
@@ -64,8 +64,8 @@ extern unsigned long gpu_prims_given;
 
 /* the display (GP1(05h)..(08h)): the VRAM area shown, its size, 480-line interlace and
  * 24-bit colour; and GP1(03h) */
-void gpu_set_display(int x, int y, int w, int h, int interlace, int rgb24);
-void gpu_set_display_enabled(int enabled);
+EITHER_SIDE void gpu_set_display(int x, int y, int w, int h, int interlace, int rgb24);
+EITHER_SIDE void gpu_set_display_enabled(int enabled);
 
 typedef struct {
     int x, y, w, h; /* the VRAM area shown (w in pixels: in 24-bit mode, 3 bytes each) */

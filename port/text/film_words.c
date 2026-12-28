@@ -243,7 +243,7 @@ static double now;
 
 /* Do these films get our lines? */
 /* (The films of the disc with the English patch have large English letters over the Japanese ones. They stay as they are if there is no Japanese disc.) */
-int film_words_wanted(void) { return settings.film_words && text_is_english() && dialogue_have(4); }
+EITHER_SIDE int film_words_wanted(void) { return settings.film_words && text_is_english() && dialogue_have(4); }
 
 static const struct Film *film_find(const char *name, int saturn) {
     unsigned i;
@@ -263,16 +263,16 @@ static const struct Film *film_find(const char *name, int saturn) {
     return 0;
 }
 
-int film_words_has(const char *name, int saturn) { return film_find(name, saturn) != 0; }
+EITHER_SIDE int film_words_has(const char *name, int saturn) { return film_find(name, saturn) != 0; }
 
-void film_words_begin(const char *name, int saturn) {
+EITHER_SIDE void film_words_begin(const char *name, int saturn) {
     film = film_find(name, saturn);
     now = 0;
     wide_now = saturn ? 352 : WIDE;
 }
 
-void film_words_at(double seconds) { now = seconds * 10; }
-void film_words_end(void) { film = 0; }
+EITHER_SIDE void film_words_at(double seconds) { now = seconds * 10; }
+EITHER_SIDE void film_words_end(void) { film = 0; }
 int film_words_run(void) { return film != 0; }
 
 /* ---- the Japanese letters go ---- */

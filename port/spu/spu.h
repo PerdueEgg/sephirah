@@ -70,13 +70,13 @@ typedef uint32_t spu_u32;
 #define SPU_REVERB 0x1c0 /* 32 reverb registers, dAPF1 .. vRIN */
 
 /* the power-on state: all registers and sound RAM zero */
-void spu_reset(void);
+EITHER_SIDE void spu_reset(void);
 /* a 16-bit register write or read (offset from 0x1F801C00, even). Writing KON or KOFF starts or
  * releases the voices at once; writing the FIFO stores at the transfer address and advances it. */
-void spu_write(spu_u32 offset, spu_u16 value);
-spu_u16 spu_read(spu_u32 offset);
+EITHER_SIDE void spu_write(spu_u32 offset, spu_u16 value);
+EITHER_SIDE spu_u16 spu_read(spu_u32 offset);
 /* a DMA transfer to or from sound RAM at byte address `addr` (wraps at 512 KiB) */
-void spu_dma_write(spu_u32 addr, const void *data, spu_u32 size);
+EITHER_SIDE void spu_dma_write(spu_u32 addr, const void *data, spu_u32 size);
 void spu_dma_read(spu_u32 addr, void *data, spu_u32 size);
 /* sound RAM itself (tests, debugging) */
 unsigned char *spu_ram(void);

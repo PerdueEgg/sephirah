@@ -14,7 +14,7 @@ typedef struct { char name[64]; unsigned sector, size; } File;
 static File files[1024];
 static int file_count;
 static int patched;                             /* it is the one with the English patch (port/text/patched.c) */
-int disc_is_patched(void) { return patched; }
+EITHER_SIDE int disc_is_patched(void) { return patched; }
 
 static void sector_read(unsigned n, unsigned char *to) {
     if (_fseeki64(disc, (long long)n * 2352 + 24, SEEK_SET) || fread(to, 1, 2048, disc) != 2048) {
@@ -47,7 +47,7 @@ static void folder(unsigned sector, unsigned size, const char *at) {
     }
 }
 
-int disc_find(const char *name, unsigned *sector, unsigned *size) {
+EITHER_SIDE int disc_find(const char *name, unsigned *sector, unsigned *size) {
     int i;
     if (options.region >= 0 && strstr(name, ".STR")) {
         return 0;
@@ -131,7 +131,7 @@ int disc_open(const char *path, char *why, int size) {
     return 1;
 }
 
-void disc_read(unsigned sector, unsigned count, void *to) {
+EITHER_SIDE void disc_read(unsigned sector, unsigned count, void *to) {
     unsigned char *p = to;
     int i;
     while (count--) {
@@ -157,7 +157,7 @@ static int in_film(unsigned sector) {
     return 0;
 }
 
-void disc_read_raw(unsigned sector, unsigned char to[2336]) {
+EITHER_SIDE void disc_read_raw(unsigned sector, unsigned char to[2336]) {
     if (in_film(sector) && dialogue_film_sector(sector, to)) {
         return;
     }
@@ -167,15 +167,15 @@ void disc_read_raw(unsigned sector, unsigned char to[2336]) {
 }
 
 static const char *last_program = "";
-const char *disc_program(void) { return last_program; }
-void disc_loaded(unsigned sector, void *to) {
+EITHER_SIDE const char *disc_program(void) { return last_program; }
+EITHER_SIDE void disc_loaded(unsigned sector, void *to) {
     int i, k;
     for (i = 0; i < file_count; i++) {
         if (files[i].sector == sector) {
             const char *last = strrchr(files[i].name, '\\');
             for (k = 0; port_programs[k].file; k++) {
                 if (!strcmp(last, port_programs[k].file)) {
-                    host_log("%s at %p", files[i].name, to);
+                    host_log("%s at %08x", files[i].name, NARROW(to));
                     controls_left();
                     last_program = last + 1;
                     patch_program(port_programs[k].functions);

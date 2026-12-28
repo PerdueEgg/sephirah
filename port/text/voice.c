@@ -21,10 +21,10 @@ static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] <<
 
 int voice_have(int japanese) { return !!discs[japanese].disc.file; }
 int voice_there(void) { return voice_have(settings.voices == 2); }
-int voice_plays(void) { return at < until_text && at < count && !fades; }
+EITHER_SIDE int voice_plays(void) { return at < until_text && at < count && !fades; }
 int voice_number(void) { return last; }
-void voice_stop(void) { fades = at < count && !fades ? FADE : fades; }
-void voice_heard(void) { unheard = 0; }         /* the game goes on: said for each of its pictures */
+EITHER_SIDE void voice_stop(void) { fades = at < count && !fades ? FADE : fades; }
+EITHER_SIDE void voice_heard(void) { unheard = 0; }         /* the game goes on: said for each of its pictures */
 
 int voice_open(const char *path, int japanese) {
     Recordings *to = &discs[japanese];

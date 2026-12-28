@@ -300,7 +300,7 @@ end_of_frame:
     return MDEC_VLC_OK;
 }
 
-int mdec_vlc(const unsigned int *bs, unsigned int *out, unsigned int max_words)
+EITHER_SIDE int mdec_vlc(const unsigned int *bs, unsigned int *out, unsigned int max_words)
 {
     return mdec_vlc_n(bs, 0xFFFFFFFFu, out, max_words);
 }

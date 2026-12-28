@@ -2,11 +2,29 @@
 
 ## The console's memory at the console's addresses
 
-The program is a 32-bit one, and the first thing it does is to take 2 MB at `0x80000000`, where the console has its memory
+The first thing the program does is to take 2 MB at `0x80000000`, where the console has its memory
 (followed by three more views of the same 2 MB, as on the console), and 1 KB at `0x1f800000`, the fast memory. The game's program files and data are loaded from the disc to where the console loads
 them. So every pointer in the game's data is right as it is, and tables, models and scripts can be used straight from the disc.
 
-A 64-bit version needs the pointers in the data taken apart; that comes later, when everything works.
+Those pointers have 4 bytes, so the simplest program for them is a 32-bit one. There is a 64-bit one from the same source as well.
+
+## 64 bits
+
+The 64-bit program has two sides:
+
+- **The game's side** (`decomp/`, `port/sdk/`) is compiled for x32: instructions of 64 bits, pointers of 4 bytes. The game's structures are laid out as in the disc's files, and its code is
+  still compiled as it is. Only Linux's GCC makes such code, so `tools/build.py` (`as_mingw`, `assemble`) brings its assembly into the form that MinGW's assembler takes.
+- **The host's side** (everything else in `port/`) is an ordinary 64-bit Windows program.
+
+What follows from that:
+
+- The two sides hand over arguments differently. A function that one has and the other calls is marked `EITHER_SIDE`, which means the game's way on both. The build stops when a mark is missing
+  (`sides_checked`): without it the program runs and is wrong in small things.
+- A pointer in a structure that both use is a `NARROW_POINTER`: 4 bytes on both sides, read with `WIDEN` and written with `NARROW` by the host.
+- Whatever the game's side gets to see must lie below 4 GB: the program itself, the stack and what `malloc` gives (`port/host/low.c`).
+- The game's side cannot call the PC's C library, whose pointers have 8 bytes. The few functions it needs are in `port/wide/plain.c`; the mathematics is the host's (`port/host/plain.c`).
+
+Both programs play the same game from the same buttons and make the same sound, to the last bit, and draw the same pictures (a few dots may be one step brighter or darker). That is how changes to either are checked.
 
 ## The game's code
 

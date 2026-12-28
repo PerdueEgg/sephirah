@@ -10,7 +10,7 @@ static char says[128];
 static int is_dim;
 static unsigned shown_at, changes = 1;
 
-void slot_show(const char *say, int dim) {
+EITHER_SIDE void slot_show(const char *say, int dim) {
     say = say ? say : "";
     if (strcmp(say, says) || dim != is_dim) {
         snprintf(says, sizeof says, "%s", say);
@@ -20,7 +20,7 @@ void slot_show(const char *say, int dim) {
     shown_at = video_blanks() + 1;
 }
 
-unsigned slot_state(void) { return *says && shown_at && video_blanks() + 1 - shown_at < 10 ? changes : 0; }
+EITHER_SIDE unsigned slot_state(void) { return *says && shown_at && video_blanks() + 1 - shown_at < 10 ? changes : 0; }
 
 void slot_draw(struct SDL_Renderer *to, const float at[4]) {
     int text, wide, high = (int)at[3], across = high * WIDE / HIGH;

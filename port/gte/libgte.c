@@ -195,7 +195,7 @@ static int sin_1(int a) /* a = 0..4095 */
     return -tab[TAB_SIN + 4096 - a];
 }
 
-int rsin(int a)
+EITHER_SIDE int rsin(int a)
 {
     TABLES();
     if (a < 0)
@@ -203,7 +203,7 @@ int rsin(int a)
     return sin_1(a & 0xfff);
 }
 
-int rcos(int a)
+EITHER_SIDE int rcos(int a)
 {
     TABLES();
     if (a < 0)
@@ -220,7 +220,7 @@ int rcos(int a)
 }
 
 /* catan: 12 CORDIC rotations of (4096, a); returns the accumulated angle. */
-int catan(int a)
+EITHER_SIDE int catan(int a)
 {
     int32_t x = 4096, y = a, z = 0;
     int i;
@@ -363,7 +363,7 @@ static int32_t vnorm(int32_t *x, int32_t *y, int32_t *z)
 }
 
 /* Sephirah: for the version with 32-bit results (port/sdk/gte.c). */
-int32_t stgte_vnorm(int32_t *x, int32_t *y, int32_t *z)
+EITHER_SIDE int32_t stgte_vnorm(int32_t *x, int32_t *y, int32_t *z)
 {
     TABLES();
     return vnorm(x, y, z);
@@ -450,7 +450,7 @@ void MatrixNormal(MATRIX *m, MATRIX *n)
 
 /* The retail InitGeom also calls _patch_gte (a BIOS exception-handler patch)
  * and sets SR.CU2; neither exists on the PC. */
-void InitGeom(void)
+EITHER_SIDE void InitGeom(void)
 {
     TABLES();
     stgte_ctc2(29, 341);
@@ -598,7 +598,7 @@ MATRIX *ScaleMatrix(MATRIX *m, VECTOR *v)
 }
 
 /* VS.EXE only. In-place safe like the original. */
-MATRIX *TransposeMatrix(MATRIX *m0, MATRIX *m1)
+EITHER_SIDE MATRIX *TransposeMatrix(MATRIX *m0, MATRIX *m1)
 {
     int16_t a[3][3];
     int i, j;
