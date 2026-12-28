@@ -180,9 +180,8 @@ With a disc image of the Saturn version (Japan, T-33901G), every new game asks f
   | Starting HP | 99 | 166 |
   | Item Chances | the PS1's | the Saturn's |
   | Collector | in the town | not there; items given to Sense Spheres lie in the town |
-  | Archangel | stops you at the beginning | does not |
   | Training | three lessons | the Saturn's training dungeon |
-  | Dialogue | lines only the PS1 has | lines only the Saturn has |
+  | Dialogue | lines only the PS1 has; the Archangel stops you at the beginning | lines only the Saturn has; the Archangel does not stop you |
 
   Only *Tower* changes the way through the story; both ways lead to all endings. The additional story is on the PS1's extra floors, so it needs *Tower* on PS1. Lines about something that a mix leaves out, such as the Collector, are left out or replaced too
 

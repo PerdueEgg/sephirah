@@ -239,5 +239,5 @@ extern void collector_comes(void);
     Actor *restored_collector_##n(void) { collector_comes(); return rule(RULE_COLLECTOR) ? 0 : before_collector_##n##_make(); }
 /* So did the Archangel who stands in the player's way at the very beginning: he sends one to the east, to the distorted ones. */
 Actor *(*before_archangel_5_make)(void);
-Actor *restored_archangel_5(void) { return rule(RULE_ARCHANGEL) ? 0 : before_archangel_5_make(); }
+Actor *restored_archangel_5(void) { return rule(RULE_DIALOGUE) ? 0 : before_archangel_5_make(); }
 COLLECTOR(1) COLLECTOR(2) COLLECTOR(3) COLLECTOR(4) COLLECTOR(5) COLLECTOR(6) COLLECTOR(7) COLLECTOR(8) COLLECTOR(9)

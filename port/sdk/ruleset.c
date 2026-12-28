@@ -8,7 +8,6 @@
  * each difference. Both are made of the program's own frames; the letters are those of the English texts. */
 extern u16 g_title_pressed, g_title_repeated;
 extern u8 menu_repeat(u8 *self);
-extern void language_say_low(const char *say, s32 x, s32 y, s32 wide, s32 high, s32 shade);
 extern s32 g_title_page;
 extern __declspec(data) u8 title_busy;
 extern s32 g_menu_before;
@@ -22,23 +21,22 @@ extern s32 rules_asks(void);
 #define KEY_WAIT(self) ((self)[0x5c])
 #define KEY_HELD(self) ((self)[0x5d])
 enum { LEFT = 0x28, WIDE = 0x24, TITLE = 0x28, CHOICES = 0x50, ABOUT = 0x98, ROOM = WIDE * 8 - 24, KINDS = 3,
-    MIX = 0x08, MIX_HIGH = 13, MIX_ROWS = RULE_COUNT + 1, MIX_ABOUT = 0xa8, MIX_VALUE = LEFT + 12 + 208 };
+    MIX = 0x08, MIX_HIGH = 16, SWITCHES = 9, MIX_ROWS = SWITCHES + 1, MIX_ABOUT = 0xb8, MIX_VALUE = LEFT + 12 + 208 };
 
 static const char *const names[] = {"PS1", "Saturn", "Custom"};
 static const char *const helps[] = {"PS1 progression with 31 floors and additional story. Smaller floors and weaker enemies.",
     "Saturn progression with 21 larger floors. Tougher enemies and higher starting HP.",
     "Choose between PS1 and Saturn for each difference."};
-static const struct { const char *name, *help[2]; } switches[RULE_COUNT] = {
-    {"Tower", {"31 floors with additional story.", "21 floors in the Saturn's order, without the additional story."}},
-    {"Floor Size", {"Smaller floors with fewer enemies and items.", "Larger floors with more enemies and items."}},
-    {"Enemy Placement", {"Each floor has its PS1 enemies.", "Each floor has its Saturn enemies."}},
-    {"Enemy Stats", {"Less health, but higher defense and more experience.", "More health, but lower defense and less experience."}},
-    {"Starting HP", {"99 HP at the start.", "166 HP at the start."}},
-    {"Item Chances", {"PS1 odds for finding each item.", "Saturn odds for finding each item."}},
-    {"Collector", {"Stays in the Outer World and stores items given to Sense Spheres.", "Not present. Items given to Sense Spheres lie in the Outer World in the next run."}},
-    {"Archangel", {"Stops you at the beginning.", "Does not stop you at the beginning."}},
-    {"Training", {"Three training lessons.", "Random dungeon with 3, then 6, then 9 floors."}},
-    {"Dialogue", {"Includes lines exclusive to PS1.", "Includes lines exclusive to Saturn."}},
+static const struct { s32 rule; const char *name, *help[2]; } switches[SWITCHES] = {
+    {RULE_TOWER, "Tower", {"31 floors with additional story.", "21 floors in the Saturn's order, without the additional story."}},
+    {RULE_FLOORS, "Floor Size", {"Smaller floors with fewer enemies and items.", "Larger floors with more enemies and items."}},
+    {RULE_ENEMIES, "Enemy Placement", {"Each floor has its PS1 enemies.", "Each floor has its Saturn enemies."}},
+    {RULE_STATS, "Enemy Stats", {"Less health, but higher defense and more experience.", "More health, but lower defense and less experience."}},
+    {RULE_HP, "Starting HP", {"99 HP at the start.", "166 HP at the start."}},
+    {RULE_ITEMS, "Item Chances", {"PS1 odds for finding each item.", "Saturn odds for finding each item."}},
+    {RULE_COLLECTOR, "Collector", {"Stays in the Outer World and stores items given to Sense Spheres.", "Not present. Items given to Sense Spheres lie in the Outer World in the next run."}},
+    {RULE_TRAINING, "Training", {"Three training lessons.", "Random dungeon with 3, then 6, then 9 floors."}},
+    {RULE_DIALOGUE, "Dialogue", {"Includes lines exclusive to PS1. The Archangel stops you at the beginning.", "Includes lines exclusive to Saturn. The Archangel does not stop you at the beginning."}},
 };
 static s32 step, place;                         /* step 0 = not asked yet, 1 = asks, 2 = has been answered, 3 = asks for the mix */
 static s32 row, mix;                            /* a bit for each difference: 1 = the Saturn's */
@@ -78,8 +76,8 @@ static void open_kinds(void) {
 
 static void mix_row(s32 n) {
     s32 y = MIX + 8 + MIX_HIGH * n;
-    language_say_low(n < RULE_COUNT ? switches[n].name : "Start Game", LEFT + 12, y, 200, MIX_HIGH, n == row);
-    language_say_low(n < RULE_COUNT ? names[mix >> n & 1] : "", MIX_VALUE, y, 48, MIX_HIGH, n == row);
+    language_say(n < SWITCHES ? switches[n].name : "Start Game", LEFT + 12, y, 200, 1, n == row);
+    language_say(n < SWITCHES ? names[mix >> switches[n].rule & 1] : "", MIX_VALUE, y, 48, 1, n == row);
 }
 
 static void mix_draw(void) {
@@ -87,18 +85,19 @@ static void mix_draw(void) {
     for (n = 0; n < MIX_ROWS; n++) {
         mix_row(n);
     }
-    language_say(row < RULE_COUNT ? switches[row].help[mix >> row & 1] : "Cannot be changed mid-playthrough.", LEFT + 12, MIX_ABOUT + 8, ROOM, 2, row == RULE_COUNT);
+    language_say(row < SWITCHES ? switches[row].help[mix >> switches[row].rule & 1] : "Cannot be changed mid-playthrough.", LEFT + 12, MIX_ABOUT + 8, ROOM, 2, row == SWITCHES);
 }
 
 static void open_mix(u8 *self) {
     step = 3;
     row = 0;
-    mix = settings.custom_rules;
+    mix = settings.custom_rules & ~(1 << RULE_UNUSED);
+    mix |= (mix >> RULE_DIALOGUE & 1) << RULE_UNUSED;       /* goes with it, so that all on Saturn is the Saturn ruleset */
     KEY_WAIT(self) = KEY_HELD(self) = 0;
     title_fade_layer(1, -4);
     title_area_clear(0, 0, 0x160, 0x200, 0);
     g_title_page = 0;
-    frame_draw_box(LEFT, MIX, WIDE, 20);
+    frame_draw_box(LEFT, MIX, WIDE, 22);
     frame_draw_box(LEFT, MIX_ABOUT, WIDE, 6);
     mix_draw();
     title_frame_wait();
@@ -129,14 +128,14 @@ static void mix_screen(u8 *self) {
         row = to;
         sound_play(0xaa09, 0, 0);
         mix_draw();
-    } else if (g_title_pressed & 0x800 || (g_title_pressed & 0xa0 && row == RULE_COUNT)) {
+    } else if (g_title_pressed & 0x800 || (g_title_pressed & 0xa0 && row == SWITCHES)) {
         sound_play(0xaa05, 0, 0);
         mix_ends(self);
         rules_picked = mix;
         step = 2;
-    } else if (row < RULE_COUNT && g_title_pressed & 0xa0a0) {      /* left, right or yes */
+    } else if (row < SWITCHES && g_title_pressed & 0xa0a0) {      /* left, right or yes */
         sound_play(0xaa09, 0, 0);
-        mix ^= 1 << row;
+        mix ^= 1 << switches[row].rule | (switches[row].rule == RULE_DIALOGUE) << RULE_UNUSED;
         mix_draw();
     } else if (g_title_pressed & 0x40) {
         sound_play(0xaa06, 0, 0);

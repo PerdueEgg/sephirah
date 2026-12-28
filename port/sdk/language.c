@@ -571,20 +571,6 @@ void language_say(const char *say, s32 x, s32 y, s32 wide, s32 down, s32 shade) 
     }
 }
 
-/* The same, one line, in rows that stand closer: high = less than the 16 of a letter's picture, whose first three are empty. */
-void language_say_low(const char *say, s32 x, s32 y, s32 wide, s32 high, s32 shade) {
-    RECT area;
-    area.x = x / 2 + 0x180;
-    area.y = y;
-    area.w = wide / 2;
-    area.h = high;
-    lay_out(say, wide);
-    text_line_at(say[0] ? lines[0] : "", dots, wide, 0);
-    shades(dots, wide * 16, shade << 2);
-    LoadImage(&area, dots + wide * 3);
-    DrawSync(0);
-}
-
 static u8 *language_text_write_line(u16 *font, u8 *text, u8 *layer, u16 line_size, u8 shade) {
     const Translation *t = text_find(text);
     s32 n, count, row, room, right = 0;

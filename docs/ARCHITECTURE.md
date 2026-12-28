@@ -246,7 +246,7 @@ The cheats (`port/sdk/cheats.c`) are asked for the same way. The lists of the ti
 ## Rulesets
 
 `port/text/saturn.c` reads the tables of the Saturn version from the player's disc (`BRQ.BIN` as it is, the floor files unpacked), and `port/sdk/rules.c` writes them over the PlayStation's
-tables when a game begins, and over a floor's own list (`FloorData`) before the floor is made. The ruleset is `g_progress.unused_36` in the saved game: 0 = PS1, 1 = Saturn, and with bit 1 a mix, which has a bit for each of the ten differences (`port/sdk/rules.h`). Every place asks for its own one with `rule()`. The Saturn's creatures on this
+tables when a game begins, and over a floor's own list (`FloorData`) before the floor is made. The ruleset is `g_progress.unused_36` in the saved game: 0 = PS1, 1 = Saturn, and with bit 1 a mix, which has a bit for each of the nine differences, and one that is not used any more (`port/sdk/rules.h`). Every place asks for its own one with `rule()`. The Saturn's creatures on this
 version's way go by the number in the floor file's name (`files_of` in progress.c); this version's creatures on the Saturn's way are the floor's own, and only the Cursebringer comes to his floor as a guest. Only addresses are in this
 repository, no numbers. Item numbers differ by the five items that were cut. Test options: `--saturn FILE`, `--rules 1` (2 = ask, 16 + bits = a mix).
 
