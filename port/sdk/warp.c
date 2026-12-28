@@ -173,6 +173,16 @@ void warp_tick(void) {
         g_archangel_order_number = wanted_floor;
         return;
     }
+    if (what == 86) {                           /* tests: puddles of blood around the player, as large as this creature's */
+        s32 n;
+        for (n = 0; n < 8; n++) {
+            HitEffect *puddle = hit_effect_add(g_actors);
+            puddle->x += fixed_mul_cos_sin(0xa0000 + (n * 3 & 7) * 0x18000, 0, g_player.angle + n * 0x90 - 0x200 & 0xfff);
+            puddle->z += fixed_mul_cos_cos(0xa0000 + (n * 3 & 7) * 0x18000, 0, g_player.angle + n * 0x90 - 0x200 & 0xfff);
+            puddle->kind = wanted_floor;
+        }
+        return;
+    }
     if (what == 93) {                           /* tests: the player dies, and keeps the things in the bag */
         s32 n;
         for (n = 0; n < 20; n++) {

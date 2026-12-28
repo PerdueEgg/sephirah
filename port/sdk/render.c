@@ -643,6 +643,28 @@ void render_job_run(DrawJob *job, Matrix *m) {
     video_breathe();
 }
 
+/* Does all of it lie in the floor (within an 80th of a unit)? Then it is seen as a whole, whatever the rounding makes of the two planes. */
+static s32 lies_flat(TexturedModel *model, Vec3 *pos, Vec3 *scale) {
+    s32 n;
+    if (!pos || pos->y > 0x320 || pos->y < -0x320 || !model->verts || model->vert_count > 64) {
+        return 0;
+    }
+    for (n = 0; n < model->vert_count; n++) {
+        Vertex *v = &model->verts[n];
+        float x = v->x, y = v->y, z = v->z, high;
+        if (scale) {
+            x *= scale->x / 4096.0f;
+            y *= scale->y / 4096.0f;
+            z *= scale->z / 4096.0f;
+        }
+        high = pos->y / 64.0f + (g_model_turn.m[1][0] * x + g_model_turn.m[1][1] * y + g_model_turn.m[1][2] * z) / 4096;
+        if (high > 12.8f || high < -12.8f) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 /* A model in the world. */
 s32 render_model_show(DrawJob *view, TexturedModel *model, SVec3 *turn, Vec3 *pos, Vec3 *scale, s16 picture, s32 page, s32 colors, u16 mode) {
     DrawJob *job = g_next_job;
@@ -674,7 +696,9 @@ s32 render_model_show(DrawJob *view, TexturedModel *model, SVec3 *turn, Vec3 *po
         job->model = 0;
         job->is_frame = 0;
     }
+    exact_lying(job->model && lies_flat(model, pos, scale));
     job_run(job, 0);
+    exact_lying(0);
     return (s32)job;
 }
 

@@ -54,7 +54,13 @@ EITHER_SIDE void exact_part(int part, const unsigned *flags) {
  * On the console that only decides together with the distance, so it could change with every step, and flicker. Of the same kind the earlier part of the square is on top, as there. */
 static int from_behind;                         /* the face that is worked out now */
 enum { LEVEL_BACK = -16, LEVEL_BEHIND = -32 };
+static int lying;
+EITHER_SIDE void exact_lying(int is) { lying = is; }
+
 static int level(void) {
+    if (lying) {
+        return LEVEL_LYING;
+    }
     if (part_now == PART_BEHIND) {
         return LEVEL_BEHIND;
     }

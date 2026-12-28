@@ -123,7 +123,8 @@ shows pictures in between meanwhile, from the last two whole ones. `port/host/pa
 **Depth.** With "Exact" the graphics card compares distances. Of two faces in one plane the one that the game marks as lying on top is seen (`level` in
 `port/render/exact.c`, `Corner.front`), at any distance; the console decides that together with the distance, so it could change with a step. Creatures are
 several flat pictures in one plane, so there each face is a clear step before the one drawn before it (`thing_faces`). Flat pictures of
-round things count as a little nearer, so their feet do not sink into the floor; what can be seen through is
+round things count as a little nearer, so their feet do not sink into the floor; so does a thing that lies flat on the floor (`lies_flat` in
+`port/sdk/render.c`: blood, footprints), as the rounding of its place may tilt it a little into the floor; what can be seen through is
 drawn after everything solid, the farthest first (`draw_see_through`).
 
 **The same detail at any distance.** The console cuts a face into 4 or 16 pieces when it is near, as its pictures bend. For a parallelogram (four of five faces) that changes nothing here; any other face

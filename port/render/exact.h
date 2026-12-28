@@ -45,6 +45,8 @@ EITHER_SIDE Exact *exact_new(const void *at, unsigned word);
 
 /* the renderer's */
 #define LEVEL_THINGS 128                        /* from here on: what is not part of the floor */
+#define LEVEL_LYING 768                         /* a thing that lies flat on the floor (blood, footprints): every model is rounded for itself, so it is up to 1.5 of 1,024 too low, or a little tilted */
+EITHER_SIDE void exact_lying(int is);
 EITHER_SIDE const Exact *exact_find(const void *at, unsigned mask);        /* 0 = nothing is known */
 EITHER_SIDE void exact_next_picture(void);
 #endif
