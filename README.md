@@ -14,7 +14,7 @@ played by few people; every floor and ending has been started in automated runs,
 
 If something goes wrong, please open an [issue](https://github.com/PerdueEgg/sephirah/issues) and attach `sephirah.log` from the program's folder. It is written anew at every start and holds the version, the discs that were found, and what went wrong.
 
-**Requirements:** Windows 10 or 11, and a disc image of the game. The Enhanced renderer needs OpenGL 3.3. A controller is optional.
+**Requirements:** Windows 10 or 11 (or Linux with Wine or Proton, see [Linux and Steam Deck](#linux-and-steam-deck)), and a disc image of the game. The Enhanced renderer needs OpenGL 3.3. A controller is optional.
 
 **Download:** the zip under [Releases](https://github.com/PerdueEgg/sephirah/releases). Unpack it anywhere you can save files, and put your disc images in or near that folder.
 
@@ -82,6 +82,28 @@ F11 or Alt+Enter changes between window and full screen.
 
 **F1** (or both sticks pressed in) opens the settings and pauses the game.
 They are kept in `sephirah.ini` beside the program. **Start** (Enter) ends any film; that can be turned off.
+
+## Linux and Steam Deck
+
+There is no separate Linux version: the Windows program runs with Wine or Proton. Setup, disc search, saves and settings are checked with Wine 9 on Ubuntu 24.04, without a real graphics card or controller. Proton and the Steam Deck have not been tried yet, so [reports](https://github.com/PerdueEgg/sephirah/issues) are very welcome, working or not. Please name your distribution, graphics card, and Wine or Proton version.
+
+**Before the first start**, put the disc images in the program's folder or in a folder next to it, so the setup finds them by itself. In file dialogs, Linux files are on drive `Z:` (`/home/deck` is `Z:\home\deck`).
+
+**Steam Deck, or any PC with Steam**
+
+1. On a Steam Deck, switch to Desktop Mode. Unpack the zip in your home folder.
+2. In Steam: *Games*, *Add a Non-Steam Game*, *Browse*, and choose `sephirah.exe`. If it is not shown, set the file type to all files.
+3. Open the new entry's *Properties*, *Compatibility*, and force a Proton version. Start with the newest numbered one.
+4. Start it once in Desktop Mode to finish the setup. After that it can be started from Gaming Mode.
+
+If the folder is on an SD card and the discs are not found, add this under *Properties*, *Launch Options*, with the card's own path: `STEAM_COMPAT_MOUNTS=/run/media/mmcblk0p1 %command%`
+
+**Wine**
+
+1. Install Wine with 32-bit support (Debian and Ubuntu: `wine` and `wine32:i386`). Sephirah is a 32-bit program, so 32-bit graphics drivers are needed too.
+2. Run `./sephirah.sh` in the program's folder. If it is refused: `chmod +x sephirah.sh`.
+
+The script gives Sephirah its own Wine folder, `~/.local/share/sephirah`. If Wine is not installed, or with `./sephirah.sh --proton`, it uses Proton through [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher). Saves and settings stay beside the program, as on Windows.
 
 ## Saturn Features
 

@@ -59,3 +59,5 @@ F1, **Cheats** is for testing and exploring:
 - *Story Progress*: warps to the town as if you had seen the selected ending. *Absolute God* on the Warp page then leads to the next ending. Saving is disabled, as after a warp.
 
 Items and levels are part of your game and are saved with it.
+
+`packaging/linux/sephirah.sh` goes into the release folder beside `sephirah.exe` (with its executable bit). It starts the program with Wine, or with Proton through umu-launcher.

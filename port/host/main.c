@@ -459,7 +459,9 @@ static void setup(void) {
     others_find(0);
     if (!game_disc[0] && (dialogue_where(4)[0] || dialogue_have(1))) {      /* one of those near the program is a game's disc too */
         snprintf(path, sizeof path, "%s", dialogue_where(dialogue_where(4)[0] ? 4 : 1));
-        game_try(path, line_unused, sizeof line_unused);
+        if (game_try(path, line_unused, sizeof line_unused) && missing(1)) {    /* the fans' patch is read through the game's disc, which was not known yet */
+            others_find(1);
+        }
     }
     if (!video_start()) {
         host_end("Failed to create the window.");
@@ -469,7 +471,7 @@ static void setup(void) {
     if (!options.frames) {
         WritePrivateProfileStringA("sephirah", "disc", game_disc, ini);
         WritePrivateProfileStringA("sephirah", "setup", "1", ini);
-        WritePrivateProfileStringA("sephirah", "looked", "3", ini);
+        WritePrivateProfileStringA("sephirah", "looked", "5", ini);
     }
 }
 
