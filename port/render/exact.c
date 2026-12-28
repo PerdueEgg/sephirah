@@ -3,6 +3,7 @@
 #include <string.h>
 #include "../gte/gte.h"
 #include "exact.h"
+#include "../host/settings.h"
 
 #define START 0x80000000u
 #define SIZE 0x200000u
@@ -51,7 +52,15 @@ void exact_part(int part, const unsigned *flags) {
 
 /* Posters, signs and pipes lie in one plane with the wall. The game marks what comes first: a wall goes by its farthest corner (0x400), what lies on it by the middle (0x200) or the nearest one (0).
  * On the console that only decides together with the distance, so it could change with every step, and flicker. Of the same kind the earlier part of the square is on top, as there. */
-static unsigned level(void) {
+static int from_behind;                         /* the face that is worked out now */
+enum { LEVEL_BACK = -16, LEVEL_BEHIND = -32 };
+static int level(void) {
+    if (part_now == PART_BEHIND) {
+        return LEVEL_BEHIND;
+    }
+    if (from_behind && face_flags && *face_flags & EXACT_BOTH) {                          /* on the other side of a wall there can be another wall: that one is seen then */
+        return LEVEL_BACK;
+    }
     unsigned flags = face_flags ? *face_flags & 0x600 : 0;
     return part_now < 0 ? LEVEL_THINGS : (flags & 0x400 ? 0 : flags ? 32 : 64) + (part_now < 15 ? 15 - part_now : 0) * 2;
 }
@@ -179,6 +188,32 @@ void exact_project(int three) {
     }
 }
 
+/* The camera stands a little behind the player, and so sometimes inside a pillar or beam. Its far sides, seen from within, would cover everything: what is nearer than this is left out, as on the console. */
+#define TOO_NEAR 1600.0                          /* 1024 = a unit; the eye is 1.2 behind the player */
+extern float render_view_by(void);
+extern int render_squeeze(void);
+static int too_near(double a[3][3]) {
+    double down = 1 / (render_view_by() * stgte.h), across = down * 4096 / render_squeeze(), p[3][3], from[3], long_, at;
+    int i, k;
+    for (i = 0; i < 3; i++) {
+        p[i][0] = (a[i][0] - stgte.ofx / 65536.0 * a[i][2]) * across;
+        p[i][1] = (a[i][1] - stgte.ofy / 65536.0 * a[i][2]) * down;
+        p[i][2] = a[i][2];
+    }
+    memcpy(from, p[0], sizeof from);            /* the nearest point of the face, which is close to a rectangle: as far along each of its sides as it goes */
+    for (i = 1; i < 3; i++) {
+        for (long_ = at = 0, k = 0; k < 3; k++) {
+            long_ += (p[i][k] - p[0][k]) * (p[i][k] - p[0][k]);
+            at -= p[0][k] * (p[i][k] - p[0][k]);
+        }
+        at = long_ < 1e-6 || at < 0 ? 0 : at > long_ ? 1 : at / long_;
+        for (k = 0; k < 3; k++) {
+            from[k] += at * (p[i][k] - p[0][k]);
+        }
+    }
+    return from[0] * from[0] + from[1] * from[1] + from[2] * from[2] < TOO_NEAR * TOO_NEAR;
+}
+
 /* Which way does a face look? Worked out in space, as a corner may be behind the camera. */
 void exact_nclip(void) {
     stgte_command(STGTE_NCLIP);
@@ -203,7 +238,8 @@ void exact_nclip(void) {
               : 1e-6 * ((fabs(a[0][0]) + fabs(a[0][1])) * (fabs(a[1][0]) + fabs(a[1][1])) * fabs(a[2][2]) + (fabs(a[1][0]) + fabs(a[1][1])) * (fabs(a[2][0]) + fabs(a[2][1])) * fabs(a[0][2])
                         + (fabs(a[2][0]) + fabs(a[2][1])) * (fabs(a[0][0]) + fabs(a[0][1])) * fabs(a[1][2]));
         d = fabs(d) < least ? 0 : d;
-        stgte.mac[0] = d > 0 ? 1 : d < 0 ? -1 : 0;
+        from_behind = d < 0 && settings.depth && face_flags && *face_flags & EXACT_BOTH && !too_near(a);
+        stgte.mac[0] = d > 0 || from_behind ? 1 : d < 0 ? -1 : 0;
     }
 }
 

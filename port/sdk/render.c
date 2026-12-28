@@ -425,6 +425,9 @@ static void picture_to_its_edge(FloorData *floor) {
     }
 }
 
+extern s32 around_has(s32 n);
+extern void around_load(FloorData *floor), around_begin(void), around_square(s32 n, Vec3 *at);
+
 /* A floor has been loaded, and its pictures are about to go to the video memory. */
 extern void n_floor_images_load(FloorData *floor), grates_choose(FloorData *floor);
 void render_floor_load(FloorData *floor) {
@@ -432,6 +435,7 @@ void render_floor_load(FloorData *floor) {
     corners_meet(floor->models_b);
     picture_to_its_edge(floor);
     grates_choose(floor);
+    around_load(floor);
     n_floor_images_load(floor);
 }
 
@@ -444,20 +448,26 @@ void render_floor_draw(Vec3 *pos, SVec3 *angle) {
         return;
     }
     colors_done_clear();
+    around_begin();
     g_floor_now = 1;
     for (y = 0; y < 64; y++) {
         for (x = 0; x < 64; x++) {
             Vec3 at = {x * 0x80000 - 0xfc0000, 0, 0xfc0000 - y * 0x80000};
             s32 *square = &g_map_objects[(y << 6) + x], what = *square, model = what & 0xff;
             VECTOR is;
-            if (model == 0xff || abs(at.x - pos->x) > around * 0x80000 || abs(at.z - pos->z) > around * 0x80000) {
+            if (model == 0xff && !around_has((y << 6) + x) || abs(at.x - pos->x) > around * 0x80000 || abs(at.z - pos->z) > around * 0x80000) {
                 continue;
             }
             point_transform((VECTOR *)&at, &g_view.m, &is);
             if (is.vz > g_reach + 0x80000 && !all_around() || !in_picture(is.vx, walk_look() ? is.vy : 0, is.vz, (walk_look() ? 14 : 9) * 65536.0f)) {        /* 5.7 to its corner; things stand out of it */
                 continue;
             }
+            g_part_now = PART_BEHIND;
+            around_square((y << 6) + x, &at);
             g_part_now = 0;
+            if (model == 0xff) {
+                continue;
+            }
             if (model < 0xec) {
                 square_draw(&g_floor->models_a[model], 0, &at, what & 0xc000, square_colors(square, g_model_colors & 0x8000));
                 if ((what & 0xf00) == 0x100) {
@@ -571,6 +581,9 @@ s32 render_model_draw(DrawJob *view, TexturedModel *model, SVec3 *turn, Vec3 *po
 
 void render_job_run(DrawJob *job, Matrix *m) {
     Frame *frame = g_frame, *more = (Frame *)0x80800000 + g_frame_index * MORE_FRAMES + g_more_used;
+    const s32 PORTION = settings.depth ? 24 : 0x7fff;       /* (the console's order goes by whole models) */
+    TexturedModel *whole;
+    s32 colors, left, from = 0;
     if (!exact_open) {
         n_game_job_run(job, m);
         return;
@@ -591,21 +604,40 @@ void render_job_run(DrawJob *job, Matrix *m) {
     if (g_job_count > 150 && g_next_job < g_first_more + MORE_JOBS - 200) {
         g_job_count = 0;                        /* the game counts to 192 */
     }
-    if (more->used > 500 && g_more_used < MORE_FRAMES - 1) {
-        static s32 most;
-        if (++g_more_used > most) {
-            most = g_more_used;
-            if (most % 6 == 5) {
-                host_log("the world needs %d lists of %d", most + 1, MORE_FRAMES);
-            }
-        }
-        more++;
-        more->used = 0;
-    }
     exact_job(job->model, g_faces_camera == 2 ? WAY_HAND : g_faces_camera ? WAY_FACING : g_floor_now ? WAY_STILL : WAY_THING);
-    g_frame = more;
     exact_part(g_floor_now ? g_part_now++ : -1, (const unsigned *)&g_work_flags);
-    n_game_job_run(job, m);
+    whole = job->model;
+    colors = job->colors;
+    left = whole ? whole->face_count : 0;
+    do {                                        /* in portions: a bent face becomes up to 21 of the 1,020 that a list holds, so a ball alone could fill more than one */
+        TexturedModel some;
+        if (more->used > 500 && g_more_used < MORE_FRAMES - 1) {
+            static s32 most;
+            if (++g_more_used > most) {
+                most = g_more_used;
+                if (most % 6 == 5) {
+                    host_log("the world needs %d lists of %d", most + 1, MORE_FRAMES);
+                }
+            }
+            more++;
+            more->used = 0;
+        }
+        if (left > PORTION || from) {
+            some = *whole;
+            some.shapes += from;
+            some.faces += from;
+            some.shades = some.shades ? some.shades + from : 0;
+            some.face_count = left < PORTION ? left : PORTION;
+            job->model = &some;
+            job->colors = colors ? colors + from * 4 : 0;
+        }
+        g_frame = more;
+        n_game_job_run(job, m);
+        from += PORTION;
+        left -= PORTION;
+    } while (left > 0);
+    job->model = whole;
+    job->colors = colors;
     exact_part(-1, 0);
     g_frame = frame;
     video_breathe();

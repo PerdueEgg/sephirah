@@ -122,6 +122,18 @@ void warp_tick(void) {
         stay = wanted_floor;                    /* 1 = and the menu between the floors waits */
         return;
     }
+    if (what == 87) {                           /* tests: onto a square with this piece, 999 = any (thousands: which of them; millions: the way to look, in eighths) */
+        s32 n, piece = wanted_floor % 1000, left = wanted_floor / 1000 % 1000;
+        for (n = 0; n < 4096; n++) {
+            if (piece == 999 ? square_is_free(g_actors, n, g_map_objects) && left-- == 0 : (g_map_objects[n] & 0xff) == piece && left-- == 0) {
+                actor_put_on_square(g_actors, n);
+                g_player.turn.y = g_player.angle = wanted_floor / 1000000 * 0x200 & 0xfff;
+                host_log("%d: on square %d %d, %x", video_blanks(), n & 63, n >> 6, g_map_objects[n] & 0xffff);
+                break;
+            }
+        }
+        return;
+    }
     if (what == 98) {
         g_progress.tries = wanted_floor;
         first_life = !wanted_floor;

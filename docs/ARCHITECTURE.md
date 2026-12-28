@@ -63,6 +63,12 @@ lit color, into a primitive, the exact point with its distance, and the color be
 finds them there. So surfaces do not shake or bend, and light can be worked out anew: `saturn_light` uses the formula of the Saturn version (`docs/saturn.md` in the
 decompilation). `port/sdk/render.c` stands in for the game's functions that cut faces up, so that nothing is rounded there either.
 
+**One-sided faces** (`port/sdk/around.c`). The console draws every face from the front only. Drawn to where the light ends, that shows in two ways. Beams, ladders, rails and grates are boxes of pictures with holes, and one looked through the holes and out at the
+back: when a floor is loaded, its faces whose picture has holes get a flag (`EXACT_BOTH`), and `exact_nclip` keeps their backs, except within 1.6 units of the camera, which can stand inside a pillar. And from a corridor of grates one saw all rooms around it from
+behind: black walls stand around every room and corridor, on each side of a square that has no way through. That is worked out from the finished map: two squares of one room are open to each other; else a way through is where neither piece has a wall across the
+middle; a piece that reaches out of its square has none on that side. They look inward and lie behind everything else in their plane. Solid faces stay one-sided (BF15 has a wall that is half transparent on purpose). With PS1 depth sorting all this is off.
+Tests: `--warp "900 87 999"` puts the player on a free square (thousands: which one, millions: direction in eighths), and the log says if anybody goes through a black wall.
+
 **The shape of the picture.** The game's 384 x 240 dots are square, in the 3D view and in the drawings, so 16:10 shows it undistorted. For a wider picture
 `render_scene_begin` presses the 3D view together across, so more of the world falls on the same 384 dots and the game's own tests at the edges stay right;
 the renderer's picture has more dots across and pulls it apart again. Creatures and smoke, which always face the camera, are pressed too (`render_job_run`).
