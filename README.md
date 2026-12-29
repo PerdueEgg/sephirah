@@ -94,7 +94,7 @@ It is new and has only been checked on one Ubuntu 24.04 system, without a real g
 
 1. Unpack the archive somewhere you can save files, such as your home folder.
 2. Put your disc images in that folder or in a folder next to it, so the setup finds them by itself.
-3. Start `sephirah`, from the file manager or with `./sephirah` in a terminal.
+3. Start `sephirah`: open a terminal in the folder and enter `./sephirah`. Many file managers also start it with a double click; GNOME's does not.
 
 To choose a disc image by hand, a file dialog is needed. Most desktops have one; otherwise install `zenity`.
 
