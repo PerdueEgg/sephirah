@@ -55,9 +55,9 @@ Start `sephirah.exe`. The first start opens a setup:
    | PS2 version (USA) | official English dialogue and English voice acting |
    | PS2 version (Japan) | Japanese voice acting |
 
-2. *Graphics*: Classic (240p, 4:3, 20 to 30 FPS) or Modern (high resolution, widescreen, high FPS)
-3. *Controls*: Classic (PS1 buttons) or Modern (mouse or two sticks)
-4. *Presets*: PS1, Saturn or PS2, see [Presets](#presets)
+2. *Presets*: Recommended, Modern, PS1, Saturn or PS2, see [Presets](#presets)
+3. *Graphics*: Original (240p, 16:10, 20 to 30 FPS) or Enhanced (high resolution, widescreen, high FPS)
+4. *Controls*: Classic (PS1 buttons) or Modern (mouse or two sticks)
 5. *Finish*
 
 Every option can be changed on its own there, and later with F1. *Setup Guide* (F1, System) opens the setup again.
@@ -215,23 +215,32 @@ it finds it in the folders around it, or you can set it under F1, System, Japane
 
 ## Presets
 
-A preset sets eleven options at once, in the setup or with *Preset* (F1, Gameplay). Controls and the other graphics options stay as they are.
+A preset sets nearly every option at once, in the setup or with *Preset* (F1, System). It leaves the personal ones alone: volume, brightness, sensitivity, vibration, language, window and keybinds (these only change with the control scheme). Once an option differs from the preset it shows *Custom*, and choosing a preset then asks first, as the current settings would be lost.
 
-| | PS1 | Saturn | PS2 |
-|---|---|---|---|
-| Default Ruleset | PS1 | Saturn | PS1 |
-| Lighting | PS1 | Saturn | PS1 |
-| Grates | PS1 | Saturn | PS1 |
-| Movies | PS1 | Saturn | PS1 |
-| Movie Audio | PS1 | Saturn | PS1 |
-| Translation | Fan Translation | Fan Translation | Official |
-| Voice Acting | Off | Off | On |
-| Collected Marker | Dot | Dot | Color |
-| Depth Display | Floors | Floors | Cubits |
-| Map Mode | Hold | Hold | Toggle |
-| Item Icons | Off | Off | On |
+| | Recommended | Modern | PS1 | Saturn | PS2 |
+|---|---|---|---|---|---|
+| Default Ruleset | PS1 | PS1 | PS1 | Saturn | PS1 |
+| Lighting | Saturn | Saturn | PS1 | Saturn | PS1 |
+| Grates, Movies | PS1 | PS1 | PS1 | Saturn | PS1 |
+| Movie Audio | Saturn | Saturn | PS1 | Saturn | Saturn |
+| Translation | Fan Translation | Official | Fan Translation | Fan Translation | Official |
+| Voice Acting | Off | English | Off | Off | English |
+| Collected Marker | Dot | Color | Dot | Dot | Color |
+| Depth Display | Floors | Cubits | Floors | Floors | Cubits |
+| Map Mode | Toggle | Toggle | Hold | Hold | Toggle |
+| Item Icons | Off | On | Off | Off | On |
+| Cut Items, Vertical Look, Quick Throw | Off | On | Off | Off | Off |
+| Field of View | 53 | 65 | 53 | 53 | 53 |
+| Anti-Aliasing / Anisotropic Filtering | 4x / 4x | 8x / 16x | 4x / 4x | 4x / 4x | 4x / 4x |
+| Extend Draw Distance | Max | Max | To Fog | Max | To Fog |
+| Ambient Occlusion | 0% | 60% | 0% | 0% | 0% |
+| Vignette | 0% | 60% | 0% | 0% | 35% |
+| Film Grain | 0% | 20% | 0% | 0% | 25% |
+| Chromatic Aberration | 0% | 55% | 0% | 0% | 0% |
 
-Saturn and PS2 need their discs for part of this; options without their disc are marked *No Disc*. If only the PS2 disc is there, *Fan Translation* becomes *Official*.
+All of them use the Enhanced renderer, widescreen, interpolation and the modern controls. Saturn, PS2 and Modern need their discs for part of this; options without their disc are marked *No Disc*. If only the PS2 disc is there, *Fan Translation* becomes *Official*, and the other way round.
+
+*Original* on the setup's Graphics page shows the PS1's picture in 16:10, its undistorted shape. *Aspect Ratio* (F1, Display) also has 4:3, squeezed as on a CRT TV.
 
 *Default Ruleset* is the one that is highlighted when a new game asks for its ruleset.
 

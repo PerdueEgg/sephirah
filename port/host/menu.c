@@ -30,13 +30,12 @@ static const char *const on_off[] = {"Off", "On"}, *const reaches[] = {"Off", "T
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 
 static const char *const markers[] = {"Dot (PS1)", "Color (PS2)"}, *const depth_units[] = {"Floors (PS1)", "Cubits (PS2)"}, *const map_modes[] = {"Hold (PS1)", "Toggle (PS2)"};
-static const char *const presets[] = {"PS1", "Saturn", "PS2", "Custom"};
+static const char *const presets[] = {"Recommended", "Modern", "PS1", "Saturn", "PS2", "Custom"};
 #define RULESET_HELP "Ruleset highlighted when starting a new game. Saturn has larger floors and tougher enemies, Custom mixes both. Requires the Saturn disc."
 static const char *const memories[] = {"Default", "Remember"}, *const outputs[] = {"Stereo", "Mono"};
 static const char *const suspends[] = {"Delete", "Keep"};
 static int preset;                              /* only to be shown: preset_is() */
 static const Row gameplay[] = {
-    {"Preset", "Sets ruleset, lighting, grates, movies, translation, voices and interface options to match one version. Saturn and PS2 require their discs.", &preset, PRESET, 0, 2, 1, presets},
     {"Default Ruleset", RULESET_HELP, &settings.ruleset, NAMED, 0, 2, 1, rulesets},
     {"Skip Movies", "Press Start to skip any movie. When off, only movies you have already seen can be skipped.", &settings.skip_films, SWITCH, 0, 1, 1, on_off},
     {"Old Suspends", "Delete removes a slot's suspended game when a newer awakening is saved. Keep: original behavior.", &settings.old_suspends, SWITCH, 0, 1, 1, suspends},
@@ -58,7 +57,7 @@ static const Row display[] = {
     {"Fullscreen", "Borderless fullscreen at desktop resolution. Toggle with F11 or Alt+Enter.", &settings.fullscreen, SWITCH, 0, 1, 1, on_off},
     {"Window Size", "Window size in windowed mode.", &settings.window, CHOICE},
     {"Renderer", "Enhanced uses the GPU for high resolution, widescreen and effects. Original is the PS1 software renderer.", &settings.new_picture, SWITCH, 0, 1, 1, renderers},
-    {"Aspect Ratio", "Wider ratios show more at the sides. 16:10 has square pixels; 4:3 matches a CRT TV.", &settings.aspect, NAMED, 0, 5, 1, shapes},
+    {"Aspect Ratio", "16:10 has the original proportions; 4:3 squeezes them like a CRT TV. Wider ratios show more at the sides and require the Enhanced renderer.", &settings.aspect, NAMED, 0, 5, 1, shapes},
     {"Resolution", "Internal resolution of the 3D scene. Values above the window size add supersampling.", &settings.resolution, NAMED, 0, 9, 1, sizes},
     {"Field of View", "Horizontal FOV in degrees. The PS1 default is 53.", &settings.view, PERCENT, 40, 100, 1},
     {"Interpolation", "Renders extra frames between game updates to match the display's refresh rate. When off, the game runs at 20 to 30 FPS.", &settings.motion, SWITCH, 0, 1, 1, on_off},
@@ -73,7 +72,7 @@ static const Row graphics[] = {
     {"Depth Sorting", "Per-Pixel uses a depth buffer and fixes polygons drawn in the wrong order. PS1 sorts whole polygons.", &settings.depth, SWITCH, 0, 1, 1, depths},
     {"Grates", "Metal grates on floors 1 to 9. Saturn uses the original slatted design; PS1 replaced it with lattice windows.", &settings.grates, SWITCH, 0, 1, 1, lights},
     {"Movies", "PS1 movies have better picture quality. Saturn movies have a different opening and require the Saturn disc.", &settings.saturn_films, SWITCH, 0, 1, 1, lights},
-    {"Extend Draw Distance", "Draws the world farther than the original. To Fog stops where the fog is darkest. Max is the farthest and may lower performance.", &settings.reach, SWITCH, 0, 2, 1, reaches},
+    {"Extend Draw Distance", "Draws the world farther than the original. To Fog stops where the fog is darkest. Max is the farthest and may lower performance.", &settings.reach, NAMED, 0, 2, 1, reaches},
     {"Fog Distance", "Distance at which the fog is darkest. Higher values increase visibility.", &settings.fog, PERCENT, 50, 400, 10, percent},
 };
 static const Row effects[] = {
@@ -106,6 +105,7 @@ static const Row handling[] = {
     {"Vibration", "Controller vibration when hit, knocked back, poisoned or killed.", &settings.vibration, SWITCH, 0, 1, 1, on_off},
 };
 static const Row computer[] = {
+    {"Preset", "", &preset, PRESET, 0, 4, 1, presets},      /* help_now() */
     {"PS1 Disc", "PS1 disc image, Japanese or with fan patch 1.0.2 applied. Selecting another restarts the program; unsaved progress is lost.", 0, OTHER_DISC},
     {"Fan Patch", "Fan translation patch 1.0.2 (.xdelta), or Track 1 (.bin) of a disc with it applied. Used for dialogue and names.", 0, ENGLISH_DISC, 1},
     {"Saturn Disc", "Track 1 (.bin) of the Japanese Saturn disc. Used for the Saturn ruleset and movies.", 0, ENGLISH_DISC, 3},
@@ -153,12 +153,13 @@ static const Page sections[SECTIONS] = {
 /* ---- the setup of the first start: the same menu with other pages ---- */
 
 enum { CARDS_PRESET, CARDS_GRAPHICS, CARDS_CONTROLS };
-static const char *const looks[] = {"Classic", "Modern", "Custom"};
-static const char *const card_helps[][4] = {
-    {"PS1 ruleset, lighting, movies and interface. Uses the fan translation if available.", "Saturn ruleset, lighting, grates, movies and movie audio. Requires the Saturn disc.",
-        "Official translation and voice acting, with the PS2 version's interface. Requires the PS2 disc.", "Choose a preset, or change individual options below."},
-    {"Original 240p, 4:3, 20 to 30 FPS.", "High resolution, widescreen and high FPS.", "Choose a preset, or change individual options below."},
-    {"PS1 button layout without a mouse or free camera.", "Mouse look or twin sticks, with vertical look.", "Choose a control scheme."},
+static const char *const looks[] = {"Original", "Enhanced"};
+static const char *const card_helps[][6] = {
+    {"Best for a first playthrough. Sharp picture, widescreen and modern controls, without added effects.", "Turns on every enhancement, including effects, vertical look, voice acting and cut items. Voices require the PS2 disc.",
+        "PS1 lighting, movies and interface, with a sharp picture and modern controls.", "Saturn ruleset, lighting, grates, movies and movie audio. Requires the Saturn disc.",
+        "Official translation, voice acting and the PS2 version's interface. Requires the PS2 disc.", ""},
+    {"Original 240p, 16:10, 20 to 30 FPS.", "High resolution, widescreen and high FPS."},
+    {"PS1 button layout without a mouse or free camera.", "Mouse look and dual analog sticks.", "Choose a control scheme."},
 };
 static Row setup_discs[] = {
     {"Welcome! Sephirah reads the game from your own disc images.", "", 0, HEADING},
@@ -191,7 +192,7 @@ static const Row setup_finish[] = {
     {"Start Game", "Saves these settings and starts the game.", 0, FINISH},
 };
 enum { STEPS = 5 };
-static const Page steps[STEPS] = {ROWS_OF("Discs", setup_discs), ROWS_OF("Graphics", setup_graphics), ROWS_OF("Controls", setup_controls), ROWS_OF("Presets", setup_presets), ROWS_OF("Finish", setup_finish)};
+static const Page steps[STEPS] = {ROWS_OF("Discs", setup_discs), ROWS_OF("Presets", setup_presets), ROWS_OF("Graphics", setup_graphics), ROWS_OF("Controls", setup_controls), ROWS_OF("Finish", setup_finish)};
 
 static int column;                              /* of the keys: 0 = keyboard and mouse, 1 = controller */
 static int setup;                               /* it is the setup of the first start that is open */
@@ -281,31 +282,52 @@ static int row_at(int n) {                      /* where it is, from the top */
     return y;
 }
 
-/* What a preset sets: as on the PlayStation, the Saturn, in the remake. */
-typedef struct { int *at, is[3]; } Part;
-static const Part parts[] = {{&settings.ruleset, {0, 1, 0}}, {&settings.saturn_light, {0, 1, 0}}, {&settings.grates, {0, 1, 0}}, {&settings.saturn_films, {0, 1, 0}}, {&settings.film_sound, {0, 1, 0}},
-    {&settings.dialogue, {1, 1, 2}}, {&settings.voices, {0, 0, 1}}, {&settings.known_color, {0, 0, 1}}, {&settings.cubits, {0, 0, 1}}, {&settings.map_live, {0, 0, 1}}, {&settings.item_icons, {0, 0, 1}}};
-static const Part look_parts[] = {{&settings.new_picture, {0, 1}}, {&settings.aspect, {5, 0}}, {&settings.resolution, {1, 0}}, {&settings.motion, {0, 1}}, {&settings.samples, {1, 4}}, {&settings.finer, {1, 4}},
-    {&settings.depth, {0, 1}}, {&settings.reach, {0, 1}}};
+/* What a preset sets: everything but what belongs to the player and the computer (discs, language, window, volumes, brightness, sensitivity, vibration, keybinds).
+ * In the order of presets[]. PS1, Saturn and PS2 are like the first one wherever their version has nothing of its own. */
+enum { PRESETS = 5 };
+typedef struct { int *at, is[PRESETS]; } Part;
+static const Part parts[] = {
+    /* the version */
+    {&settings.ruleset, {0, 0, 0, 1, 0}}, {&settings.saturn_light, {1, 1, 0, 1, 0}}, {&settings.grates, {0, 0, 0, 1, 0}}, {&settings.saturn_films, {0, 0, 0, 1, 0}}, {&settings.film_sound, {1, 1, 0, 1, 1}},
+    {&settings.dialogue, {1, 2, 1, 1, 2}}, {&settings.voices, {0, 1, 0, 0, 1}}, {&settings.known_color, {0, 1, 0, 0, 1}}, {&settings.cubits, {0, 1, 0, 0, 1}}, {&settings.map_live, {1, 1, 0, 0, 1}},
+    {&settings.item_icons, {0, 1, 0, 0, 1}}, {&settings.cut_items, {0, 1, 0, 0, 0}},
+    /* the picture */
+    {&settings.new_picture, {1, 1, 1, 1, 1}}, {&settings.aspect, {0, 0, 0, 0, 0}}, {&settings.resolution, {0, 0, 0, 0, 0}}, {&settings.view, {53, 65, 53, 53, 53}}, {&settings.motion, {1, 1, 1, 1, 1}},
+    {&settings.samples, {4, 8, 4, 4, 4}}, {&settings.finer, {4, 16, 4, 4, 4}}, {&settings.depth, {1, 1, 1, 1, 1}}, {&settings.reach, {2, 2, 1, 2, 1}}, {&settings.fog, {100, 100, 100, 100, 100}},
+    {&settings.smooth_pictures, {0, 0, 0, 0, 0}}, {&settings.smooth, {0, 0, 0, 0, 0}},
+    {&settings.corners, {0, 60, 0, 0, 0}}, {&settings.deeper, {0, 0, 0, 0, 0}}, {&settings.edges, {0, 60, 0, 0, 35}}, {&settings.grain, {0, 20, 0, 0, 25}}, {&settings.colors_apart, {0, 55, 0, 0, 0}},
+    {&settings.television, {0, 0, 0, 0, 0}},
+    /* how it plays */
+    {&settings.modern, {1, 1, 1, 1, 1}}, {&settings.look, {0, 1, 0, 0, 0}}, {&settings.quick_throw, {0, 1, 0, 0, 0}}, {&settings.menu_memory, {1, 1, 1, 1, 1}}, {&settings.skip_films, {1, 1, 1, 1, 1}},
+    {&settings.old_suspends, {0, 0, 0, 0, 0}}, {&settings.fixes, {1, 1, 1, 1, 1}}, {&settings.missable, {1, 1, 1, 1, 1}}, {&settings.film_words, {1, 1, 1, 1, 1}},
+};
+/* The setup's page of the graphics: as on the console, or not. */
+static const Part look_parts[] = {{&settings.new_picture, {0, 1}}, {&settings.aspect, {1, 0}}, {&settings.resolution, {1, 0}}, {&settings.motion, {0, 1}}, {&settings.samples, {1, 4}}, {&settings.finer, {1, 4}},
+    {&settings.depth, {0, 1}}, {&settings.reach, {0, 1}}, {&settings.view, {53, 53}}, {&settings.corners, {0, 0}}, {&settings.deeper, {0, 0}}, {&settings.edges, {0, 0}}, {&settings.grain, {0, 0}},
+    {&settings.colors_apart, {0, 0}}};
 #define COUNT(a) (int)(sizeof (a) / sizeof *(a))
 
 static int part_is(const Part *p, int k) {
     if (p->at == &settings.dialogue && p->is[k] == 1 && !dialogue_have(1) && dialogue_have(2)) {
         return 2;                               /* better than Japanese */
     }
+    if (p->at == &settings.dialogue && p->is[k] == 2 && !dialogue_have(2) && dialogue_have(1)) {
+        return 1;
+    }
     if (p->at == &settings.voices && p->is[k] == 1 && !dialogue_have(2) && dialogue_have(6)) {
         return 2;
     }
-    if (p->at == &settings.new_picture && !k) {
+    if (p == look_parts && !k) {
         return settings.saturn_light;           /* only the new renderer has that light; at 240p it looks nearly the same */
     }
-    if (p->at == &settings.reach && k) {
+    if (p->at == &settings.reach && p >= look_parts && p < look_parts + COUNT(look_parts) && k) {
         return settings.saturn_light ? 2 : 1;   /* the PlayStation's light shows nothing beyond the fog */
     }
     return p->is[k];
 }
 
-static int part_fits(const Part *p, int k) { return p->at == &settings.reach ? !*p->at == !k : *p->at == part_is(p, k); }
+/* (Discs come and go: what a preset would have with all of them is right too.) */
+static int part_fits(const Part *p, int k) { return *p->at == p->is[k] || *p->at == part_is(p, k); }
 
 static int parts_are(const Part *p, int count, int kinds) {     /* kinds = none of them */
     int i, k;
@@ -320,29 +342,71 @@ static int parts_are(const Part *p, int count, int kinds) {     /* kinds = none 
 }
 
 static void parts_set(const Part *p, int count, int k) {
-    int i;
+    int i, was = settings.modern;
     for (i = 0; i < count; i++) {
         *p[i].at = part_is(&p[i], k);
     }
-}
-
-static int preset_is(void) { return parts_are(parts, COUNT(parts), 3); }
-static int cards_are(int which) { return which == CARDS_PRESET ? preset_is() : which == CARDS_GRAPHICS ? parts_are(look_parts, COUNT(look_parts), 2) : settings.modern; }
-static int cards_count(int which) { return which == CARDS_PRESET ? 3 : 2; }
-
-static void cards_set(int which, int k) {
-    int classic = cards_are(CARDS_GRAPHICS) == 0;
-    if (which == CARDS_PRESET) {
-        parts_set(parts, COUNT(parts), k);
-        settings.new_picture = classic ? settings.saturn_light : settings.new_picture;
-        settings.reach = settings.reach ? settings.saturn_light ? 2 : 1 : 0;
-    } else if (which == CARDS_GRAPHICS) {
-        parts_set(look_parts, COUNT(look_parts), k);
-    } else if (settings.modern != k) {
-        settings.modern = k;
-        settings.look = k;                      /* only the modern ones can look up and down */
+    if (settings.modern != was) {
         settings_default_controls();
     }
+}
+
+static int preset_is(void) { return parts_are(parts, COUNT(parts), PRESETS); }
+static int cards_are(int which) { return which == CARDS_PRESET ? preset_is() : which == CARDS_GRAPHICS ? settings.new_picture && settings.resolution != 1 : settings.modern; }
+static int cards_count(int which) { return which == CARDS_PRESET ? PRESETS + (preset_is() == PRESETS) : 2; }        /* "Custom" is there while it is so */
+static int is_preset(const Row *r) { return r->kind == PRESET || r->kind == CARDS && r->low == CARDS_PRESET; }
+
+static void scheme_set(int modern) {
+    static int looked = 1;                      /* only the modern controls can look up and down; back to them it is as it was */
+    if (settings.modern) {
+        looked = settings.look;
+    }
+    settings.modern = modern;
+    settings.look = modern && looked;
+    settings_default_controls();
+}
+
+static void cards_set(int which, int k) {
+    if (which == CARDS_PRESET) {
+        parts_set(parts, COUNT(parts), k);
+    } else if (which == CARDS_GRAPHICS) {
+        static int before[COUNT(look_parts)];   /* back from the original picture everything is as it was */
+        int i;
+        if (cards_are(which) == k) {
+            return;
+        }
+        for (i = 0; i < COUNT(look_parts) && !k; i++) {
+            before[i] = *look_parts[i].at;
+        }
+        parts_set(look_parts, COUNT(look_parts), k);
+        for (i = 0; i < COUNT(look_parts) && k && before[4]; i++) {     /* (samples are never 0) */
+            *look_parts[i].at = before[i];
+        }
+    } else if (settings.modern != k) {
+        scheme_set(k);
+    }
+}
+
+/* A preset would take away what the player has set: that has to be asked for twice. */
+static int must_ask(const Row *r) {
+    if (!is_preset(r) || preset_is() < PRESETS || sure) {
+        sure = 0;
+        return 0;
+    }
+    sure = 1;
+    return 1;
+}
+
+static const char *card_name(int which, int k) { return which == CARDS_PRESET ? presets[k] : which == CARDS_GRAPHICS ? looks[k] : ways[k]; }
+
+/* Where a card begins: each is as wide as its name needs, and all of them together fill the line. */
+static int card_at(int which, int k) {
+    int i, n = cards_count(which), all = 0, before = 0;
+    for (i = 0; i < n; i++) {
+        all += pixel_wide(card_name(which, i));
+        before += i < k ? pixel_wide(card_name(which, i)) : 0;
+    }
+    return CARD_LEFT + (n == 2 ? k * CARD_ROOM / 2 : k * (CARD_ROOM - all) / n + before);
 }
 
 /* Does this choice need a disc that is not there? */
@@ -358,7 +422,7 @@ static int needs_disc(const Row *r) {
 
 static void setup_rows(void) {
     static const Row cards[3] = {{"", "", 0, CARDS, CARDS_PRESET}, {"", "", 0, CARDS, CARDS_GRAPHICS}, {"", "", 0, CARDS, CARDS_CONTROLS}};
-    static const int *const graphics_at[] = {&settings.fullscreen, &settings.new_picture, &settings.aspect, &settings.resolution, &settings.view, &settings.motion, &settings.samples, &settings.finer, &settings.depth, &settings.reach},
+    static const int *const graphics_at[] = {&settings.fullscreen, &settings.aspect, &settings.resolution, &settings.view, &settings.motion, &settings.samples, &settings.reach, &settings.corners, &settings.edges, &settings.grain},
         *const preset_at[] = {&settings.ruleset, &settings.saturn_light, &settings.grates, &settings.saturn_films, &settings.film_sound, &settings.dialogue, &settings.voices, &settings.known_color, &settings.cubits, &settings.map_live},
         *const control_at[] = {&settings.look, &settings.mouse_speed, &settings.mouse_invert, &settings.stick_speed};
     static const struct { const int *const *at; int count, kind; Row *to; } made[] = {{graphics_at, COUNT(graphics_at), CARDS_GRAPHICS, setup_graphics}, {preset_at, COUNT(preset_at), CARDS_PRESET, setup_presets},
@@ -393,10 +457,10 @@ static void change(const Row *r, int by, int round) {
         return;                                 /* there is no Japanese on it */
     }
     if (r->kind == SWITCH || r->kind == OTHER_KEYS) {
-        *r->at = !*r->at;
         if (r->kind == OTHER_KEYS) {
-            settings.look = settings.modern;
-            settings_default_controls();
+            scheme_set(!settings.modern);
+        } else {
+            *r->at = !*r->at;
         }
         if (r->at == &settings.look && !settings.modern) {
             settings.look = 0;
@@ -406,7 +470,10 @@ static void change(const Row *r, int by, int round) {
         *r->at = *r->at < r->low ? r->low : *r->at > r->high ? r->high : *r->at;
     } else if (r->kind == PRESET || r->kind == CARDS) {
         int which = r->kind == PRESET ? CARDS_PRESET : r->low, is = cards_are(which);
-        n = cards_count(which);
+        if (must_ask(r)) {
+            return;
+        }
+        n = which == CARDS_PRESET ? PRESETS : 2;
         i = is == n ? by > 0 ? 0 : n - 1 : is + by;
         cards_set(which, i < 0 ? 0 : i >= n ? round ? 0 : n - 1 : i);
     } else if (r->kind == DOUBLED) {
@@ -443,8 +510,6 @@ static void choose(void) {
             warp_ask(r->kind == WARP ? r->low : WARP_FLOOR, r->at == &warp_below ? 300 + warp_below : warp_to);
             menu_toggle();
         }
-    } else if (!setup && r->kind == ENGLISH_DISC) {
-        host_choose_other(r->low);
     } else if (r->kind == GAME_DISC || r->kind == ENGLISH_DISC) {
         int was = preset_is();
         if (r->kind == GAME_DISC) {
@@ -452,7 +517,7 @@ static void choose(void) {
         } else {
             host_choose_other(r->low);
         }
-        if (was < 3) {                          /* the same preset can mean another translation now */
+        if (was < PRESETS) {                          /* the same preset can mean another translation now */
             cards_set(CARDS_PRESET, was);
         }
     } else if (r->kind == NEXT || (r->kind == FINISH && !host_game_disc())) {
@@ -493,7 +558,9 @@ static void move(int x, int y) {
         ask.at = (ask.at + y + ask.count) % ask.count;
         return;
     }
-    sure = 0;
+    if (!x || !in_rows || !is_preset(now())) {
+        sure = 0;
+    }
     if (y && !in_rows) {
         section = (section + y + pages()) % pages();
         row = first = 0;
@@ -610,8 +677,11 @@ static void pointed(int click) {
             in_rows = 1;
             column = now()->kind == KEY ? mouse_x >= KEYS_PAD - 6 : column;
             if (click && now()->kind == CARDS) {
-                int n = cards_count(now()->low), k = (mouse_x - CARD_LEFT) * n / CARD_ROOM;
-                if (mouse_x >= CARD_LEFT && k < n) {
+                int n = cards_count(now()->low), k = n;
+                while (k && mouse_x < card_at(now()->low, k)) {
+                    k--;
+                }
+                if (mouse_x >= CARD_LEFT && k < (now()->low == CARDS_PRESET ? PRESETS : n) && !must_ask(now())) {
                     cards_set(now()->low, k);
                     video_apply();
                 }
@@ -831,10 +901,10 @@ static void ask_draw(void) {
 }
 
 static void cards_draw(const Row *r, int y, int is) {
-    int n = cards_count(r->low), at = cards_are(r->low), i, k, wide = CARD_ROOM / n;
+    int n = cards_count(r->low), at = cards_are(r->low), i, k;
     for (i = 0; i < n; i++) {
-        const char *name = r->low == CARDS_PRESET ? presets[i] : looks[i];
-        int x = CARD_LEFT + i * wide, w = wide - 4;
+        const char *name = card_name(r->low, i);
+        int x = card_at(r->low, i), w = card_at(r->low, i + 1) - x - 4;
         unsigned edge = i == at ? is ? PIXEL_RED : PIXEL_WHITE : 0x524273ff;
         pixel_box(x, y, w, 21, i == at ? 0x3a2c50ff : 0x15121cff);
         for (k = 0; k < 2; k++) {
@@ -845,7 +915,13 @@ static void cards_draw(const Row *r, int y, int is) {
     }
 }
 
-static const char *help_now(void) { return now()->kind == CARDS ? card_helps[now()->low][cards_are(now()->low)] : now()->help; }
+static int loses(void) { return in_rows && is_preset(now()) && preset_is() == PRESETS; }
+static const char *help_now(void) {
+    if (loses()) {
+        return sure ? "Press again to confirm. Your current settings will be lost." : "Changing the preset will lose your current settings.";
+    }
+    return is_preset(now()) ? card_helps[CARDS_PRESET][preset_is()] : now()->kind == CARDS ? card_helps[now()->low][cards_are(now()->low)] : now()->help;
+}
 
 static void row_draw(const Row *r, int y, int is) {
     unsigned color = is ? PIXEL_RED : PIXEL_WHITE;
@@ -860,7 +936,7 @@ static void row_draw(const Row *r, int y, int is) {
     if (r->kind == SWITCH || r->kind == NAMED || r->kind == OTHER_KEYS) {
         value = r->names[r->at == &settings.english && disc_is_patched() ? 1 : *r->at];
     } else if (r->kind == PRESET) {
-        value = presets[preset_is()];
+        value = is && sure ? "Press again to confirm" : presets[preset_is()];
     } else if (r->kind == CHOICE) {
         snprintf(say, sizeof say, "%d x %d", video_window_wide(), *r->at);
     } else if (r->kind == DOUBLED) {
@@ -949,7 +1025,10 @@ void menu_draw(SDL_Renderer *to) {
         if (first + fit() < page()->count) {
             arrow(WIDE - 18, UPPER + UPPER_HIGH - 11, 0);
         }
-        text_in_lines(SIDE_X + 13, help + 7, WIDE - 38, in_rows ? help_now() : setup ? "Up / Down: Page     Right / Enter: Select" : "Up / Down: Category     Right / Enter: Select     Esc / F1: Close", PIXEL_WHITE);
+        text_in_lines(SIDE_X + 13, help + 7, WIDE - 38, in_rows ? help_now() : setup ? "Up / Down: Page     Right / Enter: Select" : "Up / Down: Category     Right / Enter: Select     Esc / F1: Close", loses() ? PIXEL_RED : PIXEL_WHITE);
+        if (in_rows && now()->kind == PRESET) {
+            pixel_text(SIDE_X + 13, help + 37, settings.modern ? "Keeps volume, brightness, sensitivity, keybinds and window settings." : "Keeps volume, brightness, sensitivity and window settings. Resets keybinds.", PIXEL_GREY);
+        }
         if (is_keys() && !in_rows) {
             pixel_text(SIDE_X + 13, HELP + 22, "Menu keys cannot be changed.", PIXEL_GREY);
         }

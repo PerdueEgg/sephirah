@@ -95,7 +95,7 @@ Tests: `--warp "900 87 999"` puts the player on a free square (thousands: which 
 `render_scene_begin` presses the 3D view together across, so more of the world falls on the same 384 dots and the game's own tests at the edges stay right;
 the renderer's picture has more dots across and pulls it apart again. Creatures and smoke, which always face the camera, are pressed too (`render_job_run`).
 What is flat is pressed around the left edge (gauges), the middle (text, menus, map) or repeated (the sky); `render_group` tells them apart by the layer they are in.
-Films, the title and its menus are shown with square dots in the middle.
+Films, the title and its menus are shown with square dots in the middle. The disc's code still has the Saturn's switch between a 4:3 and a 16:9 television (`game_program`, 0x8010ba1e), but no code that sets it was found, and forcing it on does not change the picture.
 
 More of the world needs more room: the faces of the world go into memory behind the console's (`MORE_START`), which the drawing lists can still point to, and
 the list of models is another one (`render_scene_begin`, `render_job_run`).
@@ -205,7 +205,7 @@ changes. `port/sdk/cd.c` can put the Saturn's sound in the place of the film's o
 window and lays it over the finished picture, and `port/host/video.c` keeps the game waiting inside the blank of a picture until they are closed: the
 game does not notice. `port/host/settings.c` keeps them in `sephirah.ini`.
 
-The setup of the first start is the same menu with other pages (`steps` in `port/host/menu.c`). `setup` in `port/host/main.c` runs it before the game: when `sephirah.ini` has neither a disc nor `setup=1`, when it has `setup=0` (written by *Setup Guide*), or with `--setup`. What a preset sets is one table, `parts`.
+The setup of the first start is the same menu with other pages (`steps` in `port/host/menu.c`). `setup` in `port/host/main.c` runs it before the game: when `sephirah.ini` has neither a disc nor `setup=1`, when it has `setup=0` (written by *Setup Guide*), or with `--setup`. What a preset sets is one table, `parts` (one column a preset); an option that is not in it is personal and stays. What the setup's *Original* and *Enhanced* set is `look_parts`.
 
 The question for the ruleset is not a part of them: `port/sdk/ruleset.c` is a screen of the title program itself, with the program's own frames, that stands before `name_screen`.
 
