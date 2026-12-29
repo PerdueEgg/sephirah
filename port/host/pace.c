@@ -38,7 +38,7 @@ void pace_game(int begins) {
         begun = 0;
     }
 }
-void pace_not(Uint64 time) { worked += time; }
+void pace_not(unsigned long long time) { worked += time; }
 
 /* the menu was open, or a file was loaded: that says nothing */
 void pace_begin(void) {

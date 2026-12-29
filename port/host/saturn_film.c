@@ -1,4 +1,5 @@
 /* The Saturn version's films (.CAK): Sega's FILM files with Cinepak pictures and CRI's ADX sound, read from the player's own disc image. Written from the formats' descriptions. */
+#include <stdio.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>

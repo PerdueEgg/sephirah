@@ -7,7 +7,7 @@
 #define BLOCK 0x2000
 static unsigned char *slots[SAVE_SLOTS];
 
-static void name_of(char *path, int size, int slot) { snprintf(path, size, "%s\\saves\\slot%02d.sav", host_folder(), slot + 1); }
+static void name_of(char *path, int size, int slot) { snprintf(path, size, "%s" SLASH "saves" SLASH "slot%02d.sav", host_folder(), slot + 1); }
 
 /* which: 0 = awakening, 1 = suspended. The place in memory, also if nothing is in it yet */
 EITHER_SIDE unsigned char *slot_block(int slot, int which) {
@@ -49,7 +49,7 @@ EITHER_SIDE int slot_store(int slot) {
     if (!both[0] && !both[BLOCK]) {
         return DeleteFileA(path) || GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND;
     }
-    snprintf(beside, sizeof beside, "%s\\saves", host_folder());
+    snprintf(beside, sizeof beside, "%s" SLASH "saves", host_folder());
     CreateDirectoryA(beside, 0);
     snprintf(beside, sizeof beside, "%s.new", path);
     f = fopen(beside, "wb");

@@ -43,7 +43,7 @@ static FILE *second_track(const char *path) {
         }
     }
     while (p && *p && (*p < '1' || *p > '9')) {
-        p = *p == '\\' || *p == '.' ? 0 : p + 1;
+        p = *p == '\\' || *p == '/' || *p == '.' ? 0 : p + 1;
     }
     if (!p || *p != '1' || p[1] >= '0' && p[1] <= '9') {
         return 0;

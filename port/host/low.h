@@ -5,6 +5,19 @@
  * EITHER_SIDE (tools/build.py) stands before each function that one side has and the other calls: how arguments are handed over differs between the two. */
 #include <stdlib.h>
 #include <string.h>
+#ifdef __linux__                                /* port/linux/windows.h has what of Windows is used */
+#define SLASH "/"
+#define DRIVE 0
+#include <stdio.h>
+#include <strings.h>
+#define _fseeki64 fseeko
+#define _ftelli64 ftello
+#define _stricmp strcasecmp
+#define _strnicmp strncasecmp
+#else
+#define SLASH "\\"
+#define DRIVE 2                                 /* letters before a path: "C:" */
+#endif
 #if defined(_WIN64) || defined(__x86_64__)
 #define WIDE_POINTERS 1
 void *low_malloc(size_t size);

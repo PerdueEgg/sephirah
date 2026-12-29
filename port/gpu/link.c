@@ -8,5 +8,5 @@ const uint32_t *gpu_link_resolve(uint32_t link, const void *from) {
         gpu_stats.bad_links++;
         return 0;
     }
-    return (const uint32_t *)(0x80000000u | link);
+    return (const uint32_t *)(size_t)(0x80000000u | link);
 }

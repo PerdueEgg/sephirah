@@ -15,3 +15,4 @@ sephirah.ini
 sephirah.log
 *.mcd
 /build64/
+/build-linux/

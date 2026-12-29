@@ -114,7 +114,7 @@ static int bind_read(int slot, const char *text) {
 
 static const char *file(void) {
     static char name[MAX_PATH + 16];
-    snprintf(name, sizeof name, "%s\\sephirah.ini", host_folder());
+    snprintf(name, sizeof name, "%s" SLASH "sephirah.ini", host_folder());
     return name;
 }
 

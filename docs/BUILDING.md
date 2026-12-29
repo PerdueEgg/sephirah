@@ -31,6 +31,17 @@ python3 tools/build.py --bits 64
 
 The result is in `build64/`. `SEPHIRAH_GAME_CC` names another GCC for the game's side.
 
+### The Linux program
+
+```
+python3 tools/build.py --linux
+```
+
+It needs GCC (`gcc`, `libc6-dev`) and SDL 3 for Linux in `third_party/SDL3/x86_64-linux/` (`include/SDL3`, `lib/libSDL3.so.0` and a link `lib/libSDL3.so` to it) or named with `--sdl`. The result is in `build-linux/`.
+
+A program built this way asks for a C library as new as the one it was built with. To let it run on older systems too, name a folder with an older system's files in `SEPHIRAH_SYSROOT`; the releases use the
+packages of Ubuntu 20.04, for SDL as well.
+
 `build/missing.txt` lists functions of the game that something calls and that neither the decompilation nor the port has.
 When the game calls one, the program writes its name to `sephirah.log`, returns 0 for it and goes on.
 
@@ -71,4 +82,3 @@ F1, **Cheats** is for testing and exploring:
 
 Items and levels are part of your game and are saved with it.
 
-`packaging/linux/sephirah.sh` goes into the release folder beside `sephirah.exe` (with its executable bit). It starts the program with Wine, or with Proton through umu-launcher.

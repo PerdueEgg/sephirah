@@ -47,7 +47,7 @@ void host_again(int setup) {
     char name[MAX_PATH + 16], line[MAX_PATH + 2];
     STARTUPINFOA how = {sizeof how};
     PROCESS_INFORMATION what;
-    snprintf(name, sizeof name, "%s\\sephirah.ini", folder);
+    snprintf(name, sizeof name, "%s" SLASH "sephirah.ini", folder);
     WritePrivateProfileStringA("sephirah", setup ? "setup" : "disc", setup ? "0" : "", name);        /* asks for it again */
     fclose(log_file);
     log_file = 0;
@@ -223,14 +223,14 @@ static LONG CALLBACK crashed(EXCEPTION_POINTERS *e) {
     if ((r->ExceptionCode & 0xf0000000) != 0xc0000000 || once++) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
-    host_log("crash %08lx at %p, address %p", r->ExceptionCode, r->ExceptionAddress, r->NumberParameters > 1 ? (void *)r->ExceptionInformation[1] : 0);
+    host_log("crash %08x at %p, address %p", (unsigned)r->ExceptionCode, r->ExceptionAddress, r->NumberParameters > 1 ? (void *)r->ExceptionInformation[1] : 0);
     for (i = 0; i < 400 && n < 24 && !IsBadReadPtr(stack + i, sizeof *stack); i++) {
         if (stack[i] > from && stack[i] < from + 0x300000) {
             host_log("  %08x", (unsigned)stack[i]);
             n++;
         }
     }
-    snprintf(text, sizeof text, "The game crashed (%08lx at %p).\nSee sephirah.log for details.", r->ExceptionCode, r->ExceptionAddress);
+    snprintf(text, sizeof text, "The game crashed (%08x at %p).\nSee sephirah.log for details.", (unsigned)r->ExceptionCode, r->ExceptionAddress);
     host_end(text);
     return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -245,7 +245,7 @@ static char line_unused[1200];
 static int setup_wanted(void) {
     char ini[MAX_PATH + 16], path[4];
     int done;
-    snprintf(ini, sizeof ini, "%s\\sephirah.ini", folder);
+    snprintf(ini, sizeof ini, "%s" SLASH "sephirah.ini", folder);
     done = GetPrivateProfileIntA("sephirah", "setup", -1, ini);
     GetPrivateProfileStringA("sephirah", "disc", "", path, sizeof path, ini);
     return options.setup || !options.frames && !options.disc && (!done || done < 0 && !path[0]);
@@ -286,7 +286,7 @@ static void others_find(int again);
 static void disc_choose(void) {
     static char path[1024];
     char ini[MAX_PATH + 16], why[1200] = "";
-    snprintf(ini, sizeof ini, "%s\\sephirah.ini", folder);
+    snprintf(ini, sizeof ini, "%s" SLASH "sephirah.ini", folder);
     if (options.disc) {
         if (!disc_open(options.disc, why, sizeof why)) {
             host_end(why);
@@ -323,7 +323,7 @@ static const char *const other_names[] = {"fan_disc", "remake_disc", "saturn_dis
 static void other_keep(int which) {
     char ini[MAX_PATH + 16];
     if (!options.frames) {
-        snprintf(ini, sizeof ini, "%s\\sephirah.ini", folder);
+        snprintf(ini, sizeof ini, "%s" SLASH "sephirah.ini", folder);
         WritePrivateProfileStringA("sephirah", other_names[which - 1], dialogue_where(which), ini);
     }
 }
@@ -344,14 +344,14 @@ static void look_in(const char *place, int deeper) {
     WIN32_FIND_DATAA f;
     HANDLE h;
     int which;
-    snprintf(name, sizeof name, "%s\\*", place);
+    snprintf(name, sizeof name, "%s" SLASH "*", place);
     h = FindFirstFileA(name, &f);
     if (h == INVALID_HANDLE_VALUE) {
         return;
     }
     do {
         const char *end = strrchr(f.cFileName, '.');
-        snprintf(name, sizeof name, "%s\\%s", place, f.cFileName);
+        snprintf(name, sizeof name, "%s" SLASH "%s", place, f.cFileName);
         if (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
             if (deeper && f.cFileName[0] != '.') {
                 look_in(name, 0);
@@ -379,7 +379,7 @@ static void look_around(const char *ini);
 static void others_find(int again) {
     char ini[MAX_PATH + 16], path[1024];
     int which;
-    snprintf(ini, sizeof ini, "%s\\sephirah.ini", folder);
+    snprintf(ini, sizeof ini, "%s" SLASH "sephirah.ini", folder);
     for (which = 1; which <= 6 && !again; which++) {
         if (options.other[which - 1]) {
             dialogue_open(which, options.other[which - 1]);
@@ -411,8 +411,8 @@ static void look_around(const char *ini) {
     char *cut;
     snprintf(place, sizeof place, "%s", folder);
     look_in(place, 0);
-    cut = strrchr(place, '\\');
-    if (cut && cut > place + 2) {               /* not a whole drive */
+    cut = strrchr(place, SLASH[0]);
+    if (cut && cut > place + DRIVE) {               /* not a whole drive */
         *cut = 0;
         look_in(place, 1);
     }
@@ -421,12 +421,12 @@ static void look_around(const char *ini) {
     } else {
         GetPrivateProfileStringA("sephirah", "disc", "", place, sizeof place, ini);
     }
-    cut = strrchr(place, '\\');
-    if (cut && cut > place + 2) {
+    cut = strrchr(place, SLASH[0]);
+    if (cut && cut > place + DRIVE) {
         *cut = 0;
         look_in(place, 0);
-        cut = strrchr(place, '\\');
-        if (cut && cut > place + 2) {
+        cut = strrchr(place, SLASH[0]);
+        if (cut && cut > place + DRIVE) {
             *cut = 0;
             look_in(place, 1);
         }
@@ -477,7 +477,7 @@ int host_choose_other(int which) {
 static void setup(void) {
     char ini[MAX_PATH + 16], path[1024];
     int had;
-    snprintf(ini, sizeof ini, "%s\\sephirah.ini", folder);
+    snprintf(ini, sizeof ini, "%s" SLASH "sephirah.ini", folder);
     setting_up = 1;
     GetPrivateProfileStringA("sephirah", "disc", "", path, sizeof path, ini);
     had = path[0] != 0;
@@ -515,10 +515,10 @@ static void begin(void) {
     /* before anything else can take the place */
     k = memory_start();
     GetModuleFileNameA(0, folder, sizeof folder);
-    *strrchr(folder, '\\') = 0;
-    snprintf(name, sizeof name, "%s\\sephirah.log", folder);
+    *strrchr(folder, SLASH[0]) = 0;
+    snprintf(name, sizeof name, "%s" SLASH "sephirah.log", folder);
     log_file = fopen(name, "w");
-    host_log("Sephirah %s, %d bits", SEPHIRAH_VERSION, (int)sizeof(void *) * 8);
+    host_log("Sephirah %s, %d bits, %s", SEPHIRAH_VERSION, (int)sizeof(void *) * 8, SLASH[0] == '/' ? "Linux" : "Windows");
     for (i = 1; i < (unsigned)argc; i++) {
         if (!strcmp(argv[i], "--disc") && i + 1 < (unsigned)argc) {
             options.disc = argv[++i];

@@ -162,8 +162,12 @@ char *low_strdup(const char *text) {
 }
 
 void low_stack(void (*go)(void)) {
-    size_t from = AT, to = AT + STACK;          /* Windows wants to know where the stack is */
+    size_t from = AT, to = AT + STACK;
+#ifdef __linux__
+    __asm__ volatile("movq %1, %%rsp\n\tsubq $32, %%rsp\n\tcall *%2\n\tud2" : : "r"(from), "r"(to), "b"(go) : "memory");
+#else                                           /* Windows wants to know where the stack is */
     __asm__ volatile("movq %1, %%gs:8\n\tmovq %0, %%gs:16\n\tmovq %0, %%gs:0x1478\n\tmovq %1, %%rsp\n\tsubq $32, %%rsp\n\tcall *%2\n\tud2" : : "r"(from), "r"(to), "b"(go) : "memory");
+#endif
     __builtin_unreachable();
 }
 #endif

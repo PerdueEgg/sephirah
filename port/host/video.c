@@ -32,6 +32,7 @@ int video_window_wide(void) {
 }
 
 int video_start(void) {
+    SDL_SetAppMetadata("Sephirah", SEPHIRAH_VERSION, "io.github.perdueegg.sephirah");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         host_log("SDL: %s", SDL_GetError());
         return 0;
@@ -45,6 +46,9 @@ int video_start(void) {
     if (window) {
         modern = render_start(window);
         if (modern) {
+#ifdef __linux__
+            host_log("shown through %s", SDL_GetCurrentVideoDriver());
+#endif
             next = SDL_GetTicksNS();
             return 1;
         }

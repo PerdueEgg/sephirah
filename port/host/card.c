@@ -48,7 +48,7 @@ EITHER_SIDE unsigned char *card_open(void) {
         return state == 1 ? card : 0;
     }
     state = 1;
-    snprintf(path, sizeof path, "%s\\baroque.mcd", host_folder());
+    snprintf(path, sizeof path, "%s" SLASH "baroque.mcd", host_folder());
     f = fopen(path, "rb");
     if (!f) {
         if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) {

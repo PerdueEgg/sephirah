@@ -24,7 +24,11 @@ What follows from that:
 - Whatever the game's side gets to see must lie below 4 GB: the program itself, the stack and what `malloc` gives (`port/host/low.c`).
 - The game's side cannot call the PC's C library, whose pointers have 8 bytes. The few functions it needs are in `port/wide/plain.c`; the mathematics is the host's (`port/host/plain.c`).
 
-Both programs play the same game from the same buttons and make the same sound, to the last bit, and draw the same pictures (a few dots may be one step brighter or darker). That is how changes to either are checked.
+**Linux.** The Linux program is made the same way, and there both sides hand over arguments alike. `as_linux` in `tools/build.py` brings the assembly into the form of Linux's assembler. The host's side stays as it is written
+for Windows: `port/linux/windows.h` and `windows.c` give it the few functions of Windows that it uses (memory at fixed places, `sephirah.ini`, files, dialogs, what happens at a division by 0), made of Linux's own and SDL's.
+Paths on the PC are put together with `SLASH`; the backslashes that are left belong to the names on the discs.
+
+All of them play the same game from the same buttons and make the same sound, to the last bit, and draw the same pictures (a few dots may be one step brighter or darker). That is how changes to either are checked.
 
 ## The game's code
 

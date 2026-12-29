@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds sephirah.exe with MinGW: python tools/build.py [--bits 64] [--sdl DIR]
+"""Builds sephirah.exe with MinGW: python tools/build.py [--bits 64] [--sdl DIR]; and sephirah for Linux with GCC: python3 tools/build.py --linux
 
 The game's own C comes from the decompilation (decomp/), as it is. The program keeps the console's memory at the console's addresses, filled from the player's
 disc, and the game's code uses the variables and tables there. So every name of the game means an address in that memory:
@@ -27,6 +27,7 @@ MAIN = {}
 # The game's side is compiled for x32: instructions of 64 bits, pointers of 4 bytes. Only Linux's GCC can do that, so what it makes is brought into the form of the 32-bit MinGW, which the rest
 # of this file knows, and at last into that of the 64-bit one.
 WIDE = False
+LINUX = False
 GAME_CC = os.environ.get('SEPHIRAH_GAME_CC') or 'gcc'
 GAME_WIDE = '-mx32 -maddress-mode=short -fleading-underscore -fno-pic -fno-pie -mno-red-zone -fcf-protection=none -fno-stack-protector'.split()
 # functions of the C library -> who does it there (port/wide/plain.c, port/host/plain.c)
@@ -52,12 +53,28 @@ def as_mingw(asm):
         out.append(re.sub(r'(?<![\w.])\.L(\w+)', r'L\1', l))
     return '\n'.join(out)
 
+def as_linux(lines):
+    """from the form of the 64-bit MinGW into that of Linux's assembler"""
+    out = []
+    for l in lines:
+        if re.match(r'\s*\.def\b', l): continue
+        if re.match(r'\s*\.section\s+\.rdata', l): l = '\t.section .rodata'
+        m = re.match(r'\s*\.lcomm\s+([\w.$]+)\s*,\s*(\d+)\s*(?:,\s*(\d+))?', l)
+        if m: out.append('\t.local\t' + m[1]); l = '\t.comm\t%s,%s,%s' % (m[1], m[2], m[3] or 16)
+        else:
+            m = re.match(r'\s*\.comm\s+([\w.$]+)\s*,\s*(\d+)\s*,\s*(\d+)', l)
+            if m: l = '\t.comm\t%s,%s,%d' % (m[1], m[2], 1 << int(m[3]))
+        l = re.sub(r'^(\s*(?:pushq|movq)\s+\$[ac]_[\w.]+(?:\+\d+)?)(?=\s*(?:,|$))', r'\1-4294967296', l)      # a number of 32 bits with a sign: the console's addresses are above 2 GB
+        out.append(l)
+    return out + ['\t.section .note.GNU-stack,"",@progbits']
+
 def assemble(lines, obj):
     s = obj[:-2] + '.s'
     if WIDE:
         lines = [l if re.match(r'\s*\.(ascii|string|incbin)', l) else re.sub(r'(?<![\w.%])_(?=\w)', '', re.sub(r'(?<![\w.%])L(?=[A-Z]*\d|[A-Za-z0-9_]+_[A-Z]*\d+\b)', '.L', l)) for l in lines]
         # an address and a number that go around 4 GB together, which the linker does not do
         lines = [re.sub(r'movl(\s+\$c_\w+)\+(\d+), (%e(\w\w))$', lambda m: 'movl%s, %s\n\tleal\t%s(%%r%s), %s' % (m[1], m[3], m[2], m[4], m[3]) if int(m[2]) > 1 << 30 else m[0], l) for l in lines]
+    if LINUX: lines = as_linux(lines)
     open(s, 'w').write('\n'.join(lines) + '\n'); run([CC, '-c', '-o', obj, s])
 
 def run(a, **k):
@@ -235,15 +252,20 @@ def sides_checked(game, host):
     if bad: sys.exit('called from the other side, but not marked EITHER_SIDE: ' + ' '.join(sorted(bad)))
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('--sdl'); a.add_argument('--bits', type=int, default=32, choices=(32, 64)); a = a.parse_args()
-    global WIDE, CC, NM, OUT, HOST, WIDE_HEADERS
-    if a.bits == 64:
+    a = argparse.ArgumentParser(); a.add_argument('--sdl'); a.add_argument('--bits', type=int, default=32, choices=(32, 64)); a.add_argument('--linux', action='store_true'); a = a.parse_args()
+    global WIDE, LINUX, CC, NM, OUT, HOST, WIDE_HEADERS
+    if a.bits == 64 or a.linux:
         WIDE = True; CC = os.environ.get('SEPHIRAH_CC') or 'x86_64-w64-mingw32-gcc'; NM = CC[:-3] + 'nm'; OUT = os.path.join(ROOT, 'build64'); HOST = [x for x in HOST if x != '-mstackrealign'] + ['-mno-red-zone', '-fno-asynchronous-unwind-tables', '-fno-unwind-tables', '-Werror=int-to-pointer-cast', '-Werror=pointer-to-int-cast']
         # the headers of Linux's C library: all that is missing for x32 is an empty file
         w = os.path.join(OUT, 'headers'); os.makedirs(os.path.join(w, 'gnu'), exist_ok=True); open(os.path.join(w, 'gnu', 'stubs-x32.h'), 'w').close()
         WIDE_HEADERS = ['-isystem', w, '-isystem', '/usr/include/x86_64-linux-gnu']
-    HOST = HOST + ['-DEITHER_SIDE=' + ('__attribute__((sysv_abi))' if WIDE else ''), '-include', os.path.join(ROOT, 'port', 'host', 'low.h')]
-    a.sdl = a.sdl or os.path.join(ROOT, 'third_party', 'SDL3', '%s-w64-mingw32' % ('x86_64' if WIDE else 'i686'))
+    if a.linux:                                 # both sides hand over arguments the same way there
+        LINUX = True; CC = os.environ.get('SEPHIRAH_CC') or 'gcc'; NM = 'nm'; OUT = os.path.join(ROOT, 'build-linux'); HOST = HOST + ['-fno-pic', '-fno-pie', '-fcf-protection=none', '-D_FILE_OFFSET_BITS=64', '-D_GNU_SOURCE', '-Werror=implicit-function-declaration', '-I' + os.path.join(ROOT, 'port', 'linux')]
+        # an older system's C library to build against (its files under this folder), so that the program also runs there
+        old = os.environ.get('SEPHIRAH_SYSROOT'); libraries = ['--sysroot=' + old, *[x + os.path.join(old, d, 'x86_64-linux-gnu') for x in ('-B', '-L') for d in ('usr/lib', 'lib')]] if old else []
+        HOST = HOST + libraries[:1]
+    HOST = HOST + ['-DEITHER_SIDE=' + ('__attribute__((sysv_abi))' if WIDE and not LINUX else ''), '-include', os.path.join(ROOT, 'port', 'host', 'low.h')]
+    a.sdl = a.sdl or os.path.join(ROOT, 'third_party', 'SDL3', 'x86_64-linux' if LINUX else '%s-w64-mingw32' % ('x86_64' if WIDE else 'i686'))
     o = os.path.join(OUT, 'obj'); shutil.rmtree(o, ignore_errors=True); os.makedirs(o); jobs = []; have = {i: set() for i in PROGRAMS}; used = {}
     image = {i: dict(kv for f in files for kv in symbols(f).items()) for i, files in PROGRAMS.items()}
     MAIN.update(image['main'])
@@ -300,7 +322,7 @@ def main():
     open(gen, 'w').write('/* made by tools/build.py */\n#include "host.h"\n' + ''.join('extern void n_%s(void);\n' % n for n in sorted(decl)) + '\n'.join(t) + '\n')
     _ = '' if WIDE else '_'
     ld = os.path.join(o, 'console.ld'); open(ld, 'w').write(''.join('%s%s = 0x%08x;\n' % (_, k, v[1]) for k, v in sorted(used.items())) + ''.join('%sa_%08x = 0x%08x;\n' % (_, v, v) for v in sorted(addresses)))
-    host = [f for d in ('host', 'text', 'render', 'gpu', 'mdec', 'spu') for f in sorted(glob.glob(os.path.join(ROOT, 'port', d, '*.c')))] + [os.path.join(ROOT, 'port', 'gte', 'gte.c'), os.path.join(ROOT, 'port', 'gte', 'libgte.c'), gen]
+    host = [f for d in ('host', 'text', 'render', 'gpu', 'mdec', 'spu') for f in sorted(glob.glob(os.path.join(ROOT, 'port', d, '*.c')))] + [os.path.join(ROOT, 'port', 'gte', 'gte.c'), os.path.join(ROOT, 'port', 'gte', 'libgte.c'), gen] + ([os.path.join(ROOT, 'port', 'linux', 'windows.c')] if LINUX else [])
     def h(f):
         obj = os.path.join(o, 'host_' + os.path.basename(f)[:-2] + '.o')
         other = ['-D%s=stgte_%s' % (n, n) for n in 'rsin rcos ratan2 SquareRoot0 InitGeom MulMatrix TransposeMatrix ApplyMatrix RotMatrix SetTransMatrix'.split()] if f.endswith('libgte.c') else []
@@ -310,12 +332,17 @@ def main():
     assemble(('\t.section .rdata,"dr"\n' + ''.join('\t.globl _text_%s, _text_%s_end\n_text_%s:\n\t.incbin "%s"\n_text_%s_end:\n\t.byte 0\n' % (
         n, n, n, os.path.join(ROOT, 'port', 'text', n + '.txt').replace('\\', '/'), n) for n in ('english', 'dialogue', 'patched', 'voices_japanese'))
         + '\t.globl _text_menu_font\n_text_menu_font:\n\t.incbin "%s"\n' % os.path.join(ROOT, 'third_party', 'fonts', 'menu.ttf').replace('\\', '/')).split('\n'), blob); hosts.append(blob)
-    if WIDE: sides_checked([j[2] for j in jobs + sdk] + floors, hosts)
+    if WIDE and not LINUX: sides_checked([j[2] for j in jobs + sdk] + floors, hosts)
     exe = os.path.join(OUT, 'sephirah.exe')
-    run([CC, '-o', exe, *[j[2] for j in jobs + sdk], *floors, *hosts, ld, '-L' + os.path.join(a.sdl, 'lib'), '-lSDL3', '-lcomdlg32', '-static-libgcc', '-Wl,--allow-multiple-definition',      # item_text (inline in include/item.h) is in several units
+    if LINUX:
+        exe = exe[:-4]
+        run([CC, '-o', exe, *[j[2] for j in jobs + sdk], *floors, *hosts, ld, *libraries, '-L' + os.path.join(a.sdl, 'lib'), '-lSDL3', '-lpthread', '-lm', '-static-libgcc', '-no-pie', '-Wl,-Ttext-segment=0x10000000', '-Wl,-z,muldefs', '-Wl,-z,noexecstack',
+             '-Wl,-rpath,$ORIGIN', '-Wl,--disable-new-dtags', '-Wl,--allow-shlib-undefined'])
+        shutil.copy(os.path.join(a.sdl, 'lib', 'libSDL3.so.0'), OUT)
+    else: run([CC, '-o', exe, *[j[2] for j in jobs + sdk], *floors, *hosts, ld, '-L' + os.path.join(a.sdl, 'lib'), '-lSDL3', '-lcomdlg32', '-static-libgcc', '-Wl,--allow-multiple-definition',      # item_text (inline in include/item.h) is in several units
          *(['-Wl,--image-base,0x10000000', '-Wl,--disable-high-entropy-va', '-Wl,--disable-dynamicbase', '-Wl,--disable-reloc-section'] if WIDE else ['-Wl,--large-address-aware', '-Wl,--image-base,0x400000']),
          '-Wl,--disable-dynamicbase', '-Wl,--disable-reloc-section', '-Wl,--stack,0x800000', '-mwindows'])
-    shutil.copy(os.path.join(a.sdl, 'bin', 'SDL3.dll'), OUT)
+    if not LINUX: shutil.copy(os.path.join(a.sdl, 'bin', 'SDL3.dll'), OUT)
     print('%s: %d functions, %d used and still missing (build/missing.txt)' % (exe, len(decl), len(missing)))
     open(os.path.join(OUT, 'missing.txt'), 'w').write('\n'.join(missing) + '\n')
 

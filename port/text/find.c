@@ -20,7 +20,7 @@ static void read(void) {
     size_t size = text_english_end - text_english;
     FILE *f;
     int room = 0;
-    snprintf(name, sizeof name, "%s\\english.txt", host_folder());
+    snprintf(name, sizeof name, "%s" SLASH "english.txt", host_folder());
     f = fopen(name, "rb");
     if (f) {
         fseek(f, 0, SEEK_END);
