@@ -1,4 +1,4 @@
-# Sephirah
+<p align="center"><img src="docs/logo.png" alt="Sephirah" width="680"></p>
 
 A PC port of **Baroque: Yuganda Mousou** (Sting, PlayStation, 1999), built on the
 [decompilation of the game](https://github.com/PerdueEgg/baroque-decomp). The aim is one version with the best of the
