@@ -7,6 +7,18 @@ two original ones: the PlayStation's additional content, with the Saturn's look 
 **You need your own copy of the game.** Nothing from the disc is in this repository or in the program: it reads
 everything from an image of the disc `SLPM-86341` or `SLPM-86328` (the limited edition, the same game; a `.cue` with its `.bin` files), either as it is or with the English patch 1.0.2 applied.
 
+## Screenshots
+
+| PS1 Original | Enhanced | Saturn Lighting |
+| :---: | :---: | :---: |
+| ![PS1 Original](docs/screenshots/town-ps1.jpg) | ![Enhanced](docs/screenshots/town-enhanced.jpg) | ![Saturn Lighting](docs/screenshots/town-saturn.jpg) |
+| ![PS1 Original](docs/screenshots/corridor-ps1.jpg) | ![Enhanced](docs/screenshots/corridor-enhanced.jpg) | ![Saturn Lighting](docs/screenshots/corridor-saturn.jpg) |
+| ![PS1 Original](docs/screenshots/arches-ps1.jpg) | ![Enhanced](docs/screenshots/arches-enhanced.jpg) | ![Saturn Lighting](docs/screenshots/arches-saturn.jpg) |
+| ![PS1 Original](docs/screenshots/pool-ps1.jpg) | ![Enhanced](docs/screenshots/pool-enhanced.jpg) | ![Saturn Lighting](docs/screenshots/pool-saturn.jpg) |
+
+Click a picture to see it in full size. All three are taken in Sephirah from the same spot, with the gauges hidden: PS1 Original
+is its recreation of the console's picture.
+
 ## Status
 
 **Version 0.9.3, a test release.** The whole game runs: title, movies, town, every floor of the tower, the training dungeons, the endings, and saving, in Japanese or English. So far it has been
