@@ -274,7 +274,7 @@ if it does not find them, set them under F1, System. Without either, the convers
 [Zeptar](https://github.com/verdite-project/zeptar), the PC port of Shadow Tower, is the model for this project, and its
 software versions of the console's graphics and geometry processors are used here.
 
-The movie subtitles use [Source Sans 3](https://github.com/adobe-fonts/source-sans) (SIL Open Font License, [third_party/fonts](third_party/fonts)), drawn by [stb_truetype](https://github.com/nothings/stb) (public domain). The letters of the game's English text and of the settings menu are drawn for this project ([port/text/letters.txt](port/text/letters.txt)); the names of places between two floors are drawn with [TeX Gyre Schola](https://www.gust.org.pl/projects/e-foundry/tex-gyre/schola) (GUST Font License).
+The movie subtitles use [Source Sans 3](https://github.com/adobe-fonts/source-sans) (SIL Open Font License, [third_party/fonts](third_party/fonts)), drawn by [stb_truetype](https://github.com/nothings/stb) (public domain). The letters of the game's English text and of the settings menu are drawn for this project ([port/text/letters.txt](port/text/letters.txt)); the names of places between two floors are drawn with [TeX Gyre Schola](https://www.gust.org.pl/projects/e-foundry/tex-gyre/schola) (GUST Font License). The logo's letters are [Cinzel](https://github.com/NDISCOVER/Cinzel) (SIL Open Font License); its pearl, also the program's icon, is drawn for this project.
 
 ## License
 

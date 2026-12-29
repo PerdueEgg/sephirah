@@ -328,10 +328,13 @@ def main():
         other = ['-D%s=stgte_%s' % (n, n) for n in 'rsin rcos ratan2 SquareRoot0 InitGeom MulMatrix TransposeMatrix ApplyMatrix RotMatrix SetTransMatrix'.split()] if f.endswith('libgte.c') else []
         run([CC, *HOST, *other, *(['-w'] if f == gen or os.path.basename(os.path.dirname(f))[0] in 'gms' else []), '-I' + os.path.join(ROOT, 'port', 'host'), '-I' + os.path.join(ROOT, 'port', 'gpu'), '-I' + os.path.join(a.sdl, 'include'), '-c', '-o', obj, f]); return obj
     with concurrent.futures.ThreadPoolExecutor() as ex: hosts = list(ex.map(h, host))
-    blob = os.path.join(o, 'english.o')
+    blob = os.path.join(o, 'english.o'); icon = os.path.join(ROOT, 'port', 'host', 'sephirah.ico').replace('\\', '/')
     assemble(('\t.section .rdata,"dr"\n' + ''.join('\t.globl _text_%s, _text_%s_end\n_text_%s:\n\t.incbin "%s"\n_text_%s_end:\n\t.byte 0\n' % (
         n, n, n, os.path.join(ROOT, 'port', 'text', n + '.txt').replace('\\', '/'), n) for n in ('english', 'dialogue', 'patched', 'voices_japanese'))
-        + '\t.globl _text_menu_font\n_text_menu_font:\n\t.incbin "%s"\n' % os.path.join(ROOT, 'third_party', 'fonts', 'menu.ttf').replace('\\', '/')).split('\n'), blob); hosts.append(blob)
+        + '\t.globl _text_menu_font\n_text_menu_font:\n\t.incbin "%s"\n' % os.path.join(ROOT, 'third_party', 'fonts', 'menu.ttf').replace('\\', '/')
+        + ('\t.globl _text_icon\n_text_icon:\n\t.incbin "%s"\n' % icon if LINUX else '')).split('\n'), blob); hosts.append(blob)
+    if not LINUX:                               # the program's icon, which SDL also takes for the window
+        rc = os.path.join(o, 'icon.rc'); open(rc, 'w').write('1 ICON "%s"\n' % icon); hosts.append(rc[:-2] + 'o'); run([CC[:-3] + 'windres', rc, hosts[-1]])
     if WIDE and not LINUX: sides_checked([j[2] for j in jobs + sdk] + floors, hosts)
     exe = os.path.join(OUT, 'sephirah.exe')
     if LINUX:

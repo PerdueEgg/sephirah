@@ -31,6 +31,33 @@ int video_window_wide(void) {
     return settings.window * shapes[settings.aspect][0] / shapes[settings.aspect][1];
 }
 
+#ifdef __linux__
+/* the window's picture: the one of 64 dots in sephirah.ico (Windows takes it out of the program by itself) */
+static void show_icon(void) {
+    extern const unsigned char text_icon[];
+    static unsigned dots[64 * 64];
+    int i, y;
+    for (i = 0; i < text_icon[4]; i++) {
+        const unsigned char *e = text_icon + 6 + 16 * i;
+        const unsigned char *d = text_icon + (e[12] | e[13] << 8 | e[14] << 16) + 40;
+        SDL_Surface *s;
+        if (e[0] != 64) {
+            continue;
+        }
+        for (y = 0; y < 64; y++) {              /* the lowest line comes first */
+            memcpy(dots + 64 * y, d + 256 * (63 - y), 256);
+        }
+        s = SDL_CreateSurfaceFrom(64, 64, SDL_PIXELFORMAT_ARGB8888, dots, 256);
+        if (s) {
+            SDL_SetWindowIcon(window, s);
+            SDL_DestroySurface(s);
+        }
+    }
+}
+#else
+#define show_icon()
+#endif
+
 int video_start(void) {
     SDL_SetAppMetadata("Sephirah", SEPHIRAH_VERSION, "io.github.perdueegg.sephirah");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
@@ -44,6 +71,7 @@ int video_start(void) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     window = SDL_CreateWindow("Sephirah " SEPHIRAH_VERSION, video_window_wide(), settings.window, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | (settings.fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
     if (window) {
+        show_icon();
         modern = render_start(window);
         if (modern) {
 #ifdef __linux__
@@ -60,6 +88,7 @@ int video_start(void) {
         host_log("SDL: %s", SDL_GetError());
         return 0;
     }
+    show_icon();
     host_log("SDL: %s, %s", SDL_GetCurrentVideoDriver(), SDL_GetRendererName(renderer));
     next = SDL_GetTicksNS();
     return 1;
