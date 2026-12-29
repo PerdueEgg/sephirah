@@ -4,7 +4,7 @@ A PC port of **Baroque: Yuganda Mousou** (Sting, PlayStation, 1999), built on th
 [decompilation of the game](https://github.com/PerdueEgg/baroque-decomp). The aim is one version with the best of the
 two original ones: the PlayStation's additional content, with the Saturn's look and balance as options.
 
-**You need your own copy of the game.** Nothing from the disc is in this repository or in the program: it reads
+**You need your own copy of the game.** No game files are in this repository or in the program: it reads
 everything from an image of the disc `SLPM-86341` or `SLPM-86328` (the limited edition, the same game; a `.cue` with its `.bin` files), either as it is or with the English patch 1.0.2 applied.
 
 ## Screenshots
