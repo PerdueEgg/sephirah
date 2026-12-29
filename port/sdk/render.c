@@ -166,26 +166,42 @@ static DrawJob *g_first_more;
 static s32 g_reach;                             /* how far the world is drawn: 0x10000 = a unit; a square has 8 */
 static s32 g_fog_was, g_parts_was;
 
-/* How much of the light is gone at a distance (16 = a unit), on the PlayStation. 1 = all. */
+/* How much of the light is gone at a distance (16 = a unit), on the PlayStation, as the game has it. 1 = all. */
 float render_darkness(float z) {
-    float at = z * 100 / settings.fog / 4;
+    float at = z / 4;
     s32 n = at < 0 ? 0 : (s32)at;
     return n >= 255 ? 1 : (g_light_table[n] + (g_light_table[n + 1] - g_light_table[n]) * (at < 0 ? 0 : at - n)) / 4096;
+}
+
+/* Fog Distance moves where the light ends, not where it begins to go: what is z away gets the light of z / (1 + bend * z). Near the player that is z itself,
+ * and where the light is to end it is where the game's light ends. */
+static float light_ends(void) {
+    s32 n;
+    for (n = 0; n < 255 && g_light_table[n] < 0x1000; n++) {
+    }
+    return n ? n * 4.0f : 4;
+}
+
+float render_fog_bend(void) {
+    float by = settings.fog / 100.0f;
+    return (by - 1) / (by * light_ends());
 }
 
 float render_view_by(void) { return g_view_by; }
 float render_reach(void) { return g_reach / 4096.0f; }
 
+/* How far the world is drawn. Off: to where it has the light that the game stops at. To Fog: to where the PlayStation's light ends, with the Saturn's too, which never
+ * ends by itself (the shader takes the last of it away). Max: 16 squares, or as far as the fog if that is more. */
 static void reach_find(void) {
-    s32 n;
-    g_reach = (s32)((long long)(g_fog_far + g_screen_z) * settings.fog / 100);
-    if (settings.reach) {                       /* until nothing is to be seen any more. The Saturn's light never ends: 16 squares */
-        for (n = 0; n < 255 && g_light_table[n] < 0x1000; n++) {
-        }
-        n = settings.saturn_light && !settings.dark_now ? 2048 : n * 4 * settings.fog / 100;
-        n = n < 2048 ? n : 2048;
-        g_reach = g_reach > n << 12 ? g_reach : n << 12;
+    float ends = light_ends(), by = settings.fog / 100.0f, was = (g_fog_far + g_screen_z) / 4096.0f, far;
+    far = was < ends ? was / (1 - render_fog_bend() * was) : was * by;
+    if (settings.reach && far < ends * by) {
+        far = ends * by;
     }
+    if (settings.reach == 2 && far < 2048) {
+        far = 2048;
+    }
+    g_reach = (s32)(far * 4096);
 }
 
 /* In town one Archangel stands far out in the desert, and another one comes to the player at the very beginning. The console drew only 36 units far, so nobody
@@ -581,7 +597,8 @@ s32 render_model_draw(DrawJob *view, TexturedModel *model, SVec3 *turn, Vec3 *po
 
 void render_job_run(DrawJob *job, Matrix *m) {
     Frame *frame = g_frame, *more = (Frame *)0x80800000 + g_frame_index * MORE_FRAMES + g_more_used;
-    const s32 PORTION = settings.depth ? 24 : 0x7fff;       /* (the console's order goes by whole models) */
+    s32 crowded = g_more_used > MORE_FRAMES - 16;           /* the town with the fog far away: small portions, so that the lists get fuller */
+    const s32 PORTION = !settings.depth ? 0x7fff : crowded ? 10 : 24;       /* (the console's order goes by whole models) */
     TexturedModel *whole;
     s32 colors, left, from = 0;
     if (!exact_open) {
@@ -611,11 +628,11 @@ void render_job_run(DrawJob *job, Matrix *m) {
     left = whole ? whole->face_count : 0;
     do {                                        /* in portions: a bent face becomes up to 21 of the 1,020 that a list holds, so a ball alone could fill more than one */
         TexturedModel some;
-        if (more->used > 500 && g_more_used < MORE_FRAMES - 1) {
+        if (more->used > (crowded && settings.depth ? 800 : 500) && g_more_used < MORE_FRAMES - 1) {
             static s32 most;
             if (++g_more_used > most) {
                 most = g_more_used;
-                if (most % 6 == 5) {
+                if (most % 6 == 5 || most == MORE_FRAMES - 1) {
                     host_log("the world needs %d lists of %d", most + 1, MORE_FRAMES);
                 }
             }

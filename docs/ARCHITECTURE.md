@@ -101,11 +101,11 @@ More of the world needs more room: the faces of the world go into memory behind 
 the list of models is another one (`render_scene_begin`, `render_job_run`).
 
 **What is drawn.** With the new picture `port/sdk/render.c` decides what is to be seen: `render_floor_draw` goes through all squares of the floor, `enough_seen`
-and `may_be_seen` ask whether a model or a thing is in the picture and nearer than `g_reach`. With "Draw everything" that is where the light table reaches black,
-or 16 squares with the Saturn's light, which never ends. `exact_open` lets the geometry processor keep faces it would give up (a corner behind the camera or more
+and `may_be_seen` ask whether a model or a thing is in the picture and nearer than `g_reach` (`reach_find`). "Extend Draw Distance" says how far that is. To Fog: where the light table reaches black, about 7 squares; the Saturn's
+light never ends by itself, so there the shader takes the rest of it away over the last fifth. Max: 16 squares, or to the fog if that is farther. `exact_open` lets the geometry processor keep faces it would give up (a corner behind the camera or more
 than 64 units away): corners are handed on undivided, and the graphics card cuts at the camera. Farther than 30 units the depths in the drawing order get closer
-together, as there are only 1,023. The field of view makes the view's rows smaller or larger, like the wide picture. The dark can be moved: for the PlayStation's
-light the color is worked out again from the exact distance (`render_darkness`). None of this happens with the PlayStation's own picture.
+together, as there are only 1,023. The field of view makes the view's rows smaller or larger, like the wide picture. The dark can be moved: "Fog Distance" says
+where the light ends, and near the player it stays as it is, so that only the way in between gets longer (`render_fog_bend`, `bent` in `port/render/shaders.h`). None of this happens with the PlayStation's own picture.
 
 **Light at any distance.** The game lights a face at its four corners, and cuts it up only when it is near, so a pool of light had streaks from afar. Now each face carries the
 colors of all four corners, and the graphics card blends between them and looks up the light table (`darkness`) at every dot of the screen (`own` and `dark_at` in

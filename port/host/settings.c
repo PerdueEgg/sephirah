@@ -18,7 +18,7 @@ const char *const action_names[ACTIONS] = {"Move Forward", "Move Back", "Strafe 
 static const struct { const char *name; int *at, low, high; } numbers[] = {
     {"new_picture", &settings.new_picture, 0, 1}, {"resolution", &settings.resolution, 0, 9}, {"smooth_pictures", &settings.smooth_pictures, 0, 1},
     {"aspect", &settings.aspect, 0, 5}, {"saturn_light", &settings.saturn_light, 0, 1}, {"fullscreen", &settings.fullscreen, 0, 1}, {"window", &settings.window, 240, 4320}, {"smooth", &settings.smooth, 0, 1},
-    {"samples", &settings.samples, 1, 8}, {"finer", &settings.finer, 1, 16}, {"view", &settings.view, 40, 100}, {"reach", &settings.reach, 0, 1}, {"fog", &settings.fog, 50, 400},
+    {"samples", &settings.samples, 1, 8}, {"finer", &settings.finer, 1, 16}, {"view", &settings.view, 40, 100}, {"draw_distance", &settings.reach, 0, 2}, {"fog", &settings.fog, 50, 400},
     {"corners", &settings.corners, 0, 100}, {"edges", &settings.edges, 0, 100}, {"grain", &settings.grain, 0, 100}, {"deeper", &settings.deeper, 0, 100}, {"brightness", &settings.bright, BRIGHT_LEAST, BRIGHT_MOST}, {"menu_memory", &settings.menu_memory, 0, 1}, {"mono", &settings.mono, 0, 1}, {"vibration", &settings.vibration, 0, 1}, {"motion", &settings.motion, 0, 1}, {"performance", &settings.performance, 0, 1}, {"depth", &settings.depth, 0, 1},
     {"colors_apart", &settings.colors_apart, 0, 100}, {"television", &settings.television, 0, 2},
     {"volume", &settings.volume, 0, 100}, {"music", &settings.music, 0, 100}, {"effects", &settings.effects, 0, 100}, {"voice", &settings.voice, 0, 100}, {"voices", &settings.voices, 0, 2},
@@ -227,6 +227,10 @@ void settings_load(void) {
         int v = GetPrivateProfileIntA("settings", numbers[i].name, *numbers[i].at, file());
         v = numbers[i].at == &settings.smooth_pictures && v == 2 ? 0 : v;       /* there was a third kind that looked like the first one */
         *numbers[i].at = v < numbers[i].low ? numbers[i].low : v > numbers[i].high ? numbers[i].high : v;
+    }
+    if (GetPrivateProfileIntA("settings", "draw_distance", 9, file()) == 9) {      /* it was on or off until 0.9.3, and with the Saturn's light on = Max */
+        i = GetPrivateProfileIntA("settings", "reach", 9, file());
+        settings.reach = i == 9 ? settings.reach : i && settings.saturn_light ? 2 : i != 0;
     }
     settings.debug = GetPrivateProfileIntA("settings", "debug", 0, file()) != 0;
     settings_default_controls();

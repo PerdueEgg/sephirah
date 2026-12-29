@@ -53,7 +53,8 @@ static const char *const fragment_shader = "#version 330 core\n"
 "    return 1.0 / (1.15 + s * abs(s));\n"
 "}\n"
 "uniform ivec3 finer;\n"                       /* the most looks at a picture for a dot; edges by samples; how pictures are drawn: 0 = dots, 1 = smooth */
-"uniform vec4 far;\n"                          /* the fog's distance, 1 / how long the last bit of the way is, where it begins */
+"uniform vec4 far;\n"                          /* how the fog is drawn out, 1 / how far the world is drawn, 1 / the part of it in which the Saturn's light ends */
+"float bent(float z) { return z / max(1.0 + far.x * z, 0.0001); }\n"
 /* A picture at one place: the color and how much of it is there. (Written after zeptar's port/render/vk/shaders/scene.frag, MIT License.) */
 "vec4 look(vec2 at, inout uint d) {\n"
 "    vec2 q = at - 0.5; ivec2 b = ivec2(floor(q)); vec2 f = q - vec2(b); vec4 all = vec4(0.0);\n"
@@ -72,7 +73,7 @@ static const char *const fragment_shader = "#version 330 core\n"
 "    return mix(mix(bytes(four_.x), bytes(four_.y), s.x), mix(bytes(four_.z), bytes(four_.w), s.x), s.y);\n"
 "}\n"
 "float dark_at(float z) {\n"
-"    float at = clamp(z * 25.0 / (far.x * 100.0), 0.0, 254.999); int n = int(at);\n"
+"    float at = clamp(bent(z) / 4.0, 0.0, 254.999); int n = int(at);\n"
 "    return mix(texelFetch(darkness, ivec2(n, 0), 0).r, texelFetch(darkness, ivec2(n + 1, 0), 0).r, at - float(n));\n"
 "}\n"
 "void main() {\n"
@@ -104,10 +105,10 @@ static const char *const fragment_shader = "#version 330 core\n"
 "    }\n"
 "    if (part == 1 && through || part == 2 && !through) discard;\n"
 "    if ((flags & 32u) != 0u) {\n"
-"        float most = max(max(l.r, l.g), max(l.b, 0.001));\n"
-"        vec3 g = own() * 255.0 / 8.0 + 32.0 * left_there(z / far.x, r.a) * clamp((1.0 - z * far.y) * far.z, 0.0, 1.0) * (1.23 + max(most - 1.23, 0.0) * 0.10) * mix(vec3(1.0), l.rgb / most, 0.5) - 32.0;\n"
+"        float most = max(max(l.r, l.g), max(l.b, 0.001)), end = clamp((1.0 - z * far.y) * far.z, 0.0, 1.0);\n"
+"        vec3 g = own() * 255.0 / 8.0 + 32.0 * left_there(bent(z), r.a) * end * (1.23 + max(most - 1.23, 0.0) * 0.10) * mix(vec3(1.0), l.rgb / most, 0.5) - 32.0;\n"
 "        g = clamp(g, 0.0, 31.0);\n"
-"        o = (textured ? clamp(dot5 + g - 16.0, 0.0, 31.0) : g) / 31.0;\n"
+"        o = (textured ? clamp(dot5 + g - 16.0, 0.0, 31.0) : g) / 31.0 * smoothstep(0.0, 0.7, end);\n"        /* (bright pictures would have something left) */
         /* The brightness (1.23 = as it is). On the console it goes into the sum above, with the same range: at one end all is black, at the other all is fog. Here all colors get more or less by the
          * same factor, less so the brighter they are, so that nothing is lost at either end. A tenth of what is added goes into the sum all the same, or black shadows would stay black. */
 "        float by = most / 1.23; o *= by <= 1.0 ? by : by / (1.0 + (by - 1.0) * max(o.r, max(o.g, o.b)));\n"

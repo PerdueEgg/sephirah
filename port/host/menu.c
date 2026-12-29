@@ -23,7 +23,7 @@ typedef struct {
 enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER, WARP_NAMED, PRESET, HEADING, CARDS, GAME_DISC, NEXT, FINISH, SETUP_AGAIN };
 
 /* How to word these: 1 or 2 words that other games use, Title Case; a description of at most two short sentences that begins with what the option does. */
-static const char *const on_off[] = {"Off", "On"}, *const filters[] = {"Nearest", "Bilinear"}, *const depths[] = {"PS1", "Per-Pixel"}, *const crts[] = {"Off", "Subtle", "Strong"},
+static const char *const on_off[] = {"Off", "On"}, *const reaches[] = {"Off", "To Fog", "Max"}, *const filters[] = {"Nearest", "Bilinear"}, *const depths[] = {"PS1", "Per-Pixel"}, *const crts[] = {"Off", "Subtle", "Strong"},
     *const renderers[] = {"Original", "Enhanced"}, *const lights[] = {"PS1", "Saturn"}, *const rulesets[] = {"PS1", "Saturn", "Custom"}, *const voiced[] = {"Off", "English", "Japanese"}, *const shapes[] = {"Match Window", "16:10", "16:9", "21:9", "32:9", "4:3"},
     *const sizes[] = {"Match Window", "1x (240p)", "2x (480p)", "3x (720p)", "4x (960p)", "5x (1200p)", "6x (1440p)", "7x (1680p)", "8x (1920p)", "9x (2160p)"},
     *const languages[] = {"Japanese", "English"}, *const ways[] = {"Classic", "Modern"}, *const talks[] = {"Japanese", "Fan Translation", "Official (PS2)"}, *const percent[] = {"%"};
@@ -73,8 +73,8 @@ static const Row graphics[] = {
     {"Depth Sorting", "Per-Pixel uses a depth buffer and fixes polygons drawn in the wrong order. PS1 sorts whole polygons.", &settings.depth, SWITCH, 0, 1, 1, depths},
     {"Grates", "Metal grates on floors 1 to 9. Saturn uses the original slatted design; PS1 replaced it with lattice windows.", &settings.grates, SWITCH, 0, 1, 1, lights},
     {"Movies", "PS1 movies have better picture quality. Saturn movies have a different opening and require the Saturn disc.", &settings.saturn_films, SWITCH, 0, 1, 1, lights},
-    {"Reduce Pop-In", "Draws walls, creatures and objects until the fog hides them.", &settings.reach, SWITCH, 0, 1, 1, on_off},
-    {"Fog Distance", "Distance at which fog starts. Higher values increase visibility.", &settings.fog, PERCENT, 50, 400, 10, percent},
+    {"Extend Draw Distance", "Draws the world farther than the original. To Fog stops where the fog is darkest. Max is the farthest and may lower performance.", &settings.reach, SWITCH, 0, 2, 1, reaches},
+    {"Fog Distance", "Distance at which the fog is darkest. Higher values increase visibility.", &settings.fog, PERCENT, 50, 400, 10, percent},
 };
 static const Row effects[] = {
     {"Brightness", "Brightness of the 3D scene. Text and HUD are not affected. The brightness test is under Options on the title screen.", &settings.bright, PERCENT, 20, 180, 5, percent},
@@ -299,13 +299,18 @@ static int part_is(const Part *p, int k) {
     if (p->at == &settings.new_picture && !k) {
         return settings.saturn_light;           /* only the new renderer has that light; at 240p it looks nearly the same */
     }
+    if (p->at == &settings.reach && k) {
+        return settings.saturn_light ? 2 : 1;   /* the PlayStation's light shows nothing beyond the fog */
+    }
     return p->is[k];
 }
+
+static int part_fits(const Part *p, int k) { return p->at == &settings.reach ? !*p->at == !k : *p->at == part_is(p, k); }
 
 static int parts_are(const Part *p, int count, int kinds) {     /* kinds = none of them */
     int i, k;
     for (k = 0; k < kinds; k++) {
-        for (i = 0; i < count && *p[i].at == part_is(&p[i], k); i++) {
+        for (i = 0; i < count && part_fits(&p[i], k); i++) {
         }
         if (i == count) {
             return k;
@@ -330,6 +335,7 @@ static void cards_set(int which, int k) {
     if (which == CARDS_PRESET) {
         parts_set(parts, COUNT(parts), k);
         settings.new_picture = classic ? settings.saturn_light : settings.new_picture;
+        settings.reach = settings.reach ? settings.saturn_light ? 2 : 1 : 0;
     } else if (which == CARDS_GRAPHICS) {
         parts_set(look_parts, COUNT(look_parts), k);
     } else if (settings.modern != k) {

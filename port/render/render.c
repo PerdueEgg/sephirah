@@ -391,7 +391,7 @@ static void flush(void) {
 static const float in_place[4];
 static void draw(int first, int count, int darkens, int solid, const int area[4], GLuint memory, int parts, GLuint array, const float again[4]) {
     int left = scene_is >= 0 && area[0] >= scene_is && area[2] < scene_is + 384 && area[3] < 240 ? scene_is : -1;
-    float fog = settings.fog / 100.0f, reach = settings.reach && !settings.dark_now ? render_reach() : 1e6f;
+    float reach = settings.reach && !settings.dark_now ? render_reach() : 1e6f;
     glBindFramebuffer(GL_FRAMEBUFFER, left < 0 ? target_frame : scene_frame);
     gl_Viewport(left < 0 ? 0 : -left / 384 * scene_wide, 0, target_wide, 512 * scale);
     gl_Enable(GL_SCISSOR_TEST);
@@ -417,7 +417,7 @@ static void draw(int first, int count, int darkens, int solid, const int area[4]
     glBlendEquation(GL_FUNC_ADD);
     gl_BlendFunc(GL_ONE, GL_SRC1_COLOR);
     glUniform3i(at_finer, settings.finer, left >= 0 && samples > 1, settings.smooth_pictures);
-    glUniform4f(at_far, fog, 1 / reach, 5, 0);  /* the Saturn's light never ends: over the last fifth it does */
+    glUniform4f(at_far, render_fog_bend(), 1 / reach, 5, 0);   /* the Saturn's light never ends: over the last fifth it does */
     if (parts & 1) {
         glUniform1i(at_part, darkens || solid == 1 ? 1 : 0);
         gl_DrawArrays(GL_TRIANGLES, first, count);
@@ -549,13 +549,13 @@ static void sky_draw(const Record *r, const Eye *eye, float figure_at) {
 
 static void records_forget(void) { records[0].there = records[1].there = records[2].there = 0; }
 
-/* How dark it is at a distance, for the shader: the game's own table, moved by the settings. */
+/* How dark it is at a distance, for the shader: the game's own table. */
 static void darkness_bring(void) {
     static float now[256];
     float table[256];
     int i;
     for (i = 0; i < 256; i++) {
-        table[i] = render_darkness(i * settings.fog / 25.0f);
+        table[i] = render_darkness(i * 4.0f);
     }
     if (!darkness) {
         darkness = texture(0);

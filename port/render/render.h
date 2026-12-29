@@ -9,6 +9,7 @@ EITHER_SIDE int render_squeeze(void);                       /* 0x1000 = the cons
 EITHER_SIDE float render_view_by(void);                     /* how much larger the world is drawn than the game does: less than 1 = a wider view */
 EITHER_SIDE float render_reach(void);                       /* how far it is drawn, 16 = a unit */
 EITHER_SIDE float render_darkness(float z);                 /* 1 = nothing is left of the light at this distance */
+EITHER_SIDE float render_fog_bend(void);                    /* how the fog is drawn out (port/sdk/render.c) */
 EITHER_SIDE int render_sky(int which);
 /* the town's sky and the tower in it, as they stand around the world. tiles, figure: the game's primitives, 64 x 8 and 10 x 16 pictures of 8 x 8 dots;
  * figure 0 = it is not to be seen; figure_at: in which direction it is, in degrees */
