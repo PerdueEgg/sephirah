@@ -64,7 +64,7 @@ static int level(void) {
     if (part_now == PART_BEHIND) {
         return LEVEL_BEHIND;
     }
-    if (from_behind && face_flags && *face_flags & EXACT_BOTH) {                          /* on the other side of a wall there can be another wall: that one is seen then */
+    if (from_behind && face_flags && *face_flags & (EXACT_BOTH | EXACT_SOLID)) {                          /* on the other side of a wall there can be another wall: that one is seen then */
         return LEVEL_BACK;
     }
     unsigned flags = face_flags ? *face_flags & 0x600 : 0;
@@ -196,6 +196,7 @@ EITHER_SIDE void exact_project(int three) {
 
 /* The camera stands a little behind the player, and so sometimes inside a pillar or beam. Its far sides, seen from within, would cover everything: what is nearer than this is left out, as on the console. */
 #define TOO_NEAR 1600.0                          /* 1024 = a unit; the eye is 1.2 behind the player */
+#define TOO_FAR (96 * 1024.0)                    /* 12 squares */
 EITHER_SIDE extern float render_view_by(void);
 EITHER_SIDE extern int render_squeeze(void);
 static int too_near(double a[3][3]) {
@@ -244,7 +245,7 @@ EITHER_SIDE void exact_nclip(void) {
               : 1e-6 * ((fabs(a[0][0]) + fabs(a[0][1])) * (fabs(a[1][0]) + fabs(a[1][1])) * fabs(a[2][2]) + (fabs(a[1][0]) + fabs(a[1][1])) * (fabs(a[2][0]) + fabs(a[2][1])) * fabs(a[0][2])
                         + (fabs(a[2][0]) + fabs(a[2][1])) * (fabs(a[0][0]) + fabs(a[0][1])) * fabs(a[1][2]));
         d = fabs(d) < least ? 0 : d;
-        from_behind = d < 0 && settings.depth && face_flags && *face_flags & EXACT_BOTH && !too_near(a);
+        from_behind = d < 0 && settings.depth && face_flags && (*face_flags & EXACT_BOTH || *face_flags & EXACT_SOLID && a[0][0] * a[0][0] + a[0][2] * a[0][2] < TOO_FAR * TOO_FAR) && !too_near(a);
         stgte.mac[0] = d > 0 || from_behind ? 1 : d < 0 ? -1 : 0;
     }
 }

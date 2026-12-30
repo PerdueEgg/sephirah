@@ -10,6 +10,7 @@
 #include "../render/exact.h"
 /* What the console left out because one hardly saw it, and what shows now that everything is drawn to where the light ends:
  *  - beams, grates and rails are boxes of pictures with holes, and each side was drawn only from the front, so one looked through the holes and out at the back;
+ *  - lamps, pipes, brackets and beams have no side where they meet the wall, or none inside, so from there one saw loose pieces in the air;
  *  - walls too: from a corridor of grates one saw into all rooms around it, from behind, and across the whole floor.
  * The first are drawn from both sides. For the second, black walls stand around every room and corridor, wherever there is no way through. */
 
@@ -21,7 +22,7 @@ extern void render_job_run(DrawJob *job, Matrix *m);
 enum { EDGE = 4096, NONE = 0xff, WALLS = 0xec, HIGH = 32000, LOW = 24000, OUT = 12 };
 enum { EAST, WEST, NORTH, SOUTH };              /* +x, -x, +z, -z */
 
-/* ---- pictures with holes, from both sides ---- */
+/* ---- from both sides ---- */
 
 /* Is a fiftieth of the picture empty? */
 static s32 has_holes(FloorData *floor, s32 image, s32 table) {
@@ -38,16 +39,39 @@ static s32 has_holes(FloorData *floor, s32 image, s32 table) {
     return holes * 50 > all && holes < all;
 }
 
+/* Light and smoke are half transparent: twice would be too much (as models_find_images has it). */
+static s32 soft(TexturedFace *face) {
+    return (face->flags & 0x1040) != 0 && (face->flags & 0x1040) != 0x1040 || (face->flags & 13) || 0xca >> (face->mode & 7) & 1 || face->mode & 0x100 || face->clut & 0x80000000;
+}
+
+/* Walls, floors and ceilings of a whole square: nobody gets behind them. */
+static s32 large(TexturedModel *model, s32 face) {
+    s32 i, k, least = 0x7fffffff;
+    for (i = 0; i < 2; i++) {                   /* the corners go around: two sides next to each other */
+        Vertex *a = &model->verts[model->shapes[face].vert[i]], *b = &model->verts[model->shapes[face].vert[i + 1]];
+        float x = a->x - b->x, y = a->y - b->y, z = a->z - b->z;
+        k = (s32)sqrtf(x * x + y * y + z * z);
+        least = k < least ? k : least;
+    }
+    return least >= 100 * 64;
+}
+
+/* Which faces are to be seen from behind as well: those with holes, and the solid ones of everything that is not as large as a room's wall. A model that is half transparent somewhere has its
+ * solid faces one-sided on purpose: the secret wall of BF15 is open from one side, and the domes in town would show what is in them. */
 static s32 mark(FloorData *floor, FloorModels *piece) {
     static struct { u16 image, table; s32 holes; } known[256];
-    s32 n, i, k, count = 0, marked = 0;
+    s32 n, i, k, count = 0, marked = 0, solid;
     for (; piece->parts; piece++) {
         for (n = 0; n < piece->count; n++) {
             TexturedModel *model = piece->parts[n].model;
+            solid = 1;
+            for (i = 0; i < model->face_count; i++) {
+                solid &= !soft(&model->faces[i]);
+            }
             for (i = 0; i < model->face_count; i++) {
                 TexturedFace *face = &model->faces[i];
-                if (face->flags & (0x2000 | EXACT_BOTH) || (face->flags & 0x1040) != 0 && (face->flags & 0x1040) != 0x1040 || (face->flags & 13) || 0xca >> (face->mode & 7) & 1 || face->mode & 0x100 || face->clut & 0x80000000) {
-                    continue;                   /* light and smoke are half transparent: twice would be too much (as models_find_images has it) */
+                if (face->flags & (0x2000 | EXACT_BOTH | EXACT_SOLID) || soft(face)) {
+                    continue;
                 }
                 for (k = 0; k < count && (known[k].image != face->page || known[k].table != face->clut); k++) {
                 }
@@ -59,14 +83,80 @@ static s32 mark(FloorData *floor, FloorModels *piece) {
                     known[count].table = face->clut;
                     known[count++].holes = has_holes(floor, face->page, face->clut);
                 }
-                if (known[k].holes) {
-                    face->flags |= EXACT_BOTH;
+                if (known[k].holes || solid && !large(model, i)) {
+                    face->flags |= known[k].holes ? EXACT_BOTH : EXACT_SOLID;
                     marked++;
                 }
             }
         }
     }
     return marked;
+}
+
+/* ---- the lamps on the walls in town ---- */
+
+/* Their caps are cups without an inner side, so one saw the wall between cap and light. The two faces are drawn after the lamp and not put into it: the game changes the colors of some rooms by
+ * tables that have as many entries as the model has faces. */
+static struct { TexturedModel *lamp, more; FaceShape shapes[2]; TexturedFace faces[2]; u32 *shades[2]; } lamp;
+
+/* The corner of the cup's opening that belongs to this one of its end: the other end of the edge that leads away from it. */
+static s32 opening(TexturedModel *model, u8 *end, u8 corner) {
+    s32 i, k, t;
+    for (i = 2; i < model->face_count; i++) {
+        u8 *v = model->shapes[i].vert;
+        for (k = 0; k < 4; k++) {
+            for (t = 1; t < 4 && v[k] == corner; t += 2) {
+                u8 to = v[(k + t) & 3];
+                if (to != end[0] && to != end[1] && to != end[2] && to != end[3]) {
+                    return to;
+                }
+            }
+        }
+    }
+    return -1;
+}
+
+static void lamp_find(FloorModels *piece) {
+    s32 n, i, k;
+    lamp.lamp = 0;
+    for (; !(g_region & 0xff00) && piece->parts; piece++) {
+        for (n = 0; n < piece->count; n++) {
+            TexturedModel *model = piece->parts[n].model;
+            if (model->face_count != 11 || model->vert_count != 24 || model->shapes[0].normal[0] != 4096 || model->shapes[1].normal[0] != -4096) {
+                continue;
+            }
+            for (i = 0; i < 2; i++) {
+                for (k = 0; k < 4; k++) {       /* the other way around, as it looks the other way */
+                    s32 to = opening(model, model->shapes[i].vert, model->shapes[i].vert[k ^ 1]);
+                    if (to < 0) {
+                        return;
+                    }
+                    lamp.shapes[i].vert[k] = to;
+                }
+                lamp.shapes[i].normal[0] = -model->shapes[i].normal[0];
+            }
+            lamp.lamp = model;
+            return;
+        }
+    }
+}
+
+/* What is to be drawn after this model, or 0. */
+TexturedModel *around_more(TexturedModel *model) {
+    s32 i;
+    if (!model || model != lamp.lamp || !settings.depth) {
+        return 0;
+    }
+    lamp.more = *model;
+    for (i = 0; i < 2; i++) {
+        lamp.faces[i] = model->faces[i];
+        lamp.shades[i] = model->shades ? model->shades[i] : 0;
+    }
+    lamp.more.shapes = lamp.shapes;
+    lamp.more.faces = lamp.faces;
+    lamp.more.shades = model->shades ? lamp.shades : 0;
+    lamp.more.face_count = 2;
+    return &lamp.more;
 }
 
 /* ---- the black walls ---- */
@@ -77,10 +167,11 @@ static struct { u8 done, wall, out; } known[2][256];       /* of each piece: sid
 
 void around_load(FloorData *floor) {
     s32 n = mark(floor, floor->models_a) + mark(floor, floor->models_b);
+    lamp_find(floor->models_a);
     memset(known, 0, sizeof known);
     sum_was = 0;
     if (options.warp) {
-        host_log("%d faces with holes", n);
+        host_log("%d faces from both sides", n);
     }
 }
 

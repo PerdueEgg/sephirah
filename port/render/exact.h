@@ -31,6 +31,7 @@ typedef struct {
 } Eye;
 EITHER_SIDE void exact_scene(const Eye *eye);               /* a new picture of the world */
 EITHER_SIDE void exact_job(const void *model, int kind);
+#define EXACT_SOLID 0x4000                     /* so is this one, but not from far away: without holes it hardly shows there */
 #define EXACT_BOTH 0x8000                      /* a flag of the game's faces that it does not use: this one is seen from behind as well (port/sdk/around.c) */
 #define PART_BEHIND -2                          /* below: it lies behind everything else in its plane */
 EITHER_SIDE void exact_part(int part, const unsigned *flags);  /* what is drawn now is this part of a square of the floor, -1 = something else; where the game keeps the flags of its face */

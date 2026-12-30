@@ -442,6 +442,7 @@ static void picture_to_its_edge(FloorData *floor) {
 }
 
 extern s32 around_has(s32 n);
+extern TexturedModel *around_more(TexturedModel *model);
 extern void around_load(FloorData *floor), around_begin(void), around_square(s32 n, Vec3 *at);
 
 /* A floor has been loaded, and its pictures are about to go to the video memory. */
@@ -606,8 +607,8 @@ s32 render_model_draw(DrawJob *view, TexturedModel *model, SVec3 *turn, Vec3 *po
 
 void render_job_run(DrawJob *job, Matrix *m) {
     Frame *frame = g_frame, *more = (Frame *)0x80800000 + g_frame_index * MORE_FRAMES + g_more_used;
-    s32 crowded = g_more_used > MORE_FRAMES - 16;           /* the town with the fog far away: small portions, so that the lists get fuller */
-    const s32 PORTION = !settings.depth ? 0x7fff : crowded ? 10 : 24;       /* (the console's order goes by whole models) */
+    s32 crowded = g_more_used > 10;           /* the town with the fog far away: small portions, so that the lists get fuller */
+    const s32 PORTION = !settings.depth ? 0x7fff : crowded ? 6 : 24;       /* (the console's order goes by whole models) */
     TexturedModel *whole;
     s32 colors, left, from = 0;
     if (!exact_open) {
@@ -637,7 +638,7 @@ void render_job_run(DrawJob *job, Matrix *m) {
     left = whole ? whole->face_count : 0;
     do {                                        /* in portions: a bent face becomes up to 21 of the 1,020 that a list holds, so a ball alone could fill more than one */
         TexturedModel some;
-        if (more->used > (crowded && settings.depth ? 800 : 500) && g_more_used < MORE_FRAMES - 1) {
+        if (more->used > (crowded && settings.depth ? 890 : 500) && g_more_used < MORE_FRAMES - 1) {
             static s32 most;
             if (++g_more_used > most) {
                 most = g_more_used;
@@ -662,6 +663,11 @@ void render_job_run(DrawJob *job, Matrix *m) {
         from += PORTION;
         left -= PORTION;
     } while (left > 0);
+    job->model = around_more(whole);
+    if (job->model) {
+        job->colors = 0;
+        n_game_job_run(job, m);
+    }
     job->model = whole;
     job->colors = colors;
     exact_part(-1, 0);
