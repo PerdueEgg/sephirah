@@ -87,7 +87,7 @@ In the game's menus, point at a choice and click it; the arrows of the lists and
 
 Every action can be changed (F1, Keybinds), for keyboard and mouse and for the controller. A key can do one thing on a floor and another in the menus. F1, Controls has the speeds, and brings back the PlayStation's controls if you prefer them; walking and the picture are then as they were on the console.
 
-Walking has the game's own speeds. A strike goes straight ahead, as always, wherever you look.
+Walking has the game's own speeds. *Diagonal Speed Fix* (F1, Gameplay; on by default) stops the original's faster movement when you walk and strafe at the same time with keys or buttons. A strike goes straight ahead, as always, wherever you look.
 
 The new picture needs a graphics card with OpenGL 3.3 (any of the last fifteen years); without one there is the PlayStation's own picture.
 

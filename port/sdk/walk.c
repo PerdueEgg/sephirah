@@ -11,10 +11,11 @@
 #include "../render/exact.h"
 #include "../render/render.h"
 /* Walking and looking with mouse and keyboard or two sticks: in place of the game's player_walk (src/main/player.c), and the camera's way up and down, which the
- * game never uses. The speeds are the game's: ahead 0x9000, sideways 0x6000, back 0x4000 a frame, and walking ahead and sideways at once adds up, as it does
- * there with L1 and R1. */
+ * game never uses. The speeds are the game's: ahead 0x9000, sideways 0x6000, back 0x4000 a frame. Walking ahead and sideways at once adds up in the game (0xad00
+ * with L1 or R1); with settings.diagonal keys and buttons go no farther than a stick, which cannot be all the way in both directions. */
 
 extern void n_player_walk(Actor *player);
+extern u16 n_player_step(Actor *player, s16 angle, s32 speed);
 extern void n_game_camera_turn(s32 x, s32 y, s32 z);
 extern void n_game_swing_draw(void *self, u16 last, s32 from, u16 end, u16 bright);
 extern __declspec(data) Pad g_pad;
@@ -174,6 +175,22 @@ static void tour(Actor *player) {
     look = (look + 1) % 3;
 }
 
+/* The console's own walking does one step sideways and then one ahead or back: each is shorter then. */
+static float g_step_part = 1;
+u16 walk_step(Actor *player, s16 angle, s32 speed) { return n_player_step(player, angle, (s32)(speed * g_step_part)); }
+
+static float step_part(Actor *player) {
+    s32 side = g_pad.held & 0xc, way = g_pad.held & 0x5000;
+    float ahead = way == 0x1000 || way == 0x4000;
+    if (!settings.diagonal || player->flags & CONFUSED || side != 4 && side != 8) {
+        return 1;
+    }
+    if (g_pad.type == 0x16) {
+        ahead = (g_pad.y - 0x80) / 128.0f;
+    }
+    return 1 / sqrtf(1 + ahead * ahead);
+}
+
 void walk_player(Actor *player) {
     Moves m;
     float ahead, side, along, across;
@@ -184,7 +201,9 @@ void walk_player(Actor *player) {
         tour(player);
     }
     if (!settings.modern) {
+        g_step_part = step_part(player);
         n_player_walk(player);
+        g_step_part = 1;
         return;
     }
     player->dx = player->dy = player->dz = 0;
@@ -200,6 +219,11 @@ void walk_player(Actor *player) {
     side = m.side + !!(g_pad.held & 8) - !!(g_pad.held & 4);
     ahead = ahead < -1 ? -1 : ahead > 1 ? 1 : ahead;
     side = side < -1 ? -1 : side > 1 ? 1 : side;
+    if (settings.diagonal && ahead * ahead + side * side > 1) {
+        float by = 1 / sqrtf(ahead * ahead + side * side);
+        ahead *= by;
+        side *= by;
+    }
     turn = !!(g_pad.held & 0x2000) - !!(g_pad.held & 0x8000);
     if ((player->flags & CONFUSED) && (ahead || side || turn || m.turn)) {      /* confused: goes anywhere */
         if (!(g_frames_to_check & 7)) {

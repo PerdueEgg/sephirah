@@ -40,6 +40,7 @@ static const Row gameplay[] = {
     {"Skip Movies", "Press Start to skip any movie. When off, only movies you have already seen can be skipped.", &settings.skip_films, SWITCH, 0, 1, 1, on_off},
     {"Old Suspends", "Delete removes a slot's suspended game when a newer awakening is saved. Keep: original behavior.", &settings.old_suspends, SWITCH, 0, 1, 1, suspends},
     {"Bug Fixes", "Fixes mistakes in the original game's code. Off: original behavior.", &settings.fixes, SWITCH, 0, 1, 1, on_off},
+    {"Diagonal Speed Fix", "Prevents faster movement when walking and strafing at the same time. Off: original behavior.", &settings.diagonal, SWITCH, 0, 1, 1, on_off},
     {"Scene List Fix", "Prevents a scene from being permanently missed. Off: original behavior.", &settings.missable, SWITCH, 0, 1, 1, on_off},
     {"Cut Items", "Adds eight cut items to the items you can find: two wings, two torturers, two bones, a parasite and a box.", &settings.cut_items, SWITCH, 0, 1, 1, on_off},
     {"Menu Memory", "Remember reopens the inventory at the last selected item. Default starts at the top.", &settings.menu_memory, SWITCH, 0, 1, 1, memories},
@@ -299,7 +300,7 @@ static const Part parts[] = {
     {&settings.television, {0, 0, 0, 0, 0}},
     /* how it plays */
     {&settings.modern, {1, 1, 1, 1, 1}}, {&settings.look, {0, 1, 0, 0, 0}}, {&settings.quick_throw, {0, 1, 0, 0, 0}}, {&settings.menu_memory, {1, 1, 1, 1, 1}}, {&settings.skip_films, {1, 1, 1, 1, 1}},
-    {&settings.old_suspends, {0, 0, 0, 0, 0}}, {&settings.fixes, {1, 1, 1, 1, 1}}, {&settings.missable, {1, 1, 1, 1, 1}}, {&settings.film_words, {1, 1, 1, 1, 1}},
+    {&settings.old_suspends, {0, 0, 0, 0, 0}}, {&settings.fixes, {1, 1, 1, 1, 1}}, {&settings.diagonal, {1, 1, 1, 1, 1}}, {&settings.missable, {1, 1, 1, 1, 1}}, {&settings.film_words, {1, 1, 1, 1, 1}},
 };
 /* The setup's page of the graphics: as on the console, or not. */
 static const Part look_parts[] = {{&settings.new_picture, {0, 1}}, {&settings.aspect, {1, 0}}, {&settings.resolution, {1, 0}}, {&settings.motion, {0, 1}}, {&settings.samples, {1, 4}}, {&settings.finer, {1, 4}},
