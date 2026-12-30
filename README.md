@@ -235,7 +235,7 @@ A preset sets nearly every option at once, in the setup or with *Preset* (F1, Sy
 | Extend Draw Distance | Max | Max | To Fog | Max | To Fog |
 | Ambient Occlusion | 0% | 60% | 0% | 0% | 0% |
 | Vignette | 0% | 60% | 0% | 0% | 35% |
-| Film Grain | 0% | 15% | 0% | 0% | 25% |
+| Film Grain | 0% | 15% | 0% | 0% | 15% |
 | Chromatic Aberration | 0% | 45% | 0% | 0% | 0% |
 
 All of them use the Enhanced renderer, widescreen, interpolation and the modern controls. Saturn, PS2 and Modern need their discs for part of this; options without their disc are marked *No Disc*. If only the PS2 disc is there, *Fan Translation* becomes *Official*, and the other way round.
