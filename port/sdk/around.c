@@ -144,7 +144,7 @@ static void lamp_find(FloorModels *piece) {
 /* What is to be drawn after this model, or 0. */
 TexturedModel *around_more(TexturedModel *model) {
     s32 i;
-    if (!model || model != lamp.lamp || !settings.depth) {
+    if (!model || model != lamp.lamp || !settings.depth || !settings.geometry) {
         return 0;
     }
     lamp.more = *model;
@@ -319,7 +319,7 @@ static void walls_find(void) {
 /* Once a picture, before the floor is drawn. */
 void around_begin(void) {
     s32 n, sum = 1;
-    if (!(g_region & 0xff00) || g_layers[2].quads && g_layers[2].shown) {      /* under the sky one may see far */
+    if (!settings.depth || !settings.geometry || !(g_region & 0xff00) || g_layers[2].quads && g_layers[2].shown) {      /* under the sky one may see far */
         region_was = 0;
         return;
     }
@@ -355,7 +355,7 @@ void around_square(s32 n, Vec3 *at) {
     DrawJob job;
     Matrix place;
     s32 i, side;
-    if (!region_was || !closed[n] || !settings.depth) {
+    if (!region_was || !closed[n]) {
         return;
     }
     if (!models[1].verts) {

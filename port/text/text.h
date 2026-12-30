@@ -38,6 +38,8 @@ int voice_start(int number, int from, int until);
 int voice_goes_on(int number, int from, int until);
 int voice_more(int number, int from, int until);
 void voice_leave(int until);
+EITHER_SIDE void voice_waits(int hundredths);
+EITHER_SIDE int voice_until(int ends);
 EITHER_SIDE int voice_plays(void);
 int voice_number(void);
 EITHER_SIDE void voice_stop(void);

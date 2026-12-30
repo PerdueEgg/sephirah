@@ -15,7 +15,8 @@ typedef struct { Image disc; unsigned begins, places[TABLE / 4]; } Recordings;
 static Recordings discs[2];                     /* English, Japanese */
 static short *samples;                          /* what is being said */
 static int all, count, at, half, fades, unheard;        /* all: how much there is; count: where it ends now */
-static int until_text, piece_ends, last = -1;   /* until_text: so far the text has to wait for it; piece_ends: where the next line would go on; last: the recording */
+static int until_text, piece_begins, piece_ends, last = -1;     /* until_text: so far the text has to wait for it; the piece of the last line, and where the next line would go on; last: the recording */
+static int holds;                               /* it begins only after so many dots, -1 = when it is told to */
 
 static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
 
@@ -143,8 +144,9 @@ int voice_start(int number, int from, int until) {
     for (k = at; k < count && abs(samples[k]) < QUIET; k++) {
     }
     at = k < count && k - SLOW / 16 > at ? k - SLOW / 16 : at;
+    piece_begins = at;
     text_until(count);
-    half = fades = unheard = 0;
+    half = fades = unheard = holds = 0;
     last = samples ? number : -1;
     for (k = 0; k < 220 && at && at + k < count; k++) {         /* no click where it begins in the middle */
         samples[at + k] = samples[at + k] * k / 220;
@@ -200,9 +202,19 @@ int voice_goes_on(int number, int from, int until) {
         return 0;
     }
     count = place(until, all);
+    piece_begins = p;
     text_until(count);
     fades = 0;
     return 1;
+}
+
+/* The one that has just been started waits: so many hundredths, or (below 0) until this is said again. */
+EITHER_SIDE void voice_waits(int hundredths) { holds = hundredths < 0 ? -1 : hundredths * (SLOW / 50) / 2; }
+
+/* hundredths until the last line's piece begins, or ends */
+EITHER_SIDE int voice_until(int ends) {
+    int left = at < count ? (ends ? piece_ends : piece_begins) - at + (holds > 0 ? holds : 0) : 0;
+    return left > 0 ? left * 2 / (SLOW / 50) : 0;
 }
 
 /* It was cut within a sentence: it goes on a little, for the next line. */
@@ -288,6 +300,17 @@ void voice_mix(short *sound, int much, int loud) {
     if (at < count && ++unheard > 12) {         /* the game stands still: so does the voice */
         if (unheard > 900) {
             at = count;
+        }
+        return;
+    }
+    if (at < count && holds) {
+        static int waited;                      /* nobody lets it go on: whoever wanted to speak has gone */
+        waited = holds < 0 ? waited + much : 0;
+        if (fades || waited > SLOW * 2 * 5) {
+            at = count;
+            waited = fades = 0;
+        } else if (holds > 0) {
+            holds = holds > much / 2 ? holds - much / 2 : 0;
         }
         return;
     }

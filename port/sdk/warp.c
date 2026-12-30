@@ -157,6 +157,11 @@ void warp_tick(void) {
         g_worker_2_stories = wanted_floor, *(u32 *)((u8 *)&g_state + 0x218) |= wanted_floor >> 8;
         return;
     }
+    if (what == 84) {                           /* tests: what the dead brother has said */
+        extern __declspec(data) u16 g_brother_texts_shown;
+        g_brother_texts_shown = wanted_floor;
+        return;
+    }
     if (what == 88) {                           /* tests: which shafts are open: 1 = Eliza's, 2 = the Little's, 4 = Alice's */
         extern __declspec(data) u8 g_eliza_state, g_little_crystal_taken, g_alice_state;
         g_eliza_state |= wanted_floor & 1 ? 0x80 : 0;

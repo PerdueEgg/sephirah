@@ -71,6 +71,7 @@ static const Row graphics[] = {
     {"Anti-Aliasing", "MSAA. Smooths 3D edges.", &settings.samples, DOUBLED, 1, 8},
     {"Anisotropic Filtering", "Keeps angled floors and walls sharp without shimmer.", &settings.finer, DOUBLED, 1, 16},
     {"Depth Sorting", "Per-Pixel uses a depth buffer and fixes polygons drawn in the wrong order. PS1 sorts whole polygons.", &settings.depth, SWITCH, 0, 1, 1, depths},
+    {"Geometry Fixes", "Adds missing sides to beams, grates, lamps and pipes, and closes gaps in walls. Requires Per-Pixel depth. Off may improve performance.", &settings.geometry, SWITCH, 0, 1, 1, on_off},
     {"Grates", "Metal grates on floors 1 to 9. Saturn uses the original slatted design; PS1 replaced it with lattice windows.", &settings.grates, SWITCH, 0, 1, 1, lights},
     {"Movies", "PS1 movies have better picture quality. Saturn movies have a different opening and require the Saturn disc.", &settings.saturn_films, SWITCH, 0, 1, 1, lights},
     {"Extend Draw Distance", "Draws the world farther than the original. To Fog stops where the fog is darkest. Max is the farthest and may lower performance.", &settings.reach, NAMED, 0, 2, 1, reaches},
@@ -294,7 +295,7 @@ static const Part parts[] = {
     {&settings.item_icons, {0, 1, 0, 0, 1}}, {&settings.cut_items, {0, 1, 0, 0, 0}},
     /* the picture */
     {&settings.new_picture, {1, 1, 1, 1, 1}}, {&settings.aspect, {0, 0, 0, 0, 0}}, {&settings.resolution, {0, 0, 0, 0, 0}}, {&settings.view, {53, 70, 53, 53, 53}}, {&settings.motion, {1, 1, 1, 1, 1}},
-    {&settings.samples, {4, 8, 4, 4, 4}}, {&settings.finer, {4, 16, 4, 4, 4}}, {&settings.depth, {1, 1, 1, 1, 1}}, {&settings.reach, {2, 2, 1, 2, 1}}, {&settings.fog, {100, 100, 100, 100, 100}},
+    {&settings.samples, {4, 8, 4, 4, 4}}, {&settings.finer, {4, 16, 4, 4, 4}}, {&settings.depth, {1, 1, 1, 1, 1}}, {&settings.geometry, {1, 1, 1, 1, 1}}, {&settings.reach, {2, 2, 1, 2, 1}}, {&settings.fog, {100, 100, 100, 100, 100}},
     {&settings.smooth_pictures, {0, 0, 0, 0, 0}}, {&settings.smooth, {0, 0, 0, 0, 0}},
     {&settings.corners, {0, 60, 0, 0, 0}}, {&settings.deeper, {0, 0, 0, 0, 0}}, {&settings.edges, {0, 60, 0, 0, 35}}, {&settings.grain, {0, 15, 0, 0, 15}}, {&settings.colors_apart, {0, 45, 0, 0, 0}},
     {&settings.television, {0, 0, 0, 0, 0}},
@@ -304,7 +305,7 @@ static const Part parts[] = {
 };
 /* The setup's page of the graphics: as on the console, or not. */
 static const Part look_parts[] = {{&settings.new_picture, {0, 1}}, {&settings.aspect, {1, 0}}, {&settings.resolution, {1, 0}}, {&settings.motion, {0, 1}}, {&settings.samples, {1, 4}}, {&settings.finer, {1, 4}},
-    {&settings.depth, {0, 1}}, {&settings.reach, {0, 1}}, {&settings.view, {53, 53}}, {&settings.corners, {0, 0}}, {&settings.deeper, {0, 0}}, {&settings.edges, {0, 0}}, {&settings.grain, {0, 0}},
+    {&settings.depth, {0, 1}}, {&settings.geometry, {0, 1}}, {&settings.reach, {0, 1}}, {&settings.view, {53, 53}}, {&settings.corners, {0, 0}}, {&settings.deeper, {0, 0}}, {&settings.edges, {0, 0}}, {&settings.grain, {0, 0}},
     {&settings.colors_apart, {0, 0}}};
 #define COUNT(a) (int)(sizeof (a) / sizeof *(a))
 

@@ -666,6 +666,33 @@ static s32 grid_line(const char *line, u8 *to) {
  * A text stays until its voice is through, unless the player presses the button; when it goes, the voice stops. */
 extern void n_text_update(void), n_text_erase(u16 x0, u16 y0, u16 x1, u16 y1), n_text_set_wait(u16 wait);
 static s32 spoken;                              /* 1 = this text alone, 2 = several one after another, by the game's own clock */
+
+/* The dead brother shows himself in a light and says three lines, one below the other; a loud sound comes with the light, just before the second (floor/bf01.c, floor/bf14.c).
+ * The voice waits for the sound to be nearly over, says all of it, and the second and the third line come as they are said. */
+enum { AFTER_SOUND = 85, INTO_LIGHT = 24, A_TICK = 5 };         /* hundredths; ticks from the last of g_work.text to the third line; hundredths for each */
+extern __declspec(data) struct { u8 wait, line, text; } g_work;
+static s32 in_light;                            /* the line that is there: 1 to 3; 0 = he is not */
+static void light_line(u16 mode, u16 pause) {
+    if (mode == 0x12 && pause == 0x190 && spoken) {
+        in_light = 1;
+        voice_waits(-1);
+    } else if (in_light == 1 && mode == 0x13 && spoken) {
+        in_light = 2;
+        voice_waits(AFTER_SOUND);
+    } else if (in_light == 2 && mode == 0x23 && spoken) {
+        in_light = 3;
+        spoken = 1;                             /* they stay until he is through */
+    } else {
+        in_light = 0;
+    }
+}
+static s32 light_line_waits(void) { return in_light >= 2 && voice_plays() && voice_until(0) > 10; }
+static void light_waits(void) {
+    if (in_light == 2 && !g_work.wait && !g_work.line && g_work.text && voice_plays()
+        && (spoken == 2 ? voice_until(1) / 2 : voice_until(1)) > (g_work.text + INTO_LIGHT) * A_TICK) {
+        g_work.text++;                          /* the game takes it away again */
+    }
+}
 static void voice_text_ends(void) {
     if (spoken == 1) {
         spoken = 0;
@@ -690,6 +717,7 @@ static void language_text_update(void) {
     if (spoken == 1 && voice_plays() && !g_text && g_text_wait == 1) {
         g_text_wait = 2;
     }
+    light_waits();
     waits = !g_text && g_text_wait;
     n_text_update();
     if (!g_text_tile || waits && !g_text_wait) {
@@ -702,9 +730,13 @@ static void language_text_start(u8 *text, u16 x, u16 y, u16 mode, s32 window, u1
     s32 n, wide = 0, left, top, room, grid;
     n_text_start(text, x, y, mode, window, speed, pause);
     spoken = settings.voices ? dialogue_voice(patched_number(text_number(text))) : 0;
+    if (!spoken && in_light && (mode == 0x13 || mode == 0x23) && voice_plays()) {
+        spoken = 2;                             /* a line in the middle that nobody says: the voice is still on its way through the others */
+    }
     if (!spoken) {
         voice_stop();
     }
+    light_line(mode, pause);
     if (below_here()) {
         g_game_flags |= 0x10;                   /* as everywhere else: port/sdk/below.c */
     }
@@ -815,6 +847,9 @@ static void language_text_write(s32 flags) {
     s32 n, until, none;
     if (!talk.text || g_text != talk.text || g_text_number != (s32)talk.text || flags & 0x40) {
         n_text_write(flags);
+        return;
+    }
+    if (light_line_waits()) {
         return;
     }
     talk.steps++;

@@ -651,6 +651,11 @@ const Translation *dialogue_find(unsigned number, const Translation *own) {
         red.text = NARROW("See how some item names are red?|Those are already on the Item List.|I want to see the ones that aren't.");
         return &red;
     }
+    if (number == 0x84bbbcfc && settings.dialogue == 2 && settings.voices == 1 && remake) {    /* Marie on the rifle: the remake's own text is not what is said there in English (1046 is the same sentence as 1089) */
+        static Translation rifle = {0x84bbbcfc};
+        rifle.text = NARROW("Marie said,|\"What's this?|You're using something like this?\"");
+        return &rifle;
+    }
     if (number == 0x01361f2f && text_icons()) {     /* what has rotted: the patch's small picture behind the name, which always has room; else a word (english.txt, from_fan) */
         static Translation rotten = {0x01361f2f};
         rotten.text = NARROW("\xee\x81\xbb\xee\x81\xbc");

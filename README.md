@@ -33,7 +33,7 @@ If something goes wrong, please open an [issue](https://github.com/PerdueEgg/sep
 What is in it, beside the game as it was:
 
 - high resolution, widescreen (16:10, 16:9, 21:9, 32:9), anti-aliasing, per-pixel depth, a longer draw distance, optional effects; the PS1's own picture stays selectable
-- geometry fixes: beams, ladders, grates, lamps and pipes have all their sides, and other rooms no longer show through grates and gaps in the walls
+- geometry fixes: beams, ladders, grates, lamps and pipes have all their sides, and other rooms no longer show through grates and gaps in the walls (one switch: F1, Graphics)
 - interpolation to the display's refresh rate; the game keeps its own speed
 - mouse and keyboard or twin-stick controls with vertical look, or the PS1's; every action can be rebound
 - English menus, items, dialogue and movie subtitles, fan-translated or official, and the PS2 version's English or Japanese voice acting, read from your own discs

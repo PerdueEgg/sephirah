@@ -250,7 +250,7 @@ EITHER_SIDE void exact_nclip(void) {
               : 1e-6 * ((fabs(a[0][0]) + fabs(a[0][1])) * (fabs(a[1][0]) + fabs(a[1][1])) * fabs(a[2][2]) + (fabs(a[1][0]) + fabs(a[1][1])) * (fabs(a[2][0]) + fabs(a[2][1])) * fabs(a[0][2])
                         + (fabs(a[2][0]) + fabs(a[2][1])) * (fabs(a[0][0]) + fabs(a[0][1])) * fabs(a[1][2]));
         d = fabs(d) < least ? 0 : d;
-        from_behind = d < 0 && settings.depth && face_flags && (*face_flags & EXACT_BOTH || *face_flags & EXACT_SOLID && !too_far(a[0])) && !too_near(a);
+        from_behind = d < 0 && settings.depth && settings.geometry && face_flags && (*face_flags & EXACT_BOTH || *face_flags & EXACT_SOLID && !too_far(a[0])) && !too_near(a);
         stgte.mac[0] = d > 0 || from_behind ? 1 : d < 0 ? -1 : 0;
     }
 }
