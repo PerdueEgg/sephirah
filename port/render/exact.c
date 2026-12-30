@@ -221,6 +221,11 @@ static int too_near(double a[3][3]) {
     return from[0] * from[0] + from[1] * from[1] + from[2] * from[2] < TOO_NEAR * TOO_NEAR;
 }
 
+static int too_far(const double at[3]) {
+    double x = (at[0] - stgte.ofx / 65536.0 * at[2]) * 4096 / (render_view_by() * stgte.h * render_squeeze());
+    return x * x + at[2] * at[2] > TOO_FAR * TOO_FAR;
+}
+
 /* Which way does a face look? Worked out in space, as a corner may be behind the camera. */
 EITHER_SIDE void exact_nclip(void) {
     stgte_command(STGTE_NCLIP);
@@ -245,7 +250,7 @@ EITHER_SIDE void exact_nclip(void) {
               : 1e-6 * ((fabs(a[0][0]) + fabs(a[0][1])) * (fabs(a[1][0]) + fabs(a[1][1])) * fabs(a[2][2]) + (fabs(a[1][0]) + fabs(a[1][1])) * (fabs(a[2][0]) + fabs(a[2][1])) * fabs(a[0][2])
                         + (fabs(a[2][0]) + fabs(a[2][1])) * (fabs(a[0][0]) + fabs(a[0][1])) * fabs(a[1][2]));
         d = fabs(d) < least ? 0 : d;
-        from_behind = d < 0 && settings.depth && face_flags && (*face_flags & EXACT_BOTH || *face_flags & EXACT_SOLID && a[0][0] * a[0][0] + a[0][2] * a[0][2] < TOO_FAR * TOO_FAR) && !too_near(a);
+        from_behind = d < 0 && settings.depth && face_flags && (*face_flags & EXACT_BOTH || *face_flags & EXACT_SOLID && !too_far(a[0])) && !too_near(a);
         stgte.mac[0] = d > 0 || from_behind ? 1 : d < 0 ? -1 : 0;
     }
 }
