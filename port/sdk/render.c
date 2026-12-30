@@ -523,6 +523,15 @@ static s32 enough_seen(TexturedModel *model, VECTOR *at, Vec3 *scale, s32 *dista
     }
     at->vz += radius;
     *distance = vector_normalize(at, &way) - radius;
+    if (!settings.reach) {                      /* Extend Draw Distance is off: the game's own rule, which goes by the middle of each part (without the pressing of the view) */
+        s32 more;
+        VECTOR to = {(s32)(at->vx / (render_squeeze() / 4096.0f * g_view_by)), (s32)(at->vy / g_view_by), z};
+        more = abs(to.vx) < z * 0.6f ? radius : 0;                 /* a large part reaches a little farther beside the middle, but what is not in the picture yet need not */
+        to.vz += more;
+        if (vector_normalize(&to, &way) - more > g_fog_far) {      /* (the game's own measure is a little short) */
+            return 0;
+        }
+    }
     return all_around() || *distance >= -g_screen_z - model->radius;
 }
 
