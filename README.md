@@ -225,18 +225,18 @@ A preset sets nearly every option at once, in the setup or with *Preset* (F1, Sy
 | Movie Audio | Saturn | Saturn | PS1 | Saturn | Saturn |
 | Translation | Fan Translation | Official | Fan Translation | Fan Translation | Official |
 | Voice Acting | Off | English | Off | Off | English |
-| Collected Marker | Dot | Color | Dot | Dot | Color |
-| Depth Display | Floors | Cubits | Floors | Floors | Cubits |
+| Collected Marker | Dot | Dot | Dot | Dot | Color |
+| Depth Display | Floors | Floors | Floors | Floors | Cubits |
 | Map Mode | Toggle | Toggle | Hold | Hold | Toggle |
 | Item Icons | Off | On | Off | Off | On |
 | Cut Items, Vertical Look, Quick Throw | Off | On | Off | Off | Off |
-| Field of View | 53 | 65 | 53 | 53 | 53 |
+| Field of View | 53 | 70 | 53 | 53 | 53 |
 | Anti-Aliasing / Anisotropic Filtering | 4x / 4x | 8x / 16x | 4x / 4x | 4x / 4x | 4x / 4x |
 | Extend Draw Distance | Max | Max | To Fog | Max | To Fog |
 | Ambient Occlusion | 0% | 60% | 0% | 0% | 0% |
 | Vignette | 0% | 60% | 0% | 0% | 35% |
-| Film Grain | 0% | 20% | 0% | 0% | 25% |
-| Chromatic Aberration | 0% | 55% | 0% | 0% | 0% |
+| Film Grain | 0% | 15% | 0% | 0% | 25% |
+| Chromatic Aberration | 0% | 45% | 0% | 0% | 0% |
 
 All of them use the Enhanced renderer, widescreen, interpolation and the modern controls. Saturn, PS2 and Modern need their discs for part of this; options without their disc are marked *No Disc*. If only the PS2 disc is there, *Fan Translation* becomes *Official*, and the other way round.
 

@@ -289,13 +289,13 @@ typedef struct { int *at, is[PRESETS]; } Part;
 static const Part parts[] = {
     /* the version */
     {&settings.ruleset, {0, 0, 0, 1, 0}}, {&settings.saturn_light, {1, 1, 0, 1, 0}}, {&settings.grates, {0, 0, 0, 1, 0}}, {&settings.saturn_films, {0, 0, 0, 1, 0}}, {&settings.film_sound, {1, 1, 0, 1, 1}},
-    {&settings.dialogue, {1, 2, 1, 1, 2}}, {&settings.voices, {0, 1, 0, 0, 1}}, {&settings.known_color, {0, 1, 0, 0, 1}}, {&settings.cubits, {0, 1, 0, 0, 1}}, {&settings.map_live, {1, 1, 0, 0, 1}},
+    {&settings.dialogue, {1, 2, 1, 1, 2}}, {&settings.voices, {0, 1, 0, 0, 1}}, {&settings.known_color, {0, 0, 0, 0, 1}}, {&settings.cubits, {0, 0, 0, 0, 1}}, {&settings.map_live, {1, 1, 0, 0, 1}},
     {&settings.item_icons, {0, 1, 0, 0, 1}}, {&settings.cut_items, {0, 1, 0, 0, 0}},
     /* the picture */
-    {&settings.new_picture, {1, 1, 1, 1, 1}}, {&settings.aspect, {0, 0, 0, 0, 0}}, {&settings.resolution, {0, 0, 0, 0, 0}}, {&settings.view, {53, 65, 53, 53, 53}}, {&settings.motion, {1, 1, 1, 1, 1}},
+    {&settings.new_picture, {1, 1, 1, 1, 1}}, {&settings.aspect, {0, 0, 0, 0, 0}}, {&settings.resolution, {0, 0, 0, 0, 0}}, {&settings.view, {53, 70, 53, 53, 53}}, {&settings.motion, {1, 1, 1, 1, 1}},
     {&settings.samples, {4, 8, 4, 4, 4}}, {&settings.finer, {4, 16, 4, 4, 4}}, {&settings.depth, {1, 1, 1, 1, 1}}, {&settings.reach, {2, 2, 1, 2, 1}}, {&settings.fog, {100, 100, 100, 100, 100}},
     {&settings.smooth_pictures, {0, 0, 0, 0, 0}}, {&settings.smooth, {0, 0, 0, 0, 0}},
-    {&settings.corners, {0, 60, 0, 0, 0}}, {&settings.deeper, {0, 0, 0, 0, 0}}, {&settings.edges, {0, 60, 0, 0, 35}}, {&settings.grain, {0, 20, 0, 0, 25}}, {&settings.colors_apart, {0, 55, 0, 0, 0}},
+    {&settings.corners, {0, 60, 0, 0, 0}}, {&settings.deeper, {0, 0, 0, 0, 0}}, {&settings.edges, {0, 60, 0, 0, 35}}, {&settings.grain, {0, 15, 0, 0, 25}}, {&settings.colors_apart, {0, 45, 0, 0, 0}},
     {&settings.television, {0, 0, 0, 0, 0}},
     /* how it plays */
     {&settings.modern, {1, 1, 1, 1, 1}}, {&settings.look, {0, 1, 0, 0, 0}}, {&settings.quick_throw, {0, 1, 0, 0, 0}}, {&settings.menu_memory, {1, 1, 1, 1, 1}}, {&settings.skip_films, {1, 1, 1, 1, 1}},
