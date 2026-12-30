@@ -117,8 +117,10 @@ static const Row computer[] = {
     {"Setup Guide", "Opens the first-launch setup again. The program restarts; unsaved progress is lost.", 0, SETUP_AGAIN},
     {"Quit Game", "Closes the program. Unsaved progress is lost.", 0, QUIT},
 };
-static int warp_to = 1, warp_below = 1, give, story;
+static int warp_to = 1, warp_below = 1, give, story, brother;
 #define NO_SAVE " Disables saving until you return to the title screen."
+static const char *const brothers[] = {"First Life", "After Fusion", "Visit 1 A", "Visit 1 B", "Visit 2 A", "Visit 2 B", "Visit 3 A", "Visit 3 B", "Visit 4 A", "Visit 4 B", "Visit 5 A", "Visit 5 B", "Visit 6 A", "Visit 6 B",
+    "Visit 7 A", "Visit 7 B", "Visit 8 A", "Visit 8 B", "Visit 9 A", "Visit 9 B", "Visit 10 A", "Visit 10 B", "Visit 11 A", "Visit 11 B", "Visit 12 A", "Visit 12 B", "Visit 13 A", "Visit 13 B"};
 static const Row warps[] = {
     {"Floor", "Select a tower floor with Left and Right, then press Enter. The Saturn ruleset has 21 floors." NO_SAVE, &warp_to, WARP_NUMBER, 0, WARP_FLOORS - 1, 1},
     {"Floor Exit", "Moves you next to the exit of the current floor.", 0, WARP, WARP_LIGHT},
@@ -126,6 +128,7 @@ static const Row warps[] = {
     {"Training Dungeon", "Select a dungeon floor with Left and Right, then press Enter. Saturn rewards are on floors 4, 7 and 10." NO_SAVE, &warp_below, WARP_NUMBER, 1, 10, 1},
     {"Hungones", "Walk under the Hungones to wake it, then step back." NO_SAVE, 0, WARP, WARP_HUNGONES},
     {"Fans", "Spinning fans on floor 16." NO_SAVE, 0, WARP, WARP_SQUARES},
+    {"Brother", "Warps to one of the Brother's scenes on floor 1. Walk forward to start it." NO_SAVE, &brother, WARP_NAMED, 0, 27, 1, brothers},
     {"Death", "Warps to a room with Death." NO_SAVE, 0, WARP, WARP_DEATH},
     {"Tower", "Walk up to the wall to wake the Tower, then step back." NO_SAVE, 0, WARP, WARP_TOWER},
     {"Absolute God", "Warps to the final area for your story progress and adds an Angelic Rifle to your items." NO_SAVE, 0, WARP, WARP_GOD},
@@ -506,7 +509,7 @@ static void choose(void) {
         settings_default_controls();
     } else if (r->kind == WARP || r->kind == WARP_NUMBER || r->kind == WARP_NAMED) {
         if (controls_stage() && r->kind == WARP_NAMED) {
-            warp_ask(r->at == &give ? CHEAT_THINGS : WARP_STORY, *r->at);
+            warp_ask(r->at == &give ? CHEAT_THINGS : r->at == &brother ? WARP_BROTHER : WARP_STORY, *r->at);
             menu_toggle();
         } else if (controls_stage()) {
             warp_ask(r->kind == WARP ? r->low : WARP_FLOOR, r->at == &warp_below ? 300 + warp_below : warp_to);

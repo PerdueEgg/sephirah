@@ -97,6 +97,23 @@ static void story_set(s32 ends) {
     first_life = !ends;
 }
 
+/* The scenes of the dead brother (floor/bf01.c): 0 = in the first life, 1 = after Eliza and the player have become one, then his 13 visits in two wordings (the second: STORY_END_2_ODD). */
+static void brother_set(s32 scene) {
+    extern __declspec(data) u16 g_brother_texts_shown, g_brother_talks;
+    extern __declspec(data) u8 g_eliza_state, g_mind_reader_told_04, g_clone_1_crystal;
+    first_life = !scene;
+    g_progress.tries = !scene ? 0 : g_progress.tries ? g_progress.tries : 1;
+    g_brother_talks = 0;
+    g_eliza_state = scene == 1 ? g_eliza_state | 0x80 : g_eliza_state & ~0x80;
+    if (scene >= 2) {                           /* all but this one have been, and its time in the story has come */
+        g_brother_texts_shown = 0x1fff & ~(1 << (scene - 2) / 2);
+        g_progress.flags |= STORY_END_2;
+        g_mind_reader_told_04 |= 1;
+        g_clone_1_crystal |= 1;
+    }
+    g_progress.flags = scene >= 2 && scene & 1 ? g_progress.flags | STORY_END_2_ODD : g_progress.flags & ~STORY_END_2_ODD;
+}
+
 /* Once a frame while the game goes on (port/sdk/walk.c). */
 void warp_tick(void) {
     static s32 was;
@@ -155,11 +172,6 @@ void warp_tick(void) {
     if (what == 90) {                           /* tests: how far the Worker Angel's story is */
         extern __declspec(data) u8 g_worker_2_stories;
         g_worker_2_stories = wanted_floor, *(u32 *)((u8 *)&g_state + 0x218) |= wanted_floor >> 8;
-        return;
-    }
-    if (what == 84) {                           /* tests: what the dead brother has said */
-        extern __declspec(data) u16 g_brother_texts_shown;
-        g_brother_texts_shown = wanted_floor;
         return;
     }
     if (what == 88) {                           /* tests: which shafts are open: 1 = Eliza's, 2 = the Little's, 4 = Alice's */
@@ -232,6 +244,10 @@ void warp_tick(void) {
     memset(&spot, 0, sizeof spot);
     if (what == WARP_STORY) {                   /* to the town */
         story_set(wanted_floor);
+    } else if (what == WARP_BROTHER) {
+        brother_set(wanted_floor);
+        spot.region = 0x101;
+        spot.kind = 55;
     } else if (what == WARP_FLOOR) {
         spot.region = !wanted_floor ? 0 : rule(RULE_TOWER) && wanted_floor < 21 ? progress_region(wanted_floor) : 0x100 + wanted_floor % 100;
         spot.bottom = wanted_floor > 200 ? 1 : wanted_floor > 100 || wanted_floor == 31 || (rule(RULE_TOWER) && wanted_floor >= 21) ? 3 : 0;
@@ -441,7 +457,7 @@ void warp_stage_start(void) {
     if (spot.kind) {
         Actor *who = 0;
         for (n = 1; n < 15 && !who; n++) {
-            if (g_actors[n].update && g_actors[n].model && actor_kind(&g_actors[n]) == spot.kind) {
+            if (g_actors[n].update && (g_actors[n].model || spot.kind == 55) && actor_kind(&g_actors[n]) == spot.kind) {     /* (the brother has no body before his scene) */
                 who = &g_actors[n];
             }
         }

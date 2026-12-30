@@ -669,10 +669,10 @@ static s32 spoken;                              /* 1 = this text alone, 2 = seve
 
 /* The dead brother shows himself in a light and says three lines, one below the other; a loud sound comes with the light, just before the second (floor/bf01.c, floor/bf14.c).
  * The voice waits for the sound to be nearly over, says all of it, and the second and the third line come as they are said. */
-enum { AFTER_SOUND = 85, INTO_LIGHT = 24, A_TICK = 5 };         /* hundredths; ticks from the last of g_work.text to the third line; hundredths for each */
+enum { AFTER_SOUND = 85, AFTER_SWELL = 170, BREATH = 16, INTO_LIGHT = 24, A_TICK = 5 };         /* hundredths; ticks from the last of g_work.text to the third line; hundredths for each */
 extern __declspec(data) struct { u8 wait, line, text; } g_work;
-static s32 in_light;                            /* the line that is there: 1 to 3; 0 = he is not */
-static void light_line(u16 mode, u16 pause) {
+static s32 in_light;                            /* the line that is there: 1 to 3; 0 = he is not; 4 and 5: the very first time, before and after his sound begins; 6: after the fusion */
+static void light_line(u16 y, u16 mode, u16 pause) {
     if (mode == 0x12 && pause == 0x190 && spoken) {
         in_light = 1;
         voice_waits(-1);
@@ -682,12 +682,24 @@ static void light_line(u16 mode, u16 pause) {
     } else if (in_light == 2 && mode == 0x23 && spoken) {
         in_light = 3;
         spoken = 1;                             /* they stay until he is through */
+    } else if (mode == 0x22 && pause == 140 && spoken) {    /* in the first life he says one line while he comes, with a long sound soon after (bf01_meet_brother_again): the voice comes after it */
+        in_light = 4;
+        voice_waits(-1);
+    } else if (g_region == 0x101 && y == 0x17 && mode == 2 && pause == 90 && spoken) {     /* a longer speech (bf01_first_talk_texts) */
+        in_light = 6;
     } else {
         in_light = 0;
     }
 }
-static s32 light_line_waits(void) { return in_light >= 2 && voice_plays() && voice_until(0) > 10; }
+static s32 light_line_waits(void) { return (in_light == 2 || in_light == 3) && voice_plays() && voice_until(0) > 10; }
 static void light_waits(void) {
+    if (in_light == 4 && !g_work.wait) {        /* the sound has just begun */
+        in_light = 5;
+        voice_waits(AFTER_SWELL);
+    }
+    if (in_light == 6 && spoken == 1 && !g_text && !voice_plays() && g_text_wait > BREATH) {
+        g_text_wait = BREATH;                   /* each line would stay 4.5 seconds, however short it is: he goes on after a breath, as in the recording */
+    }
     if (in_light == 2 && !g_work.wait && !g_work.line && g_work.text && voice_plays()
         && (spoken == 2 ? voice_until(1) / 2 : voice_until(1)) > (g_work.text + INTO_LIGHT) * A_TICK) {
         g_work.text++;                          /* the game takes it away again */
@@ -736,7 +748,7 @@ static void language_text_start(u8 *text, u16 x, u16 y, u16 mode, s32 window, u1
     if (!spoken) {
         voice_stop();
     }
-    light_line(mode, pause);
+    light_line(y, mode, pause);
     if (below_here()) {
         g_game_flags |= 0x10;                   /* as everywhere else: port/sdk/below.c */
     }
