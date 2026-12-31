@@ -589,15 +589,9 @@ static int lay_out(const char *say, float room, char lines[6][160]) {
 }
 
 static void draw(SDL_Renderer *to, const float at[4], float x, float y, float size, const char *say, float bright) {
-    static const signed char around[8][2] = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1}};
-    float unit = at[3] / 240, scale = unit * size, left = at[0] + at[2] / 2 + (x - WIDE / 2) * at[2] / 320, top = at[1] + at[3] / 2 + (y - HIGH / 2) * unit, edge = unit * 0.9f;
+    float unit = at[3] / 240, scale = unit * size, left = at[0] + at[2] / 2 + (x - WIDE / 2) * at[2] / 320, top = at[1] + at[3] / 2 + (y - HIGH / 2) * unit;
     unsigned alpha = (unsigned)(255 * bright);
-    int i;
-    edge = edge < 1 ? 1 : edge;
-    for (i = 0; i < 8; i++) {
-        type_draw(to, left + around[i][0] * edge, top + around[i][1] * edge, scale, say, 0x000000 << 8 | alpha * 3 / 4);
-    }
-    type_draw(to, left, top, scale, say, 0xffffff00 | alpha);
+    type_draw(to, left, top, scale, unit * SIZE, say, 0xffffff00 | alpha);
 }
 
 /* What there is to be seen changes: the same number = the same picture as the last time. */
@@ -633,7 +627,10 @@ void film_words_draw(SDL_Renderer *to, const float at[4]) {
             bright = in < 16 ? in / 16 : out < 16 ? out / 16 : 1;
             {
                 const char *is = what_is_said(s);
-                float wide = type_wide(is) * size, x = s->x + (s->x - 160) * 0.2f * (grown - 0.5f) - wide / 2;
+                float wide = type_wide(is), most = (WIDE - 12) / wide * (0.72f + 0.28f * grown), x;      /* a long one grows less */
+                size = size > most ? most : size;
+                wide *= size;
+                x = s->x + (s->x - 160) * 0.2f * (grown - 0.5f) - wide / 2;
                 x = x + wide > WIDE - 6 ? WIDE - 6 - wide : x;      /* a long one stays in the picture */
                 draw(to, at, x < 6 ? 6 : x, s->y - 8 * size, size, is, bright * 0.9f);
             }

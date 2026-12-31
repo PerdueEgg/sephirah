@@ -204,11 +204,57 @@ void pointer_title_menu(u8 *self) {
     n_movie_title_menu(self);
 }
 
+/* The first menu with one line more than the game has: the last one ends the program. */
+enum { STARTS = 5, QUITS = STARTS - 1, STARTS_TOP = 0x3e };
+extern s16 start_menu_texts[];
+extern void frame_draw_box(u16 x, u16 y, u16 across, u32 down), text_place(s32 x, s32 y, s32 right, s32 gap, u16 line_gap), text_show_all(s32 font, s32 text, u16 shade), card_checks_go_on(void),
+    title_fade(s32 unused_too, s32 unused, s32 speed);
+extern void language_say(const char *say, s32 x, s32 y, s32 wide, s32 down, s32 shade);
+EITHER_SIDE extern void menu_quit(void);        /* port/host/menu.c */
+static s32 by_keys;
+
+static void start_line(s32 n) {
+    s32 y = STARTS_TOP + n * 0x14, lit = n == g_start_place;
+    if (n == QUITS) {
+        language_say("Quit game", 0x84, y, 0x60, 1, lit);
+    } else {
+        text_place(0x84, y, 5, 0, 0);
+        text_show_all(0x801c6800, (u16)start_menu_texts[n] + 0x801b6800, lit);
+    }
+}
+
+void pointer_start_menu_draw(u16 change) {
+    s32 n;
+    if (change) {
+        s32 old = change & 15, new = change >> 4;
+        if (by_keys) {                          /* the game goes around after four */
+            new = new >= STARTS ? 0 : (old == 0 && new == QUITS - 1) || (old == QUITS - 1 && new == 0) ? QUITS : new;
+            g_start_place = new;
+        }
+        start_line(old);
+        start_line(new);
+        return;
+    }
+    frame_draw_box(0x74, STARTS_TOP - 10, 0x10, 15);
+    for (n = 0; n < STARTS; n++) {
+        start_line(n);
+    }
+    card_checks_go_on();
+}
+
 void pointer_start_menu(u8 *self) {
     if (!BEGINS(self)) {
-        words(&g_start_place, 0x46, 4, start_menu_draw);
+        words(&g_start_place, STARTS_TOP - 2, STARTS, start_menu_draw);
+        if (!title_busy && g_start_place == QUITS && g_title_pressed & 0x8a0) {
+            sound_play(0xaa05, 0, 0);
+            title_fade(0, 0x41, -0x10);
+            menu_quit();
+            return;
+        }
     }
+    by_keys = 1;
     n_movie_start_menu(self);
+    by_keys = 0;
 }
 
 /* The options: what a line is set to can be clicked; the volumes go there step by step. */

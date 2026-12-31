@@ -490,11 +490,8 @@ static void language_name_screen(u8 *self) {
 
 /* The patch has made the first menu wider for its letters. */
 extern void n_movie_frame_draw_box(u16 x, u16 y, u16 across, u32 down);
-extern void n_movie_picture_put(s32 page, u8 *from, u32 place, s32 unused, u16 w, u16 h);
-extern u8 title_line_a[], title_line_b[];
-static s32 wider;
 static void language_frame_draw_box(u16 x, u16 y, u16 across, u32 down) {
-    wider = x == 0x74 && y == 0x40 && across == 0x10 && text_is_english();
+    s32 wider = x == 0x74 && y == 0x34 && across == 0x10 && text_is_english();     /* (pointer_start_menu_draw) */
     n_movie_frame_draw_box(x, y, across + wider * 2, down);
 }
 
@@ -574,9 +571,6 @@ void language_say(const char *say, s32 x, s32 y, s32 wide, s32 down, s32 shade) 
 static u8 *language_text_write_line(u16 *font, u8 *text, u8 *layer, u16 line_size, u8 shade) {
     const Translation *t = text_find(text);
     s32 n, count, row, room, right = 0;
-    if (wider && line_size == 0x60 && (layer == title_line_a || layer == title_line_b)) {
-        line_size = 0x70;                       /* and language_picture_put */
-    }
     if (!t) {
         return n_movie_text_write_line(font, text, layer, line_size, shade);
     }
@@ -608,10 +602,6 @@ static u8 *language_text_write_line(u16 *font, u8 *text, u8 *layer, u16 line_siz
         }
     }
     return 0;
-}
-
-static void language_picture_put(s32 page, u8 *from, u32 place, s32 unused, u16 w, u16 h) {
-    n_movie_picture_put(page, from, place, unused, wider && w == 0x60 && h == 0x10 && (from == title_line_a || from == title_line_b) ? 0x70 : w, h);
 }
 
 /* ---- the conversations: tiles, letter by letter ---- */
@@ -889,7 +879,7 @@ const struct { const char *name; void *function; } port_instead[] = {
     {"text_start", language_text_start}, {"text_update", language_text_update}, {"text_erase", language_text_erase}, {"text_set_wait", language_text_set_wait}, {"text_write", language_text_write},
     {"text_draw", language_text_draw}, {"message_show", language_message_show}, {"item_name_draw", language_item_name_draw},
     {"text_show_line", language_text_show_line}, {"text_write_line", language_text_write_line}, {"name_screen", language_name_screen},
-    {"text_set_font", language_text_set_font}, {"item_list_draw", language_item_list_draw}, {"label_draw", language_label_draw}, {"screen_clear", language_screen_clear}, {"frame_draw_box", language_frame_draw_box}, {"picture_put", language_picture_put},
+    {"text_set_font", language_text_set_font}, {"item_list_draw", language_item_list_draw}, {"label_draw", language_label_draw}, {"screen_clear", language_screen_clear}, {"frame_draw_box", language_frame_draw_box},
     {0, 0},
 };
 

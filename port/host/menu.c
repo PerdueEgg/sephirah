@@ -500,6 +500,12 @@ static void change(const Row *r, int by, int round) {
     video_apply();
 }
 
+/* the last line of the title's menu (port/sdk/pointer.c) */
+EITHER_SIDE void menu_quit(void) {
+    settings_save();
+    host_end(0);
+}
+
 static void settle(int by);
 static void choose(void) {
     const Row *r = now();

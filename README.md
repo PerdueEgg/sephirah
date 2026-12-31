@@ -21,7 +21,7 @@ is its recreation of the console's picture.
 
 ## Status
 
-**Version 0.9.3, a test release.** The whole game runs: title, movies, town, every floor of the tower, the training dungeons, the endings, and saving, in Japanese or English. So far it has been
+**Version 0.9.4, a test release.** The whole game runs: title, movies, town, every floor of the tower, the training dungeons, the endings, and saving, in Japanese or English. So far it has been
 played by few people; every floor and ending has been started in automated runs, but nobody has yet reported a complete playthrough. Expect bugs, and keep a backup of your saves (`baroque.mcd` and the folder `saves`).
 
 If something goes wrong, please open an [issue](https://github.com/PerdueEgg/sephirah/issues) and attach `sephirah.log` from the program's folder. It is written anew at every start and holds the version, the discs that were found, and what went wrong.
@@ -93,7 +93,9 @@ The new picture needs a graphics card with OpenGL 3.3 (any of the last fifteen y
 
 F11 or Alt+Enter changes between window and full screen.
 
-**F1** (or both sticks pressed in) opens the settings and pauses the game.
+**HDR:** the picture is SDR. If full screen looks too dark on an HDR display, or the desktop's colors are wrong afterwards, and you have an NVIDIA card: set *Vulkan/OpenGL present method* to *Prefer layered on DXGI Swapchain* in the NVIDIA Control Panel (Manage 3D settings).
+
+**F1** (or both sticks pressed in) opens the settings and pauses the game. *Quit game* in the title menu, or *Quit Game* there (F1, System), closes the program.
 They are kept in `sephirah.ini` beside the program. **Start** (Enter) ends any film; that can be turned off.
 
 ## Linux and Steam Deck
@@ -283,7 +285,7 @@ if it does not find them, set them under F1, System. Without either, the convers
 [Zeptar](https://github.com/verdite-project/zeptar), the PC port of Shadow Tower, is the model for this project, and its
 software versions of the console's graphics and geometry processors are used here.
 
-The movie subtitles use [Source Sans 3](https://github.com/adobe-fonts/source-sans) (SIL Open Font License, [third_party/fonts](third_party/fonts)), drawn by [stb_truetype](https://github.com/nothings/stb) (public domain). The letters of the game's English text and of the settings menu are drawn for this project ([port/text/letters.txt](port/text/letters.txt)); the names of places between two floors are drawn with [TeX Gyre Schola](https://www.gust.org.pl/projects/e-foundry/tex-gyre/schola) (GUST Font License). The logo's letters are [Cinzel](https://github.com/NDISCOVER/Cinzel) (SIL Open Font License); its pearl, also the program's icon, is drawn for this project.
+The movie subtitles use [Belleza](https://github.com/etunni/belleza) (SIL Open Font License, [third_party/fonts](third_party/fonts)), drawn by [stb_truetype](https://github.com/nothings/stb) (public domain). The letters of the game's English text and of the settings menu are drawn for this project ([port/text/letters.txt](port/text/letters.txt)); the names of places between two floors are drawn with [TeX Gyre Schola](https://www.gust.org.pl/projects/e-foundry/tex-gyre/schola) (GUST Font License). The logo's letters are [Cinzel](https://github.com/NDISCOVER/Cinzel) (SIL Open Font License); its pearl, also the program's icon, is drawn for this project.
 
 ## License
 

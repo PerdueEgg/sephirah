@@ -331,7 +331,7 @@ def main():
     blob = os.path.join(o, 'english.o'); icon = os.path.join(ROOT, 'port', 'host', 'sephirah.ico').replace('\\', '/')
     assemble(('\t.section .rdata,"dr"\n' + ''.join('\t.globl _text_%s, _text_%s_end\n_text_%s:\n\t.incbin "%s"\n_text_%s_end:\n\t.byte 0\n' % (
         n, n, n, os.path.join(ROOT, 'port', 'text', n + '.txt').replace('\\', '/'), n) for n in ('english', 'dialogue', 'patched', 'voices_japanese'))
-        + '\t.globl _text_menu_font\n_text_menu_font:\n\t.incbin "%s"\n' % os.path.join(ROOT, 'third_party', 'fonts', 'menu.ttf').replace('\\', '/')
+        + '\t.globl _text_film_font\n_text_film_font:\n\t.incbin "%s"\n' % os.path.join(ROOT, 'third_party', 'fonts', 'film.ttf').replace('\\', '/')
         + ('\t.globl _text_icon\n_text_icon:\n\t.incbin "%s"\n' % icon if LINUX else '')).split('\n'), blob); hosts.append(blob)
     if not LINUX:                               # the program's icon, which SDL also takes for the window
         rc = os.path.join(o, 'icon.rc'); open(rc, 'w').write('1 ICON "%s"\n' % icon); hosts.append(rc[:-2] + 'o'); run([CC[:-3] + 'windres', rc, hosts[-1]])
