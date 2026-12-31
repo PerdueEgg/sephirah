@@ -122,7 +122,7 @@ If the computer is too slow, pictures are left out and the game keeps its speed.
 
 The town is about 18,000 faces. Their corners go to the graphics chip once for each picture of the game, and the vertex shader puts them where they are in between (`ways` and `again` in
 port/render/shaders.h); only what one can see through is sorted by the processor. The game works out such a picture in one go, longer than a screen shows one: `video_breathe` (port/host/video.c)
-shows pictures in between meanwhile, from the last two whole ones. `port/host/pace.c` measures it (F1, Display, Performance Display) and writes uneven seconds to sephirah.log.
+shows pictures in between meanwhile, from the last two whole ones. `port/host/pace.c` measures it (F1, Display, Performance Display) and writes uneven seconds to sephirah.log. Audio Drops counts only when the sound was cut while something could be heard, not the silence while something is loaded; each of the first 40 is in the log (`speakers_play` in `port/host/audio.c`).
 
 **Depth.** With "Exact" the graphics card compares distances. Of two faces in one plane the one that the game marks as lying on top is seen (`level` in
 `port/render/exact.c`, `Corner.front`), at any distance; the console decides that together with the distance, so it could change with a step. Creatures are
@@ -149,6 +149,8 @@ console has it. The television is put on when the picture goes into the window. 
 first, from the last to the first: the game goes from far to near, so what is near comes first, and among equally near ones the game's later one still wins (`draw_backwards`). The vertex shader gives a limit that is never farther than
 the true distance (`early_depth` in shaders.h), so the graphics chip leaves out covered dots before it works them out; in open places that is more than half of them. `early_depth=0` in sephirah.ini turns the limit off, should a driver
 have trouble with it. Then comes what one can see through, the farthest first (`draw_see_through`). With the PlayStation's order the faces come as the game sends them.
+
+**The HUD.** The gauges, messages and names are all on the game's second layer of tiles. `render_group` in `port/sdk/render.c` says how far that is moved into the corner (*HUD Position*), and takes the word PAUSE from above the gauges to below them.
 
 **Over the picture.** The settings menu, the item to throw and the performance display are drawn on 480 x 270 dots (`port/host/pixel.c`); the graphics chip makes them as large as the window (`render_layer`).
 

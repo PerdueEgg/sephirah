@@ -31,6 +31,7 @@ static const char *const on_off[] = {"Off", "On"}, *const reaches[] = {"Off", "T
 static const int windows[] = {480, 720, 960, 1200, 1440, 1920};
 
 static const char *const markers[] = {"Dot (PS1)", "Color (PS2)"}, *const depth_units[] = {"Floors (PS1)", "Cubits (PS2)"}, *const map_modes[] = {"Hold (PS1)", "Toggle (PS2)"};
+static const char *const hud_places[] = {"Original", "Corner"};
 static const char *const presets[] = {"Recommended", "Modern", "PS1", "Saturn", "PS2", "Custom"};
 #define RULESET_HELP "Ruleset highlighted when starting a new game. Saturn has larger floors and tougher enemies, Custom mixes both. Requires the Saturn disc."
 static const char *const memories[] = {"Default", "Remember"}, *const outputs[] = {"Stereo", "Mono"};
@@ -64,6 +65,7 @@ static const Row display[] = {
     {"Resolution", "Internal resolution of the 3D scene. Values above the window size add supersampling.", &settings.resolution, NAMED, 0, 9, 1, sizes},
     {"Field of View", "Horizontal FOV in degrees. The PS1 default is 53.", &settings.view, PERCENT, 40, 100, 1},
     {"Interpolation", "Renders extra frames between game updates to match the display's refresh rate. When off, the game runs at 20 to 30 FPS.", &settings.motion, SWITCH, 0, 1, 1, on_off},
+    {"HUD Position", "Corner moves the HUD, item messages and names closer to the screen edge. Original keeps the CRT safe area. Requires the Enhanced renderer.", &settings.hud_corner, SWITCH, 0, 1, 1, hud_places},
     {"Performance Display", "Shows FPS, CPU time per game update, longest frame time (Max) and audio drops.", &settings.performance, SWITCH, 0, 1, 1, on_off},
 };
 static const Row graphics[] = {
@@ -301,7 +303,7 @@ static const Part parts[] = {
     {&settings.dialogue, {1, 2, 1, 1, 2}}, {&settings.voices, {0, 1, 0, 0, 1}}, {&settings.known_color, {0, 0, 0, 0, 1}}, {&settings.cubits, {0, 0, 0, 0, 1}}, {&settings.map_live, {1, 1, 0, 0, 1}},
     {&settings.item_icons, {0, 1, 0, 0, 1}}, {&settings.cut_items, {0, 1, 0, 0, 0}},
     /* the picture */
-    {&settings.new_picture, {1, 1, 1, 1, 1}}, {&settings.aspect, {0, 0, 0, 0, 0}}, {&settings.resolution, {0, 0, 0, 0, 0}}, {&settings.view, {53, 70, 53, 53, 53}}, {&settings.motion, {1, 1, 1, 1, 1}},
+    {&settings.new_picture, {1, 1, 1, 1, 1}}, {&settings.aspect, {0, 0, 0, 0, 0}}, {&settings.resolution, {0, 0, 0, 0, 0}}, {&settings.view, {53, 70, 53, 53, 53}}, {&settings.motion, {1, 1, 1, 1, 1}}, {&settings.hud_corner, {1, 1, 0, 0, 1}},
     {&settings.samples, {4, 8, 4, 4, 4}}, {&settings.finer, {4, 16, 4, 4, 4}}, {&settings.depth, {1, 1, 1, 1, 1}}, {&settings.geometry, {1, 1, 1, 1, 1}}, {&settings.reach, {2, 2, 1, 2, 1}}, {&settings.fog, {100, 100, 100, 100, 100}},
     {&settings.smooth_pictures, {0, 0, 0, 0, 0}}, {&settings.smooth, {0, 0, 0, 0, 0}}, {&settings.film_filter, {1, 1, 1, 1, 1}}, {&settings.film_contrast, {1, 1, 1, 1, 1}},
     {&settings.corners, {0, 60, 0, 0, 0}}, {&settings.deeper, {0, 0, 0, 0, 0}}, {&settings.edges, {0, 60, 0, 0, 35}}, {&settings.grain, {0, 15, 0, 0, 15}}, {&settings.colors_apart, {0, 45, 0, 0, 0}},
@@ -311,7 +313,7 @@ static const Part parts[] = {
     {&settings.old_suspends, {0, 0, 0, 0, 0}}, {&settings.fixes, {1, 1, 1, 1, 1}}, {&settings.diagonal, {1, 1, 1, 1, 1}}, {&settings.missable, {1, 1, 1, 1, 1}}, {&settings.film_words, {1, 1, 1, 1, 1}},
 };
 /* The setup's page of the graphics: as on the console, or not. */
-static const Part look_parts[] = {{&settings.new_picture, {0, 1}}, {&settings.aspect, {1, 0}}, {&settings.resolution, {1, 0}}, {&settings.motion, {0, 1}}, {&settings.samples, {1, 4}}, {&settings.finer, {1, 4}},
+static const Part look_parts[] = {{&settings.new_picture, {0, 1}}, {&settings.aspect, {1, 0}}, {&settings.resolution, {1, 0}}, {&settings.motion, {0, 1}}, {&settings.hud_corner, {0, 1}}, {&settings.samples, {1, 4}}, {&settings.finer, {1, 4}},
     {&settings.depth, {0, 1}}, {&settings.geometry, {0, 1}}, {&settings.reach, {0, 1}}, {&settings.view, {53, 53}}, {&settings.corners, {0, 0}}, {&settings.deeper, {0, 0}}, {&settings.edges, {0, 0}}, {&settings.grain, {0, 0}},
     {&settings.colors_apart, {0, 0}}, {&settings.film_filter, {0, 1}}, {&settings.film_contrast, {0, 1}}};
 #define COUNT(a) (int)(sizeof (a) / sizeof *(a))

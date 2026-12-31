@@ -237,6 +237,7 @@ A preset sets nearly every option at once, in the setup or with *Preset* (F1, Sy
 | Map Mode | Toggle | Toggle | Hold | Hold | Toggle |
 | Item Icons | Off | On | Off | Off | On |
 | Cut Items, Vertical Look, Quick Throw | Off | On | Off | Off | Off |
+| HUD Position | Corner | Corner | Original | Original | Corner |
 | Field of View | 53 | 70 | 53 | 53 | 53 |
 | Anti-Aliasing / Anisotropic Filtering | 4x / 4x | 8x / 16x | 4x / 4x | 4x / 4x | 4x / 4x |
 | Extend Draw Distance | Max | Max | To Fog | Max | To Fog |
@@ -248,6 +249,8 @@ A preset sets nearly every option at once, in the setup or with *Preset* (F1, Sy
 All of them use the Enhanced renderer, widescreen, interpolation and the modern controls. Saturn, PS2 and Modern need their discs for part of this; options without their disc are marked *No Disc*. If only the PS2 disc is there, *Fan Translation* becomes *Official*, and the other way round.
 
 *Original* on the setup's Graphics page shows the PS1's picture in 16:10, its undistorted shape. *Aspect Ratio* (F1, Display) also has 4:3, squeezed as on a CRT TV.
+
+*HUD Position* (F1, Display): Corner moves the HUD, item messages and names closer to the edge of the screen, and PAUSE below them. Original keeps the distance the PS1 left for CRT TVs. Requires the Enhanced renderer.
 
 *Default Ruleset* is the one that is highlighted when a new game asks for its ruleset.
 

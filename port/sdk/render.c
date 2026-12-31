@@ -757,8 +757,20 @@ void render_frame_draw(void) {
     g_scene_drawn = 0;
 }
 
-/* Which layer a tile belongs to, by its address. x: where it is, from the left; it can change. */
-s32 render_group(const void *words, s32 *x) {
+/* The game keeps its gauges and messages away from the edge, which a television may not show. In the corner they have the same distance from it as the performance display (port/host/pace.c).
+ * The word PAUSE stands above them, where there is no room then: it goes below, into the row before the messages. */
+enum { CORNER_X = 25, CORNER_Y = 16, PAUSE_ACROSS = 6 * 8 };
+static s32 in_the_corner(const Layer *l, u32 place, s32 *x, s32 *y) {
+    if (settings.hud_corner) {
+        s32 above = place / sizeof(SPRT) / l->columns < 2;
+        *x += above ? PAUSE_ACROSS - CORNER_X : -CORNER_X;
+        *y = above ? (settings.cubits ? 52 : 44) - CORNER_Y : -CORNER_Y;
+    }
+    return GROUP_LEFT;
+}
+
+/* Which layer a tile belongs to, by its address. x: where it is, from the left; it can change. y: how much lower it is to be. */
+s32 render_group(const void *words, s32 *x, s32 *y) {
     const u8 *at = (const u8 *)words - 4;
     s32 n;
     for (n = 0; n < 4; n++) {
@@ -779,7 +791,7 @@ s32 render_group(const void *words, s32 *x) {
                 return GROUP_MIDDLE;
             }
         } else if ((u32)(at - (const u8 *)l->sprites) < l->columns * l->rows * sizeof(SPRT)) {
-            return n != 1 ? GROUP_MIDDLE : g_game_flags & BAG_OPEN ? GROUP_SHADE : g_scene_drawn ? GROUP_LEFT : GROUP_MIDDLE;     /* the gauges and the messages below them */
+            return n != 1 ? GROUP_MIDDLE : g_game_flags & BAG_OPEN ? GROUP_SHADE : g_scene_drawn ? in_the_corner(l, at - (const u8 *)l->sprites, x, y) : GROUP_MIDDLE;     /* the gauges and the messages below them */
         }
     }
     return GROUP_MIDDLE;

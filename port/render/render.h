@@ -22,7 +22,7 @@ EITHER_SIDE void render_wide(int on);                       /* what is drawn and
 /* Where something flat belongs. SHADE = in the middle, but what is at the edge goes on to the edge; FAR = part of the world, by its angle; NOT = it is not
  * to be seen. */
 enum { GROUP_MIDDLE, GROUP_LEFT, GROUP_SHADE, GROUP_SKY, GROUP_FAR, GROUP_NOT };
-EITHER_SIDE int render_group(const void *words, int *x);
+EITHER_SIDE int render_group(const void *words, int *x, int *y);
 void render_shown(void);                        /* the game has said what part of the memory is to be seen */
 
 /* from port/gpu/gp0.c, before the console's own picture is changed */

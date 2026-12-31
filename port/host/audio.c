@@ -2,6 +2,7 @@
 #include <SDL3/SDL.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "../spu/spu.h"
 #include "host.h"
@@ -103,12 +104,13 @@ static void cd_sample(spu_s16 *left, spu_s16 *right, spu_s16 *heard_left, spu_s1
 
 static SDL_AudioStream *speakers;
 static SDL_AtomicInt drops;
+static SDL_AtomicInt heard;                     /* the end of what has been played last is loud enough to hear */
 static SDL_AtomicInt begun;                     /* something has been played, and it is to go on */
 
 /* The PC wants more than there is: that is to be heard. (Called while the speakers' thread takes its next piece.) */
 static void SDLCALL speakers_empty(void *data, SDL_AudioStream *stream, int more, int all) {
     if (more > 0 && SDL_GetAtomicInt(&begun)) {
-        SDL_AddAtomicInt(&drops, 1);
+        SDL_AddAtomicInt(&drops, SDL_GetAtomicInt(&heard));     /* (while something is loaded nothing plays, and nothing is missed) */
         SDL_SetAtomicInt(&begun, 0);            /* once, until there is something again */
     }
 }
@@ -138,12 +140,16 @@ static void speakers_play(const short *sound, int count) {
     static const short nothing[MOST * 2];
     static double average, aim = LEAST;
     static int known;
+    static Uint64 came;
     double queued, off;
     if (!speakers || options.fast) {
         return;
     }
     queued = SDL_GetAudioStreamQueued(speakers) / 4.0;
     if (audio_drops() != known) {
+        if (known < 40) {
+            host_log("audio drop %d at %.1f s, %.0f ms after the last sound came", audio_drops(), SDL_GetTicksNS() / 1e9, (SDL_GetTicksNS() - came) / 1e6);
+        }
         known = audio_drops();
         aim = aim * 1.25 > MOST ? MOST : aim * 1.25;
     }
@@ -158,7 +164,17 @@ static void speakers_play(const short *sound, int count) {
     off = (average - aim) / aim;
     SDL_SetAudioStreamFrequencyRatio(speakers, (float)(1 + 0.005 * (off > 1 ? 1 : off < -1 ? -1 : off)));
     SDL_PutAudioStreamData(speakers, sound, count * 4);
+    {
+        enum { AT_THE_END = RATE / 200, QUIET = 48 };
+        int i, most = 0;
+        for (i = count > AT_THE_END ? count - AT_THE_END : 0; i < count; i++) {
+            most = abs(sound[2 * i]) > most ? abs(sound[2 * i]) : most;
+            most = abs(sound[2 * i + 1]) > most ? abs(sound[2 * i + 1]) : most;
+        }
+        SDL_SetAtomicInt(&heard, most * loud(settings.volume) / 65536 > QUIET);
+    }
     SDL_SetAtomicInt(&begun, 1);
+    came = SDL_GetTicksNS();
 }
 
 EITHER_SIDE void audio_blank(void) {

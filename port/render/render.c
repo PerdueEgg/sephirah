@@ -180,13 +180,13 @@ void render_shown(void) {
     }
 }
 
-static int flat_group;
+static int flat_group, flat_down;               /* flat_down: so many dots lower than the game has it */
 /* Something flat in a wide picture: x0 and x1 are where it is across. Returns how often it has to be drawn, 512 dots apart (the sky goes round). */
 static int put_flat(const void *words, float *x, int count, int textured, float *apart) {
     float by = squeeze(), left = area[0] < 384 ? 0 : 384, least = 9999, most = -9999, middle;
     int i, group, at;
     *apart = 0;
-    flat_group = 0;
+    flat_group = flat_down = 0;
     if (!wide_now) {
         return 1;
     }
@@ -198,7 +198,7 @@ static int put_flat(const void *words, float *x, int count, int textured, float 
         return 1;
     }
     at = (int)(least - left);
-    group = render_group(words, &at);
+    group = render_group(words, &at, &flat_down);
     flat_group = group == GROUP_SKY ? SKY : group == GROUP_FAR ? SKY_FIGURE : 0;
     if (group == GROUP_NOT || group <= GROUP_SHADE && (at + most - least <= 0 || at >= 384)) {
         return 0;                               /* what was not in the console's picture is not to be seen beside it */
@@ -1089,6 +1089,7 @@ void render_rectangle(const unsigned *words, int w, int h) {
     {
         float x[2] = {c.x, c.x + w}, apart;
         if (put_flat(words, x, 2, op & 4, &apart)) {
+            c.y += flat_down;
             four(&c, x[0], c.y, x[1], c.y + h, c.u + w, c.v + h);
         }
     }
