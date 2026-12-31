@@ -262,7 +262,7 @@ EITHER_SIDE int saturn_film_open(const char *name, int english) {
     film.samples = table_read(film.count);
     memset(pictures, 0, sizeof pictures);
     for (i = 3; i < (int)sizeof pictures; i += 4) {
-        pictures[0][i] = 255;
+        ((unsigned char *)pictures)[i] = 255;
     }
     memset(&adx, 0, sizeof adx);
     audio_cd_stop();

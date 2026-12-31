@@ -15,7 +15,7 @@ NM = CC[:-3] + 'nm' if CC.endswith('gcc') else 'nm'
 GAME = ('-DPORT -std=gnu99 -fgnu89-inline -w -O2 -g0 -fno-strict-aliasing -fwrapv -fno-builtin -fno-common -fno-inline -fno-ipa-cp -fno-ipa-sra -fno-ipa-ra -fno-ipa-icf -fno-ipa-pure-const '
         '-fno-ipa-reference -fno-ipa-modref -fno-ipa-vrp -fno-optimize-sibling-calls -fno-tree-loop-distribute-patterns -fno-delete-null-pointer-checks -fno-toplevel-reorder '
         '-mno-ms-bitfields -mstackrealign -fno-asynchronous-unwind-tables').split()
-HOST = '-std=gnu99 -Wall -O3 -msse2 -mfpmath=sse -mstackrealign -g0 -Werror=incompatible-pointer-types -Werror=int-conversion'.split()
+HOST = '-std=gnu99 -Wall -Wno-parentheses -O3 -msse2 -mfpmath=sse -mstackrealign -g0 -Werror=incompatible-pointer-types -Werror=int-conversion'.split()
 # program file -> its list of names; the main program's names count everywhere
 PROGRAMS = {'main': ('main',), 'game': ('main', 'game'), 'bright': ('main', 'bright'), 'movie': ('main', 'movie')}
 # MOVIE.BIN is among the floor files, whose addresses are moved apart in the decompilation (decomp/tools/overlays.py): from, to, by how much
@@ -80,6 +80,7 @@ def assemble(lines, obj):
 def run(a, **k):
     r = subprocess.run(a, capture_output=True, text=True, **k)
     if r.returncode: sys.exit(' '.join(a) + '\n' + r.stderr[-6000:])
+    if r.stderr: print(r.stderr, file=sys.stderr, flush=True)       # warnings
     return r.stdout
 
 def symbols(image):

@@ -71,7 +71,7 @@ void menu_setup(int new);                         /* opens it as the setup of th
 int menu_event(const union SDL_Event *e);       /* 1 = the menu has used it */
 void menu_buttons(unsigned held);               /* what the controller holds, for moving in the menu */
 void menu_forget(void);                         /* what draws it is about to go */
-void menu_draw(struct SDL_Renderer *to);
+void menu_draw(struct SDL_Renderer *to, int w, int h);      /* 0 = OpenGL shows it (port/render/render.c); w, h: the window */
 
 /* card.c */
 EITHER_SIDE unsigned char *card_open(void);                 /* 128 KB, or 0 */
@@ -103,5 +103,5 @@ EITHER_SIDE int host_game_disc(void);                       /* in the setup: 0 =
 void host_choose_game(void);
 void host_again(int setup);                     /* the program ends and starts again; 1 = with the setup, 0 = asks for the disc */
 void host_end(const char *why);                 /* the program ends, with a message if there is one */
-#define SEPHIRAH_VERSION "0.9.4"
+#define SEPHIRAH_VERSION "0.9.5"
 #endif

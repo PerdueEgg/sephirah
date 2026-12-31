@@ -21,7 +21,7 @@ is its recreation of the console's picture.
 
 ## Status
 
-**Version 0.9.4, a test release.** The whole game runs: title, movies, town, every floor of the tower, the training dungeons, the endings, and saving, in Japanese or English. So far it has been
+**Version 0.9.5, a test release.** The whole game runs: title, movies, town, every floor of the tower, the training dungeons, the endings, and saving, in Japanese or English. So far it has been
 played by few people; every floor and ending has been started in automated runs, but nobody has yet reported a complete playthrough. Expect bugs, and keep a backup of your saves (`baroque.mcd` and the folder `saves`).
 
 If something goes wrong, please open an [issue](https://github.com/PerdueEgg/sephirah/issues) and attach `sephirah.log` from the program's folder. It is written anew at every start and holds the version, the discs that were found, and what went wrong.

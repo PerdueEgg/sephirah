@@ -145,7 +145,12 @@ through. `exact_nclip` asks the fourth corner then.
 When the first flat thing after the world comes, `world_effects` works the effects in, so gauges and texts stay clean; `scene_close` puts the picture where the
 console has it. The television is put on when the picture goes into the window. Several of the shaders are written after Zeptar's (shaders.h says which).
 
-The order of drawing is the console's; there is no depth buffer.
+**Which face covers which.** With "Depth Sorting" on Per-Pixel the scene has the distance of every dot (`gl_FragDepth`, 1 / the distance, a little more for what lies on a wall: `level` in exact.c). `draw_again` draws the solid faces
+first, from the last to the first: the game goes from far to near, so what is near comes first, and among equally near ones the game's later one still wins (`draw_backwards`). The vertex shader gives a limit that is never farther than
+the true distance (`early_depth` in shaders.h), so the graphics chip leaves out covered dots before it works them out; in open places that is more than half of them. `early_depth=0` in sephirah.ini turns the limit off, should a driver
+have trouble with it. Then comes what one can see through, the farthest first (`draw_see_through`). With the PlayStation's order the faces come as the game sends them.
+
+**Over the picture.** The settings menu, the item to throw and the performance display are drawn on 480 x 270 dots (`port/host/pixel.c`); the graphics chip makes them as large as the window (`render_layer`).
 
 ## English
 
@@ -194,7 +199,7 @@ Films have written lines and music, no voices, and all of their scenes are among
 English subtitles, dot by dot. The same file spells "Sephirah" in the two subtitles of the fans that have "Sefirah"; in their texts `from_fan` does it. Test option: `--film END03A,795` (its number of pictures).
 
 `port/text/film_words.c` puts written lines of ours over the PlayStation's films. The Japanese ones are part of the pictures: a table says when and in which rectangle they stand; there the letters (bright, without color, on a dark edge) are looked
-for in each picture and filled from what is around them. The new ones are drawn like the settings menu, at the window's resolution, into the same picture that goes over the game's (`menu_picture` in `port/host/video.c`), and only when something about them
+for in each picture and filled from what is around them. The new ones are drawn at the window's resolution into a picture that goes over the game's (`words_picture` in `port/host/video.c`), and only when something about them
 changes. `port/sdk/cd.c` can put the Saturn's sound in the place of the film's own: for each sector of sound, as much of the other one, so that both stay together.
 
 `language_text_update` holds the last picture of a text's time until its voice is through. The game ending the text (the button, or whoever spoke has gone: `text_set_wait`, `text_erase`) ends the voice as well. While somebody speaks the music is a little lower.

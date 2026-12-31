@@ -43,7 +43,7 @@ FUNCTIONS(DECLARE)
     F(void, BlendFunc, (GLenum, GLenum)) F(void, ClearColor, (GLfloat, GLfloat, GLfloat, GLfloat)) F(void, Clear, (GLbitfield)) \
     F(void, DrawArrays, (GLenum, GLint, GLsizei)) F(void, ReadPixels, (GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void *)) \
     F(void, GetIntegerv, (GLenum, GLint *)) F(const GLubyte *, GetString, (GLenum))
-#define MORE_OLD(F) F(void, DepthFunc, (GLenum)) F(void, DepthMask, (GLboolean)) F(void, ClearDepth, (GLdouble)) F(GLenum, GetError, (void))
+#define MORE_OLD(F) F(void, DrawElements, (GLenum, GLsizei, GLenum, const void *)) F(void, PolygonOffset, (GLfloat, GLfloat)) F(void, DepthFunc, (GLenum)) F(void, DepthMask, (GLboolean)) F(void, ClearDepth, (GLdouble)) F(GLenum, GetError, (void))
 #define DECLARE_OLD(type, name, parameters) static type (APIENTRY *gl_##name) parameters;
 OLD(DECLARE_OLD)
 MORE_OLD(DECLARE_OLD)
@@ -70,7 +70,7 @@ static Corner waiting_own[MOST], *waiting = waiting_own;      /* while a picture
 static int count, darkens, solid, area[4];            /* what waits to be drawn, all in one way: does it take away light? where may it draw? */
 static PFNGLACTIVETEXTUREPROC found_active;
 static SDL_Window *window;
-static GLuint program, show_program, memory, target, target_frame, corners, corners_array, sorted_corners, sorted_array, ways_texture, empty_array, shown_dots, shown_menu;
+static GLuint program, show_program, memory, target, target_frame, corners, corners_array, sorted_corners, sorted_array, ways_texture, empty_array, shown_dots, shown_words;
 static GLuint darkness;                         /* the light table (darkness_bring) */
 static GLint at_part, at_again, at_from, at_finer, at_far, home_from;
 static float across = 1;                       /* the new picture's dots across, for one of its dots down: more for a wide one */
@@ -84,6 +84,7 @@ EITHER_SIDE int render_on(void) { return on; }
 
 #define OWN 1.6f                                /* 384 x 240 */
 
+static GLuint texture(int smooth);
 static void flush(void), scene_close(void), record_begin(void), record_end(void), records_forget(void);
 static int recording, world_faces, thing_faces;
 static float shape(void) {                      /* across / down */
@@ -96,6 +97,62 @@ static float shape(void) {                      /* across / down */
         a = a < OWN ? OWN : a > 32 / 9.0f ? 32 / 9.0f : a;
     }
     return a;
+}
+
+/* ---- what lies over the picture ----
+ *
+ * The settings menu and the two small displays are drawn on 480 x 270 dots (port/host/pixel.c). The graphics chip makes them as large as the window: for the processor that was too much in a large one. */
+static struct { unsigned dots[LAYER_HIGH][LAYER_WIDE]; GLuint t; int is, x, y, w, h; } layers[LAYERS];
+static int layers_dark;
+static GLuint layer_program, dark_dot;
+
+void render_layer(int n, const unsigned *dots, int x, int y, int w, int h) {
+    int new = !layers[n].t;
+    if (new) {
+        layers[n].t = texture(0);
+    }
+    if (new || memcmp(layers[n].dots, dots, sizeof layers[n].dots)) {
+        memcpy(layers[n].dots, dots, sizeof layers[n].dots);
+        gl_BindTexture(GL_TEXTURE_2D, layers[n].t);
+        gl_PixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, LAYER_WIDE, LAYER_HIGH, 0, GL_RGBA, GL_UNSIGNED_BYTE, dots);
+    }
+    layers[n].is = 1;
+    layers[n].x = x;
+    layers[n].y = y;
+    layers[n].w = w;
+    layers[n].h = h;
+}
+void render_layer_dark(void) { layers_dark = 1; }
+
+static void put(GLuint t, float x0, float y0, float x1, float y1);
+static void layers_show(int wide, int high) {
+    int n;
+    gl_Enable(GL_BLEND);
+    glBlendEquation(GL_FUNC_ADD);
+    gl_BlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    if (layers_dark) {
+        static const unsigned char dark[4] = {0, 0, 0, 110};
+        if (!dark_dot) {
+            dark_dot = texture(0);
+            gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, dark);
+        }
+        gl_Viewport(0, 0, wide, high);
+        glUseProgram(show_program);
+        put(dark_dot, 0, 0, 1, 1);
+    }
+    for (n = 0; n < LAYERS; n++) {
+        if (layers[n].is && layers[n].w > 1 && layers[n].h > 1) {
+            gl_Viewport(layers[n].x, high - layers[n].y - layers[n].h, layers[n].w, layers[n].h);
+            glUseProgram(layer_program);
+            glUniform4f(glGetUniformLocation(layer_program, "at"), layers[n].x, high - layers[n].y, layers[n].w, layers[n].h);
+            gl_BindTexture(GL_TEXTURE_2D, layers[n].t);
+            gl_DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        }
+        layers[n].is = 0;
+    }
+    layers_dark = 0;
+    gl_Disable(GL_BLEND);
 }
 
 static float squeeze(void) { return on ? 1 / across : 1; }
@@ -160,10 +217,12 @@ static int put_flat(const void *words, float *x, int count, int textured, float 
     return 1;
 }
 
-static GLuint shader(GLenum kind, const char *text) {
+#define VERSION "#version 330 core\n"
+static GLuint shader(GLenum kind, const char *more, const char *text) {      /* more: goes behind the text's first line */
     GLuint s = glCreateShader(kind);
     GLint good;
-    glShaderSource(s, 1, &text, 0);
+    const char *const parts[3] = {VERSION, more, text + sizeof VERSION - 1};
+    glShaderSource(s, 3, (const GLchar *const *)parts, 0);
     glCompileShader(s);
     glGetShaderiv(s, GL_COMPILE_STATUS, &good);
     if (!good) {
@@ -175,11 +234,11 @@ static GLuint shader(GLenum kind, const char *text) {
     return s;
 }
 
-static GLuint make_program(const char *vertex, const char *fragment) {
+static GLuint make_program(const char *more, const char *vertex, const char *fragment) {
     GLuint p = glCreateProgram();
     GLint good;
-    glAttachShader(p, shader(GL_VERTEX_SHADER, vertex));
-    glAttachShader(p, shader(GL_FRAGMENT_SHADER, fragment));
+    glAttachShader(p, shader(GL_VERTEX_SHADER, "", vertex));
+    glAttachShader(p, shader(GL_FRAGMENT_SHADER, more, fragment));
     glLinkProgram(p);
     glGetProgramiv(p, GL_LINK_STATUS, &good);
     if (!good) {
@@ -387,7 +446,30 @@ static void flush(void) {
     draw_waiting();
 }
 
-/* Draws what is in the buffer of corners, all in one way. parts: 1 = what is solid, 2 = what one can see through, 3 = both */
+/* The faces of a buffer from the last one to the first. The game goes from far to near; so what is near comes first, and the graphics chip has no work with what lies behind it. Where two are equally
+ * near, the game's later one is seen as before: it comes first now, and only what is nearer than it covers it. */
+static GLuint backwards;
+static int backwards_has;
+static void draw_backwards(int first, int count) {
+    if (backwards_has < first + count) {
+        int n = backwards_has = (first + count + 2999) / 3000 * 3000 * 2, i;
+        unsigned *order = SDL_malloc(n * sizeof *order);
+        for (i = 0; i < n; i++) {
+            order[i] = n - 3 - i / 3 * 3 + i % 3;
+        }
+        if (!backwards) {
+            glGenBuffers(1, &backwards);
+        }
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, backwards);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, n * sizeof *order, order, GL_STATIC_DRAW);
+        SDL_free(order);
+    }
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, backwards);      /* (belongs to the array of corners) */
+    gl_DrawElements(GL_TRIANGLES, count, GL_UNSIGNED_INT, (const void *)((backwards_has - first - count) * sizeof(unsigned)));
+}
+
+/* Draws what is in the buffer of corners, all in one way. parts: 1 = what is solid, 2 = what one can see through, 3 = both; SOLID_FIRST = what is solid, and nothing depends on the order */
+#define SOLID_FIRST 4
 static const float in_place[4];
 static void draw(int first, int count, int darkens, int solid, const int area[4], GLuint memory, int parts, GLuint array, const float again[4]) {
     int left = scene_is >= 0 && area[0] >= scene_is && area[2] < scene_is + 384 && area[3] < 240 ? scene_is : -1;
@@ -400,7 +482,7 @@ static void draw(int first, int count, int darkens, int solid, const int area[4]
         gl_Disable(GL_DEPTH_TEST);
     } else {
         gl_Enable(GL_DEPTH_TEST);               /* with the console's order the distance is only written down */
-        gl_DepthFunc(settings.depth ? GL_GEQUAL : GL_ALWAYS);
+        gl_DepthFunc(parts == SOLID_FIRST ? GL_GREATER : settings.depth ? GL_GEQUAL : GL_ALWAYS);
         gl_DepthMask(1);
     }
     if (left >= 0 && samples > 1) {
@@ -408,7 +490,16 @@ static void draw(int first, int count, int darkens, int solid, const int area[4]
     } else {
         gl_Disable(GL_SAMPLE_ALPHA_TO_COVERAGE);
     }
-    gl_Enable(GL_BLEND);
+    /* The vertex program gives a distance that is never less than the true one, which the fragment program writes. So what is covered can be left out before that one runs. */
+    gl_Enable(GL_CLIP_DISTANCE0);
+    gl_Enable(GL_DEPTH_CLAMP);
+    gl_Enable(GL_POLYGON_OFFSET_FILL);
+    gl_PolygonOffset(2, 4);
+    if (parts == SOLID_FIRST) {
+        gl_Disable(GL_BLEND);
+    } else {
+        gl_Enable(GL_BLEND);
+    }
     glUseProgram(program);
     with(1, darkness);
     gl_BindTexture(GL_TEXTURE_2D, memory);
@@ -418,9 +509,13 @@ static void draw(int first, int count, int darkens, int solid, const int area[4]
     gl_BlendFunc(GL_ONE, GL_SRC1_COLOR);
     glUniform3i(at_finer, settings.finer, left >= 0 && samples > 1, settings.smooth_pictures);
     glUniform4f(at_far, render_fog_bend(), 1 / reach, 5, 0);   /* the Saturn's light never ends: over the last fifth it does */
-    if (parts & 1) {
+    if (parts & (1 | SOLID_FIRST)) {
         glUniform1i(at_part, darkens || solid == 1 ? 1 : 0);
-        gl_DrawArrays(GL_TRIANGLES, first, count);
+        if (parts == SOLID_FIRST) {
+            draw_backwards(first, count);
+        } else {
+            gl_DrawArrays(GL_TRIANGLES, first, count);
+        }
     }
     if (parts & 2 && (darkens || solid == 1)) {                /* what one can see through does not cover what comes after it */
         gl_DepthMask(0);
@@ -432,6 +527,9 @@ static void draw(int first, int count, int darkens, int solid, const int area[4]
         gl_DrawArrays(GL_TRIANGLES, first, count);
         gl_DepthMask(1);
     }
+    gl_Disable(GL_CLIP_DISTANCE0);
+    gl_Disable(GL_DEPTH_CLAMP);
+    gl_Disable(GL_POLYGON_OFFSET_FILL);
 }
 
 static void bring_corners(GLuint buffer, const Corner *c, int n) {
@@ -741,8 +839,8 @@ static void draw_again(void) {
             while (end < r->step_count && r->steps[end].kind == DRAW && r->steps[end].solid) {
                 end++;
             }
-            for (k = i; k < end; k++) {
-                draw(r->steps[k].first, r->steps[k].count, r->steps[k].darkens, r->steps[k].solid, r->steps[k].area, r->memory, 1, r->array, again);
+            for (k = end - 1; k >= i; k--) {
+                draw(r->steps[k].first, r->steps[k].count, r->steps[k].darkens, r->steps[k].solid, r->steps[k].area, r->memory, SOLID_FIRST, r->array, again);
             }
             draw_see_through(r, i, end, ways, again);
             i = end - 1;
@@ -1232,7 +1330,6 @@ static void corners_make(GLuint *buffer, GLuint *array) {
 
 int render_start(SDL_Window *in) {
     GLint most;
-    int i;
     window = in;
     if (!SDL_GL_CreateContext(window)) {
         host_log("OpenGL: %s", SDL_GetError());
@@ -1246,14 +1343,15 @@ int render_start(SDL_Window *in) {
     if (!(found_active = (PFNGLACTIVETEXTUREPROC)SDL_GL_GetProcAddress("glActiveTexture"))) { return 0; }
     host_log("OpenGL: %s, %s", gl_GetString(GL_VERSION), gl_GetString(GL_RENDERER));
     works = 1;
-    program = make_program(vertex_shader, fragment_shader);
-    show_program = make_program(show_vertex, show_fragment);
-    corners_program = make_program(show_vertex, corners_fragment);
-    world_program = make_program(show_vertex, world_fragment);
-    home_program = make_program(show_vertex, home_fragment);
-    sky_program = make_program(show_vertex, sky_fragment);
-    figure_program = make_program(show_vertex, figure_fragment);
-    television_program = make_program(show_vertex, television_fragment);
+    program = make_program(settings.early_depth ? early_depth : "", vertex_shader, fragment_shader);
+    show_program = make_program("", show_vertex, show_fragment);
+    corners_program = make_program("", show_vertex, corners_fragment);
+    world_program = make_program("", show_vertex, world_fragment);
+    home_program = make_program("", show_vertex, home_fragment);
+    sky_program = make_program("", show_vertex, sky_fragment);
+    figure_program = make_program("", show_vertex, figure_fragment);
+    television_program = make_program("", show_vertex, television_fragment);
+    layer_program = make_program("", show_vertex, layer_fragment);
     if (!works) {
         return 0;
     }
@@ -1282,7 +1380,7 @@ int render_start(SDL_Window *in) {
     memory = texture(0);
     gl_TexImage2D(GL_TEXTURE_2D, 0, GL_R16UI, 1024, 512, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT, 0);
     shown_dots = texture(0);
-    shown_menu = texture(0);
+    shown_words = texture(0);
     glGenFramebuffers(1, &target_frame);
     corners_make(&corners, &corners_array);
     corners_make(&sorted_corners, &sorted_array);
@@ -1371,13 +1469,14 @@ void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, int
         gl_Enable(GL_BLEND);
         glBlendEquation(GL_FUNC_ADD);
         gl_BlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-        gl_BindTexture(GL_TEXTURE_2D, shown_menu);
+        gl_BindTexture(GL_TEXTURE_2D, shown_words);
         gl_PixelStorei(GL_UNPACK_ALIGNMENT, 4);
         if (over_new) {
             gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, over->w, over->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, over->pixels);
         }
-        put(shown_menu, 0, 1, 1, 0);
+        put(shown_words, 0, 1, 1, 0);
     }
+    layers_show(ww, wh);
 }
 
 SDL_Surface *render_read(void) {

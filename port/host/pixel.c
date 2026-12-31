@@ -5,8 +5,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../text/text.h"
+#include "../render/render.h"
 #include "pixel.h"
 
+_Static_assert((int)WIDE == (int)LAYER_WIDE && (int)HIGH == (int)LAYER_HIGH, "port/render/render.h");
 static Uint32 dots[HIGH][WIDE], was[HIGH][WIDE];        /* red, green, blue, how much of it, as bytes; the colors already times that */
 static SDL_Texture *picture;
 static SDL_Renderer *made_for;
@@ -99,9 +101,14 @@ static Uint32 between(Uint32 a, Uint32 b, unsigned part) {
     return low | (high & 0xff00ff00);
 }
 
-void pixel_show(SDL_Renderer *to, int x, int y, int w, int h) {
+/* to: 0 = OpenGL shows it (port/render/render.c); without that the same is done here */
+void pixel_show(SDL_Renderer *to, int layer, int x, int y, int w, int h) {
     SDL_FRect at = {x, y, w, h};
     if (w < 2 || h < 2) {
+        return;
+    }
+    if (!to) {
+        render_layer(layer, dots[0], x, y, w, h);
         return;
     }
     if (!picture || made_for != to || picture_wide != w || picture_high != h || memcmp(dots, was, sizeof dots)) {

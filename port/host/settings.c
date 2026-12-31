@@ -233,6 +233,7 @@ void settings_load(void) {
         settings.reach = i == 9 ? settings.reach : i && settings.saturn_light ? 2 : i != 0;
     }
     settings.debug = GetPrivateProfileIntA("settings", "debug", 0, file()) != 0;
+    settings.early_depth = GetPrivateProfileIntA("settings", "early_depth", 1, file()) != 0;
     settings_default_controls();
     binds_from_before();
     for (i = 0; i < ACTIONS; i++) {

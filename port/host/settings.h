@@ -49,6 +49,7 @@ typedef struct {
     int known_color;                            /* things on the item list: 0 = a dot in front of the name in the bag's description, 1 = the name is red there, else white */
     int cut_items;                              /* five items that no version ever gave (port/sdk/cut.c) can be found */
     int debug;                                  /* read from the file, never written: the settings have the pages Warp and Cheats */
+    int early_depth;                            /* read from the file, never written: 0 = the graphics chip works out covered dots too (should a driver have trouble with it) */
     int unhurt, unlocked;                       /* not kept: nothing hurts the player; all in the title menu's lists is there (port/sdk/cheats.c) */
     int dark_now;                               /* not chosen: the player is in darkness (for the Saturn's light) */
 } Settings;

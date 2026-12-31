@@ -80,5 +80,5 @@ void pace_draw(struct SDL_Renderer *to, const float at[4]) {
     pixel_frame(WIDE - MARGIN - wide, MARGIN, wide, TALL);
     pixel_text(WIDE - MARGIN - wide + 10, MARGIN + 4, says, PIXEL_WHITE);
     pixel_text(WIDE - MARGIN - wide + 10, MARGIN + 20, more, PIXEL_WHITE);
-    pixel_show(to, (int)(at[0] + at[2]) - across, (int)at[1], across, high);
+    pixel_show(to, LAYER_PACE, (int)(at[0] + at[2]) - across, (int)at[1], across, high);
 }

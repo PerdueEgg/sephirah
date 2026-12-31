@@ -44,7 +44,7 @@ void host_end(const char *why) {
 
 /* Starts again without a disc, so that it asks for one. */
 void host_again(int setup) {
-    char name[MAX_PATH + 16], line[MAX_PATH + 2];
+    char name[MAX_PATH + 16], line[MAX_PATH + 20];
     STARTUPINFOA how = {sizeof how};
     PROCESS_INFORMATION what;
     snprintf(name, sizeof name, "%s" SLASH "sephirah.ini", folder);
@@ -205,7 +205,7 @@ static void watch_start(void) {
 /* Where it went wrong, for the log: which of our functions, by its place in the program. */
 static LONG CALLBACK crashed(EXCEPTION_POINTERS *e) {
     static int once;
-    const EXCEPTION_RECORD *r = e->ExceptionRecord;
+    EXCEPTION_RECORD *r = e->ExceptionRecord;
     char text[512];
     Register *stack = (Register *)e->ContextRecord->STACK;
     const Register from = (Register)(size_t)GetModuleHandleA(0) + 0x1000;

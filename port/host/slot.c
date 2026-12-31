@@ -32,5 +32,5 @@ void slot_draw(struct SDL_Renderer *to, const float at[4]) {
     pixel_clear();
     pixel_frame(WIDE - MARGIN - wide, HIGH - MARGIN - TALL, wide, TALL);
     pixel_text(WIDE - MARGIN - wide + (wide - text) / 2, HIGH - MARGIN - TALL + 4, says, is_dim ? PIXEL_GREY : PIXEL_WHITE);
-    pixel_show(to, (int)(at[0] + at[2]) - across, (int)at[1], across, high);
+    pixel_show(to, LAYER_SLOT, (int)(at[0] + at[2]) - across, (int)at[1], across, high);
 }

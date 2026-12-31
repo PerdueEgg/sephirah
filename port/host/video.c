@@ -194,28 +194,24 @@ static void shot(int w, int h) {
     }
 }
 
-/* The menu, and what is written over a film, for OpenGL: SDL draws it into a picture of its own. new: it is not as it was */
-static SDL_Surface *menu_picture(int *new) {
+/* What is written over a film, for OpenGL: SDL draws it into a picture of its own. new: it is not as it was */
+static SDL_Surface *words_picture(int w, int h, const float at[4], int *new) {
     static SDL_Surface *s;
     static SDL_Renderer *own;
     static unsigned was;
     static float was_at[4];
-    unsigned words = (film_words_state() * 31 + slot_state()) * 31 + pace_state();
-    float at[4];
-    int w, h;
-    if (!words && !menu_open()) {
+    unsigned words = film_words_state();
+    if (!words) {
         was = 0;
         return 0;
     }
-    SDL_GetWindowSizeInPixels(window, &w, &h);
-    controls_where(at);
-    if (!menu_open() && words == was && s && s->w == w && s->h == h && !memcmp(at, was_at, sizeof at)) {
+    if (words == was && s && s->w == w && s->h == h && !memcmp(at, was_at, sizeof was_at)) {
         *new = 0;
         return s;
     }
     *new = 1;
-    was = menu_open() ? 0 : words;
-    memcpy(was_at, at, sizeof at);
+    was = words;
+    memcpy(was_at, at, sizeof was_at);
     if (!s || s->w != w || s->h != h) {
         menu_forget();
         SDL_DestroyRenderer(own);
@@ -227,13 +223,6 @@ static SDL_Surface *menu_picture(int *new) {
     SDL_SetRenderDrawColor(own, 0, 0, 0, 0);
     SDL_RenderClear(own);
     film_words_draw(own, at);
-    if (!menu_open()) {
-        slot_draw(own, at);
-        pace_draw(own, at);
-    }
-    if (menu_open()) {
-        menu_draw(own);
-    }
     SDL_RenderPresent(own);
     return s;
 }
@@ -249,15 +238,27 @@ static int film_there(int *w, int *h) {          /* one of the Saturn's films: n
 }
 
 static void show_modern(void) {
-    int w = 0, h = 0, new = 0, film = film_there(&w, &h);
+    int w = 0, h = 0, ww, wh, new = 0, film = film_there(&w, &h);
+    float at[4];
     SDL_Surface *over;
     GpuDisplay d;
+    if (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED) {       /* nobody sees it: no work for the graphics chip */
+        return;
+    }
     gpu_get_display(&d);
     if (!film && (!render_on() || d.rgb24)) {
         gpu_display_rgba(pixels, &w, &h);
         film_words_clean(pixels, w, h);
     }
-    over = menu_picture(&new);
+    SDL_GetWindowSizeInPixels(window, &ww, &wh);
+    controls_where(at);
+    over = words_picture(ww, wh, at, &new);
+    if (menu_open()) {
+        menu_draw(0, ww, wh);
+    } else {
+        slot_draw(0, at);
+        pace_draw(0, at);
+    }
     render_show(w && h ? pixels : 0, w, h, over, new, clock_is, film);
     if (wanted()) {
         shot(w, h);
@@ -268,7 +269,7 @@ static void show_modern(void) {
 static void show(void) {
     static int have_w, have_h;
     SDL_FRect to;
-    float form;
+    float form, at[4];
     int w, h, ww, wh, film;
     if (modern) {
         show_modern();
@@ -279,7 +280,8 @@ static void show(void) {
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
         if (menu_open()) {
-            menu_draw(renderer);
+            SDL_GetRenderOutputSize(renderer, &ww, &wh);
+            menu_draw(renderer, ww, wh);
         }
         SDL_RenderPresent(renderer);
         return;
@@ -306,13 +308,14 @@ static void show(void) {
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     SDL_RenderTexture(renderer, picture, 0, &to);
-    film_words_draw(renderer, &to.x);
+    memcpy(at, &to, sizeof at);
+    film_words_draw(renderer, at);
     if (!menu_open()) {
-        slot_draw(renderer, &to.x);
-        pace_draw(renderer, &to.x);
+        slot_draw(renderer, at);
+        pace_draw(renderer, at);
     }
     if (menu_open()) {
-        menu_draw(renderer);
+        menu_draw(renderer, ww, wh);
         shot(w, h);
         SDL_RenderPresent(renderer);
         return;

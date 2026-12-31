@@ -13,6 +13,7 @@ static const char *const vertex_shader = "#version 330 core\n"
 "layout(location=10) in ivec4 from;\n"         /* its place in the model, and which way is its */
 "uniform sampler2D ways;\n"                    /* the ways to the camera, four dots each: three rows, then the lens */
 "uniform vec4 again;\n"                        /* how many ways there are, 0 = the corners are where they are to be; the picture's left edge; how far the sky and its figure go */
+"out float gl_ClipDistance[1];\n"
 "flat out uvec4 four_; out vec2 side_;\n"
 "flat out vec2 k;\n"
 "noperspective out vec4 plain_color; out vec4 c; out vec2 t; flat out uvec4 p; flat out uvec4 h; out vec4 r; out vec4 l;\n"
@@ -24,9 +25,17 @@ static const char *const vertex_shader = "#version 330 core\n"
 "        vec3 e = vec3(dot(texelFetch(ways, w, 0), v), dot(texelFetch(ways, w + ivec2(1, 0), 0), v), dot(texelFetch(ways, w + ivec2(2, 0), 0), v)) / 64.0;\n"
 "        at_ = vec3((lens.y + again.y) * e.z + e.x * lens.x, lens.z * e.z + e.y * lens.x, e.z);\n"
 "    }\n"
-"    gl_Position = vec4(at_.x / 512.0 - at_.z, at_.y / 256.0 - at_.z, at_.z - 0.5, at_.z);\n"
+/* The third number is only a limit: a little nearer than what the fragment program writes. For what counts as nearer than it is (front.x) there is none. */
+"    gl_Position = vec4(at_.x / 512.0 - at_.z, at_.y / 256.0 - at_.z, front.x > 0.0 ? at_.z : 1.964 * (1.0 + front.y) - at_.z, at_.z);\n"
+"    gl_ClipDistance[0] = at_.z - 0.25;\n"
 "    plain_color = c = color; t = uv; p = place; h = how; r = raw; l = light; k = front; four_ = four; side_ = side;\n"
 "}\n";
+
+/* The distance that is written is never nearer than the one from the vertex program: so the graphics chip may leave out what is covered before it works out its color. */
+static const char *const early_depth = "#extension GL_ARB_conservative_depth : enable\n"
+"#ifdef GL_ARB_conservative_depth\n"
+"layout(depth_less) out float gl_FragDepth;\n"
+"#endif\n";
 
 static const char *const fragment_shader = "#version 330 core\n"
 "uniform usampler2D memory;\n"
@@ -219,6 +228,18 @@ static const char *const home_fragment = "#version 330 core\n"
 "float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }\n"
 "void main() { vec3 c = texelFetch(picture, ivec2(t * vec2(textureSize(picture, 0))), 0).rgb; vec2 f = t * vec2(textureSize(picture, 0));\n"
 "    vec3 e = c * 255.0; if (any(greaterThan(abs(e - floor(e + 0.5)), vec3(0.13)))) c += (ign(f) - 0.5) / 255.0; o = vec4(c, 1.0); }\n";
+
+/* The menu and the small displays, 480 x 270 dots made as large as the window allows: between two dots there is one of the window that has some of both, so that all look equally large at any size. */
+static const char *const layer_fragment = "#version 330 core\n"
+"uniform sampler2D picture; uniform vec4 at; out vec4 o;\n"        /* at: its left and upper edge in the window (from below), how wide, how high */
+"void main() {\n"
+"    vec2 size = vec2(textureSize(picture, 0)), by = at.zw / size, p = vec2(gl_FragCoord.x - at.x, at.y - gl_FragCoord.y) / by - 0.5, f = floor(p);\n"
+"    vec2 part = clamp((p - f - 0.5) * max(by, vec2(1.0)) + 0.5, 0.0, 1.0);\n"
+"    if (f.x < 0.0) part.x = 0.0; else if (f.x >= size.x - 1.0) part.x = 1.0;\n"
+"    if (f.y < 0.0) part.y = 0.0; else if (f.y >= size.y - 1.0) part.y = 1.0;\n"
+"    ivec2 d = ivec2(clamp(f, vec2(0.0), size - 2.0));\n"
+"    o = mix(mix(texelFetch(picture, d, 0), texelFetch(picture, d + ivec2(1, 0), 0), part.x), mix(texelFetch(picture, d + ivec2(0, 1), 0), texelFetch(picture, d + ivec2(1, 1), 0), part.x), part.y);\n"
+"}\n";
 
 static const char *const television_fragment = "#version 330 core\n"
 "uniform sampler2D picture; uniform vec4 from, CRT_A, CRT_B; uniform vec4 screen; uniform vec2 CRT_GRID; out vec4 o;\n"

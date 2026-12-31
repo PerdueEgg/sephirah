@@ -7,6 +7,7 @@
 #include "settings.h"
 #include "type.h"
 #include "pixel.h"
+#include "../render/render.h"
 #include "controls.h"
 #include "warp.h"
 
@@ -1002,16 +1003,19 @@ static void row_draw(const Row *r, int y, int is) {
     }
 }
 
-void menu_draw(SDL_Renderer *to) {
-    int w, h, i;
+void menu_draw(SDL_Renderer *to, int w, int h) {
+    int i;
     patch_row();
-    SDL_GetRenderOutputSize(to, &w, &h);
     scale = w * HIGH > h * WIDE ? h / (float)HIGH : w / (float)WIDE;
     off_x = (int)((w - WIDE * scale) / 2);
     off_y = (int)((h - HIGH * scale) / 2);
-    SDL_SetRenderDrawBlendMode(to, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(to, 0, 0, 0, 110);
-    SDL_RenderFillRect(to, 0);
+    if (to) {
+        SDL_SetRenderDrawBlendMode(to, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(to, 0, 0, 0, 110);
+        SDL_RenderFillRect(to, 0);
+    } else {
+        render_layer_dark();
+    }
     pixel_clear();
     if (ask.count) {
         ask_draw();
@@ -1044,5 +1048,5 @@ void menu_draw(SDL_Renderer *to) {
             pixel_text(SIDE_X + 13, HELP + 22, "Menu keys cannot be changed.", PIXEL_GREY);
         }
     }
-    pixel_show(to, (int)off_x, (int)off_y, (int)(WIDE * scale + 0.5f), (int)(HIGH * scale + 0.5f));
+    pixel_show(to, LAYER_MENU, (int)off_x, (int)off_y, (int)(WIDE * scale + 0.5f), (int)(HIGH * scale + 0.5f));
 }
