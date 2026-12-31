@@ -168,7 +168,7 @@ enum { CARDS_PRESET, CARDS_GRAPHICS, CARDS_CONTROLS };
 static const char *const looks[] = {"Original", "Enhanced"};
 static const char *const card_helps[][6] = {
     {"Best for a first playthrough. Sharp picture, widescreen and modern controls, without added effects.", "Turns on every enhancement, including effects, vertical look, voice acting and cut items. Voices require the PS2 disc.",
-        "PS1 lighting, movies and interface, with a sharp picture and modern controls.", "Saturn ruleset, lighting, grates, movies and movie audio. Requires the Saturn disc.",
+        "PS1 lighting, movies and interface, with a sharp picture and modern controls.", "Saturn lighting and grates. Its ruleset, movies and movie audio require the Saturn disc.",
         "Official translation, voice acting and the PS2 version's interface. Requires the PS2 disc.", ""},
     {"Original 240p, 16:10, 20 to 30 FPS.", "High resolution, widescreen and high FPS."},
     {"PS1 button layout without a mouse or free camera.", "Mouse look and dual analog sticks.", "Choose a control scheme."},

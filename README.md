@@ -17,7 +17,7 @@ everything from an image of the disc `SLPM-86341` or `SLPM-86328` (the limited e
 | ![PS1 Original](docs/screenshots/pool-ps1.jpg) | ![Enhanced](docs/screenshots/pool-enhanced.jpg) | ![Saturn Lighting](docs/screenshots/pool-saturn.jpg) |
 
 Click a picture to see it in full size. All three are taken in Sephirah from the same spot, with the gauges hidden: PS1 Original
-is its recreation of the console's picture.
+is its recreation of the console's picture. Saturn Lighting works without a Saturn disc.
 
 ## Status
 
@@ -35,9 +35,11 @@ What is in it, beside the game as it was:
 - high resolution, widescreen (16:10, 16:9, 21:9, 32:9), anti-aliasing, per-pixel depth, a longer draw distance, optional effects; the PS1's own picture stays selectable
 - geometry fixes: beams, ladders, grates, lamps and pipes have all their sides, and other rooms no longer show through grates and gaps in the walls (one switch: F1, Graphics)
 - interpolation to the display's refresh rate; the game keeps its own speed
+- a HUD closer to the corner, and optional head bob
 - mouse and keyboard or twin-stick controls with vertical look, or the PS1's; every action can be rebound
 - English menus, items, dialogue and movie subtitles, fan-translated or official, and the PS2 version's English or Japanese voice acting, read from your own discs
-- the Saturn version as an option: its ruleset, lighting, movies, dialogue and training dungeon
+- the Saturn version's lighting, restored as an option (no Saturn disc needed)
+- from the Saturn disc, as options: its ruleset, movies, dialogue and training dungeon
 - save slots, cut items and bug fixes
 
 ## Playing
@@ -129,6 +131,8 @@ Some features of the Saturn original are missing from the PS1 version. These are
 - the swaying Hungones, the spinning fans on floor 16 and the Absolute God's feathers
 - room ambience on floors 10 to 16 and the Tower enemy's rumble
 - music that keeps playing between floors
+
+*Lighting* (F1, Graphics): the Saturn's lighting, with deeper blacks and stronger colors, or the PS1's. No Saturn disc is needed.
 
 *Grates* (F1, Graphics): the metal grates of floors 1 to 9. PS1 has a redrawn lattice, Saturn the original slats. No Saturn disc is needed.
 
