@@ -106,5 +106,5 @@ EITHER_SIDE int host_game_disc(void);                       /* in the setup: 0 =
 void host_choose_game(void);
 void host_again(int setup);                     /* the program ends and starts again; 1 = with the setup, 0 = asks for the disc */
 void host_end(const char *why);                 /* the program ends, with a message if there is one */
-#define SEPHIRAH_VERSION "0.9.6"
+#define SEPHIRAH_VERSION "0.9.7"
 #endif

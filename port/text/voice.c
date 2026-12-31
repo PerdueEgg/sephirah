@@ -16,6 +16,7 @@ static Recordings discs[2];                     /* English, Japanese */
 static short *samples;                          /* what is being said */
 static int all, count, at, half, fades, unheard;        /* all: how much there is; count: where it ends now */
 static int until_text, piece_begins, piece_ends, last = -1;     /* until_text: so far the text has to wait for it; the piece of the last line, and where the next line would go on; last: the recording */
+static int within;                              /* the last line was cut within a sentence */
 static int holds;                               /* it begins only after so many dots, -1 = when it is told to */
 
 static unsigned word(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
@@ -24,6 +25,7 @@ int voice_have(int japanese) { return !!discs[japanese].disc.file; }
 int voice_there(void) { return voice_have(settings.voices == 2); }
 EITHER_SIDE int voice_plays(void) { return at < until_text && at < count && !fades; }
 int voice_number(void) { return last; }
+EITHER_SIDE int voice_goes_beyond(void) { return within; }
 EITHER_SIDE void voice_stop(void) { fades = at < count && !fades ? FADE : fades; }
 EITHER_SIDE void voice_heard(void) { unheard = 0; }         /* the game goes on: said for each of its pictures */
 
@@ -146,7 +148,7 @@ int voice_start(int number, int from, int until) {
     at = k < count && k - SLOW / 16 > at ? k - SLOW / 16 : at;
     piece_begins = at;
     text_until(count);
-    half = fades = unheard = holds = 0;
+    half = fades = unheard = holds = within = 0;
     last = samples ? number : -1;
     for (k = 0; k < 220 && at && at + k < count; k++) {         /* no click where it begins in the middle */
         samples[at + k] = samples[at + k] * k / 220;
@@ -204,7 +206,7 @@ int voice_goes_on(int number, int from, int until) {
     count = place(until, all);
     piece_begins = p;
     text_until(count);
-    fades = 0;
+    fades = within = 0;
     return 1;
 }
 
@@ -220,6 +222,7 @@ EITHER_SIDE int voice_until(int ends) {
 /* It was cut within a sentence: it goes on a little, for the next line. */
 void voice_leave(int until) {
     int p = place(until, all);
+    within = 1;
     text_until(p);
     count = p + SLOW * 6 / 10 < all ? p + SLOW * 6 / 10 : all;
 }

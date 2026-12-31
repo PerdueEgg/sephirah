@@ -204,7 +204,9 @@ changes. What was behind the letters is worked out from the picture above and be
 
 **Better pictures** (`port/host/film_look.c`, after the letters have gone). All films have 224 lines; the 8 black ones above and below are cut off when the picture is put into the window, and the subtitles go by where the whole picture would be. *Movie Filter*: shifted 8 x 8 transforms, whose threshold goes by the PlayStation's own quantizer scale of each picture (`mdec_packed`), color blended by brightness, and `film_fragment` in `port/render/shaders.h` for enlarging. *Movie Contrast* stretches 15 to 234; `film_look_begin` has the films with another range. About 4 ms for each new picture, 15 a second.
 
-`language_text_update` holds the last picture of a text's time until its voice is through. The game ending the text (the button, or whoever spoke has gone: `text_set_wait`, `text_erase`) ends the voice as well. While somebody speaks the music is a little lower.
+With voices the game's times for reading (mostly 10 seconds) do not count: `language_text_update` takes a text away half a second after its voice is through; at once where the recording is cut within a sentence. Texts without a voice keep their time. The game has the next line of a conversation ready as soon as one is
+*written*, so three of its functions wait while somebody speaks (`someone_speaks` in `port/sdk/language.c`): `character_met` (whoever is near or looked at begins; reactions with `ALSO_LATER` do not wait), `direction_within` (looking away does not end a line; going away does), and `coffin_man_player_passes`
+(he calls after the player when he has finished; `port/sdk/below.c` for the Saturn's rules). With voices off all of this is as in the original. The game ending the text (the button, or whoever spoke has gone: `text_set_wait`, `text_erase`) ends the voice as well. While somebody speaks the music is a little lower.
 
 ## The settings
 

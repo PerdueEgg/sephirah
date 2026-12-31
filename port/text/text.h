@@ -41,6 +41,7 @@ void voice_leave(int until);
 EITHER_SIDE void voice_waits(int hundredths);
 EITHER_SIDE int voice_until(int ends);
 EITHER_SIDE int voice_plays(void);
+EITHER_SIDE int voice_goes_beyond(void);
 int voice_number(void);
 EITHER_SIDE void voice_stop(void);
 void voice_under(int number, int loops, int percent);       /* a second one, together with the first; no such number: silence */

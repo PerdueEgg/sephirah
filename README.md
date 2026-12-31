@@ -21,7 +21,7 @@ is its recreation of the console's picture.
 
 ## Status
 
-**Version 0.9.6, a test release.** The whole game runs: title, movies, town, every floor of the tower, the training dungeons, the endings, and saving, in Japanese or English. So far it has been
+**Version 0.9.7, a test release.** The whole game runs: title, movies, town, every floor of the tower, the training dungeons, the endings, and saving, in Japanese or English. So far it has been
 played by few people; every floor and ending has been started in automated runs, but nobody has yet reported a complete playthrough. Expect bugs, and keep a backup of your saves (`baroque.mcd` and the folder `saves`).
 
 If something goes wrong, please open an [issue](https://github.com/PerdueEgg/sephirah/issues) and attach `sephirah.log` from the program's folder. It is written anew at every start and holds the version, the discs that were found, and what went wrong.
@@ -273,7 +273,7 @@ The translation of the menus, items and messages is this project's own, with the
   notes on the game's story and words; the patch is by Plissken. The names of things follow it too.
 - *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about nine of ten of the lines, those of its cutscenes included; where the remake says something else, the fan translation fills the gap. Without the fan translation, this project's own lines do.
 
-*Voice Acting* (F1, Audio; off by default) lets the characters speak, with the English voices of the remake from the American `.iso` or the Japanese ones from the Japanese `.iso`. Both discs go in the row *PS2 Disc*, one or both of them. The voices go with either translation: English fits the wording of *Official*, Japanese suits *Fan Translation* and Japanese text. A text stays until its voice is through;
+*Voice Acting* (F1, Audio; off by default) lets the characters speak, with the English voices of the remake from the American `.iso` or the Japanese ones from the Japanese `.iso`. Both discs go in the row *PS2 Disc*, one or both of them. The voices go with either translation: English fits the wording of *Official*, Japanese suits *Fan Translation* and Japanese text. A text stays until its voice is through and half a second longer;
 the attack button skips both. The player is silent there too, and so are the lines that the remake does not have. The movies are voiced as well,
 from either disc.
 

@@ -653,13 +653,16 @@ static s32 grid_line(const char *line, u8 *to) {
 
 /* ---- the voices ----
  *
- * A text stays until its voice is through, unless the player presses the button; when it goes, the voice stops. */
+ * A text stays until its voice is through and a little longer, however long the game would leave it there, unless the player presses the button; when it goes, the voice stops. Texts that the game never
+ * takes away by itself stay. */
 extern void n_text_update(void), n_text_erase(u16 x0, u16 y0, u16 x1, u16 y1), n_text_set_wait(u16 wait);
+static s32 rests;                               /* the voice is through, and the text has its last moment */
+static u32 updates;
 static s32 spoken;                              /* 1 = this text alone, 2 = several one after another, by the game's own clock */
 
 /* The dead brother shows himself in a light and says three lines, one below the other; a loud sound comes with the light, just before the second (floor/bf01.c, floor/bf14.c).
  * The voice waits for the sound to be nearly over, says all of it, and the second and the third line come as they are said. */
-enum { AFTER_SOUND = 85, AFTER_SWELL = 170, BREATH = 16, INTO_LIGHT = 24, A_TICK = 5 };         /* hundredths; ticks from the last of g_work.text to the third line; hundredths for each */
+enum { AFTER_SOUND = 85, AFTER_SWELL = 170, BREATH = 16, INTO_LIGHT = 24, A_TICK = 5, REST = 10 };          /* hundredths; ticks from the last of g_work.text to the third line; hundredths for each */
 extern __declspec(data) struct { u8 wait, line, text; } g_work;
 static s32 in_light;                            /* the line that is there: 1 to 3; 0 = he is not; 4 and 5: the very first time, before and after his sound begins; 6: after the fusion */
 static void light_line(u16 y, u16 mode, u16 pause) {
@@ -687,15 +690,18 @@ static void light_waits(void) {
         in_light = 5;
         voice_waits(AFTER_SWELL);
     }
-    if (in_light == 6 && spoken == 1 && !g_text && !voice_plays() && g_text_wait > BREATH) {
-        g_text_wait = BREATH;                   /* each line would stay 4.5 seconds, however short it is: he goes on after a breath, as in the recording */
-    }
     if (in_light == 2 && !g_work.wait && !g_work.line && g_work.text && voice_plays()
         && (spoken == 2 ? voice_until(1) / 2 : voice_until(1)) > (g_work.text + INTO_LIGHT) * A_TICK) {
         g_work.text++;                          /* the game takes it away again */
     }
 }
+/* A line that is said is still there. */
+s32 someone_speaks(void) { return spoken == 1 && g_text_tile && (g_text || g_text_wait || voice_plays()); }
 static void voice_text_ends(void) {
+    if (options.frames && spoken) {
+        host_log("text over at %d%s", (int)updates, voice_plays() ? ", its voice cut" : "");
+    }
+    rests = 0;
     if (spoken == 1) {
         spoken = 0;
         if (voice_plays()) {                    /* before its time. (Otherwise it may go on a little, for a next line that is the rest of the sentence.) */
@@ -716,8 +722,14 @@ static void language_text_set_wait(u16 wait) {  /* the game ends it itself: whoe
 static void language_text_update(void) {
     s32 waits;
     voice_heard();
-    if (spoken == 1 && voice_plays() && !g_text && g_text_wait == 1) {
-        g_text_wait = 2;
+    updates++;
+    if (spoken == 1 && !g_text && g_text_wait) {
+        if (voice_plays()) {
+            g_text_wait = g_text_wait < 2 ? 2 : g_text_wait;
+        } else if (!rests && (in_light == 0 || in_light == 6)) {
+            rests = 1;                          /* the next line may be the rest of the sentence */
+            g_text_wait = voice_goes_beyond() ? 1 : in_light ? BREATH : REST;
+        }
     }
     light_waits();
     waits = !g_text && g_text_wait;
@@ -727,10 +739,57 @@ static void language_text_update(void) {
     }
 }
 
+/* Whom the player comes near, or looks at, begins to speak at once, whatever is being said: most conversations have their next line ready as soon as the last one is written, long before it is
+ * said. With voices he waits until it is. What answers something that happens (TALK_AGAIN: 0x20) has only this moment and does not wait. */
+extern s32 n_character_met(Actor *actor, u16 state);
+static s32 voice_character_met(Actor *actor, u16 state) {
+    s32 not = n_character_met(actor, state);
+    return not || !(state & 0x20) && someone_speaks();
+}
+
+/* A line is over when the player looks away from whoever says it, by 0x2000 more than he may to begin it (actor_run_script). With voices it is over when it is said, or when he goes away. */
+extern s32 n_direction_within(Actor *from, Actor *to, u16 view);
+static s32 voice_direction_within(Actor *from, Actor *to, u16 view) {
+    s32 n = n_direction_within(from, to, view), wide = view & 0xff00;
+    if (n == 0xffff && from == g_actors && (wide == 0x3000 || wide == 0x3400 || wide == 0x3800 || wide == 0x4400 || wide == 0x6000) && someone_speaks()) {
+        return 0;
+    }
+    return n;
+}
+
+/* The Coffin Man calls after a player who walks past him. If he is still saying something he does it when he has finished, wherever the player is then. */
+s32 passes_when_quiet(s32 there, u32 *last) {   /* 1 = say it now, 0 = not now; last: when he did not have the time, 0 = he did */
+    if (someone_speaks()) {
+        *last = there || *last ? updates : 0;
+        return 0;
+    }
+    there |= *last && updates - *last < 4;      /* (he has not been away in between) */
+    *last = 0;
+    return there;
+}
+s32 (*before_coffin_man_player_passes)(Actor *);   /* port/host/patch.c */
+s32 restored_coffin_passes(Actor *self) {
+    static u32 last;
+    s32 x = g_player.x, z = g_player.z, not;
+    if (!settings.voices) {
+        return before_coffin_man_player_passes(self);
+    }
+    if (!passes_when_quiet(x < -0xbffff && x >= -0x140000 && z >= 0xb00000, &last)) {
+        return 1;
+    }
+    g_player.x = -0x100000;                     /* where he was */
+    g_player.z = 0xb00000;
+    not = before_coffin_man_player_passes(self);     /* only once */
+    g_player.x = x;
+    g_player.z = z;
+    return not;
+}
+
 static void language_text_start(u8 *text, u16 x, u16 y, u16 mode, s32 window, u16 speed, u16 pause) {
     const Translation *t = text_find(text);
     s32 n, wide = 0, left, top, room, grid;
     n_text_start(text, x, y, mode, window, speed, pause);
+    rests = 0;
     spoken = settings.voices ? dialogue_voice(patched_number(text_number(text))) : 0;
     if (!spoken && in_light && (mode == 0x13 || mode == 0x23) && voice_plays()) {
         spoken = 2;                             /* a line in the middle that nobody says: the voice is still on its way through the others */
@@ -744,7 +803,7 @@ static void language_text_start(u8 *text, u16 x, u16 y, u16 mode, s32 window, u1
     }
     talk.text = 0;
     if (options.frames) {
-        host_log("text %05x x %x y %x mode %x window %x speed %d: %s", (u32)text - 0x801b6800, x, y, mode, window, speed, t ? t->text : "-");
+        host_log("text %05x at %d x %x y %x mode %x window %x speed %d pause %d: %s", (u32)text - 0x801b6800, updates, x, y, mode, window, speed, pause, t ? t->text : "-");
     }
     if (!t) {
         return;
@@ -877,6 +936,7 @@ static void language_text_write(s32 flags) {
 
 const struct { const char *name; void *function; } port_instead[] = {
     {"text_start", language_text_start}, {"text_update", language_text_update}, {"text_erase", language_text_erase}, {"text_set_wait", language_text_set_wait}, {"text_write", language_text_write},
+    {"character_met", voice_character_met}, {"direction_within", voice_direction_within},
     {"text_draw", language_text_draw}, {"message_show", language_message_show}, {"item_name_draw", language_item_name_draw},
     {"text_show_line", language_text_show_line}, {"text_write_line", language_text_write_line}, {"name_screen", language_name_screen},
     {"text_set_font", language_text_set_font}, {"item_list_draw", language_item_list_draw}, {"label_draw", language_label_draw}, {"screen_clear", language_screen_clear}, {"frame_draw_box", language_frame_draw_box},
