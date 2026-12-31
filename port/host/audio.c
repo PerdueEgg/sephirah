@@ -6,6 +6,7 @@
 #include <string.h>
 #include "../spu/spu.h"
 #include "host.h"
+#include "pace.h"
 #include "settings.h"
 #include "../text/text.h"
 
@@ -25,8 +26,10 @@ static short last[TAPS][2];                     /* the last ones before, for the
 static double place;
 
 EITHER_SIDE void audio_cd_stop(void) {
+    spu_lock();
     from = to = 0;
     flows = 0;
+    spu_unlock();
     place = 0;
     memset(last, 0, sizeof last);
 }
@@ -50,6 +53,7 @@ EITHER_SIDE void audio_cd(const short *sound, int count, int rate, int channels)
             }
         }
     }
+    spu_lock();
     memcpy(all, last, sizeof last);
     for (i = 0; i < count; i++) {
         all[TAPS + i][0] = sound[i * channels];
@@ -72,6 +76,7 @@ EITHER_SIDE void audio_cd(const short *sound, int count, int rate, int channels)
     }
     place -= count;
     memcpy(last, all + count, sizeof last);
+    spu_unlock();
 }
 
 /* a setting from 0 to 100, for the ear: 65536 = as it is */
@@ -102,15 +107,38 @@ static void cd_sample(spu_s16 *left, spu_s16 *right, spu_s16 *heard_left, spu_s1
 
 /* ---- the PC ---- */
 
+static void in_mono(short *sound, int count) {
+    int n;
+    for (n = 0; settings.mono && n < count; n++) {
+        sound[2 * n] = sound[2 * n + 1] = (sound[2 * n] + sound[2 * n + 1]) / 2;
+    }
+}
+
 static SDL_AudioStream *speakers;
 static SDL_AtomicInt drops;
-static SDL_AtomicInt heard;                     /* the end of what has been played last is loud enough to hear */
 static SDL_AtomicInt begun;                     /* something has been played, and it is to go on */
 
-/* The PC wants more than there is: that is to be heard. (Called while the speakers' thread takes its next piece.) */
+/* The PC wants more than there is: the game is held up, by the window, the graphics chip or a file. (Called while the speakers' thread takes its next piece.) On the console the sound chip plays on by
+ * itself then; so it does here, for a few seconds at most. */
+enum { ALONE_MOST = RATE * 3 };
+static SDL_AtomicInt alone;                     /* so many samples since the game's last ones */
+static SDL_AtomicInt ahead;                     /* so many has the chip played that the game does not know of */
 static void SDLCALL speakers_empty(void *data, SDL_AudioStream *stream, int more, int all) {
-    if (more > 0 && SDL_GetAtomicInt(&begun)) {
-        SDL_AddAtomicInt(&drops, SDL_GetAtomicInt(&heard));     /* (while something is loaded nothing plays, and nothing is missed) */
+    short piece[256 * 2];
+    if (more <= 0 || !SDL_GetAtomicInt(&begun)) {
+        return;
+    }
+    for (more = more / 4 + 1; more > 0 && SDL_GetAtomicInt(&alone) < ALONE_MOST; more -= 256) {
+        if (!spu_render_more(piece, 256)) {
+            break;
+        }
+        in_mono(piece, 256);
+        SDL_PutAudioStreamData(stream, piece, sizeof piece);
+        SDL_AddAtomicInt(&alone, 256);
+        SDL_AddAtomicInt(&ahead, 256);
+    }
+    if (more > 0) {
+        SDL_AddAtomicInt(&drops, 1);
         SDL_SetAtomicInt(&begun, 0);            /* once, until there is something again */
     }
 }
@@ -135,44 +163,61 @@ static void speakers_open(void) {
 /* The PC's sound runs by another clock than the game's pictures, so what waits to be played slowly grows or shrinks. It is played a little faster or slower
  * (half a percent at most) to keep it at a certain length: 7 hundredths of a second, and more if the PC turns out to need it.
  * (Zeptar's way, port/audio/rate.c there.) */
+enum { LEAST = RATE * 7 / 100, MOST = RATE * 15 / 100 };
+static double aim = LEAST;
+static double waits(void) { return SDL_GetAudioStreamQueued(speakers) / 4.0; }
+
+/* After it has been held up the game catches up, faster than the speakers play: as much as the chip has played alone is left out of its sound. */
+static int speakers_have(int count) {
+    if (!speakers || options.fast) {
+        return 0;
+    }
+    if (waits() > RATE / 4) {                   /* far too much, whatever the reason */
+        return 1;
+    }
+    if (SDL_GetAtomicInt(&ahead) < count || waits() < aim + count) {
+        return 0;
+    }
+    SDL_AddAtomicInt(&ahead, -count);
+    return 1;
+}
+
 static void speakers_play(const short *sound, int count) {
-    enum { LEAST = RATE * 7 / 100, MOST = RATE * 15 / 100 };
-    static const short nothing[MOST * 2];
-    static double average, aim = LEAST;
-    static int known;
+    static double average;
+    static int again;
     static Uint64 came;
     double queued, off;
+    Uint64 now = SDL_GetTicksNS();
+    int lonely;
     if (!speakers || options.fast) {
         return;
     }
-    queued = SDL_GetAudioStreamQueued(speakers) / 4.0;
-    if (audio_drops() != known) {
-        if (known < 40) {
-            host_log("audio drop %d at %.1f s, %.0f ms after the last sound came", audio_drops(), SDL_GetTicksNS() / 1e9, (SDL_GetTicksNS() - came) / 1e6);
-        }
-        known = audio_drops();
+    queued = waits();
+    lonely = SDL_SetAtomicInt(&alone, 0);
+    if (lonely) {
+        pace_held_up(came ? (now - came) / 1e6 : 0, lonely * 1000 / RATE);
         aim = aim * 1.25 > MOST ? MOST : aim * 1.25;
+        again = 60;
+    } else if (again && !--again) {
+        SDL_SetAtomicInt(&ahead, 0);            /* it did not catch up */
     }
-    if (queued <= 0) {
-        SDL_PutAudioStreamData(speakers, nothing, (int)(aim - count) * 4);
+    pace_goes_on();
+    SDL_PutAudioStreamData(speakers, sound, count * 4);
+    if (queued < count) {                       /* (nearly) nothing was left: the chip plays on for as much as is to wait */
+        static short more[MOST * 2];
+        int n = (int)(aim - queued) - count;
+        if (n > 0 && spu_render_more(more, n)) {
+            in_mono(more, n);
+            SDL_PutAudioStreamData(speakers, more, n * 4);
+            SDL_AddAtomicInt(&ahead, n);
+            again = 60;
+        }
         average = aim;
-    } else if (queued > RATE / 4) {
-        return;
     } else {
         average += (queued - average) / 32;
     }
     off = (average - aim) / aim;
     SDL_SetAudioStreamFrequencyRatio(speakers, (float)(1 + 0.005 * (off > 1 ? 1 : off < -1 ? -1 : off)));
-    SDL_PutAudioStreamData(speakers, sound, count * 4);
-    {
-        enum { AT_THE_END = RATE / 200, QUIET = 48 };
-        int i, most = 0;
-        for (i = count > AT_THE_END ? count - AT_THE_END : 0; i < count; i++) {
-            most = abs(sound[2 * i]) > most ? abs(sound[2 * i]) : most;
-            most = abs(sound[2 * i + 1]) > most ? abs(sound[2 * i + 1]) : most;
-        }
-        SDL_SetAtomicInt(&heard, most * loud(settings.volume) / 65536 > QUIET);
-    }
     SDL_SetAtomicInt(&begun, 1);
     came = SDL_GetTicksNS();
 }
@@ -180,7 +225,7 @@ static void speakers_play(const short *sound, int count) {
 EITHER_SIDE void audio_blank(void) {
     static short sound[2048 * 2];
     static double samples, until_tick;
-    int left, done = 0, n;
+    int left, done = 0, n, have;
     speakers_open();
     spu_set_voice_gain(loud(settings.effects));
     if (speakers) {
@@ -189,21 +234,25 @@ EITHER_SIDE void audio_blank(void) {
     samples += RATE / BLANKS;
     left = (int)samples;
     samples -= left;
+    have = speakers_have(left);
     while (left > 0) {
         if (until_tick < 1) {
             sound_tick();
             until_tick += (double)RATE / TICKS;
         }
         n = (int)until_tick < left ? (int)until_tick : left;
-        spu_render(sound + done * 2, n);
+        if (!have) {
+            spu_render(sound + done * 2, n);
+        }
         until_tick -= n;
         done += n;
         left -= n;
     }
-    voice_mix(sound, done, loud(settings.voice));
-    for (n = 0; settings.mono && n < done; n++) {
-        sound[2 * n] = sound[2 * n + 1] = (sound[2 * n] + sound[2 * n + 1]) / 2;
+    if (have) {
+        return;
     }
+    voice_mix(sound, done, loud(settings.voice));
+    in_mono(sound, done);
     speakers_play(sound, done);
     if (options.sound) {                        /* --sound FILE: everything that is to be heard, for tests */
         static FILE *file;

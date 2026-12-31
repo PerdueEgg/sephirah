@@ -40,6 +40,17 @@ void pace_game(int begins) {
 }
 void pace_not(unsigned long long time) { worked += time; }
 
+static Uint64 parts[PACE_PARTS];
+void pace_part(int part, unsigned long long since) { parts[part] += SDL_GetTicksNS() - since; }
+void pace_goes_on(void) { SDL_zeroa(parts); }
+void pace_held_up(double time, int alone) {
+    static int told_of;
+    if (told_of++ < 60) {
+        double rest = time - (parts[0] + parts[1] + parts[2]) / 1e6;
+        host_log("held up at %.1f s for %.0f ms (window %.0f, drawing %.0f, screen %.0f, game and files %.0f), the sound went on alone for %d ms", SDL_GetTicksNS() / 1e9, time, parts[PACE_WINDOW] / 1e6, parts[PACE_DRAWING] / 1e6, parts[PACE_SCREEN] / 1e6, rest > 0 ? rest : 0, alone);
+    }
+}
+
 /* the menu was open, or a file was loaded: that says nothing */
 void pace_begin(void) {
     since = SDL_GetTicksNS();

@@ -149,6 +149,7 @@ unsigned controls_test(void) { return options.keys ? keys_from_file() : 0; }
 
 static void events(void) {
     SDL_Event e;
+    Uint64 since = SDL_GetTicksNS();
     while (SDL_PollEvent(&e)) {
         if (e.type == SDL_EVENT_QUIT) {
             host_end(0);
@@ -167,6 +168,7 @@ static void events(void) {
             controls_event(&e);
         }
     }
+    pace_part(PACE_WINDOW, since);
 }
 
 static int wanted(void) {                       /* is this picture one for a file? */
@@ -252,6 +254,7 @@ static void inside(float at[4], int film) {
 static void show_modern(void) {
     int w = 0, h = 0, ww, wh, new = 0, film = film_there(&w, &h);
     float at[4];
+    Uint64 since = SDL_GetTicksNS();
     SDL_Surface *over;
     GpuDisplay d;
     if (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED) {       /* nobody sees it: no work for the graphics chip */
@@ -280,7 +283,10 @@ static void show_modern(void) {
     if (wanted()) {
         shot(w, h);
     }
+    pace_part(PACE_DRAWING, since);
+    since = SDL_GetTicksNS();
     SDL_GL_SwapWindow(window);
+    pace_part(PACE_SCREEN, since);
 }
 
 static void show(void) {

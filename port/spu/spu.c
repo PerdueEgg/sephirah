@@ -7,6 +7,7 @@
  */
 #include "spu.h"
 
+#include <SDL3/SDL_atomic.h>
 #include <string.h>
 
 #include "spu_gauss.h"
@@ -123,7 +124,7 @@ static int gain_apply(int x, int gain) {
     return (int)(((long long)x * gain) >> 16);
 }
 
-EITHER_SIDE void spu_reset(void) {
+static void reset_now(void) {
     SpuCdSource source = spu.cd_source;
 
     memset(&spu, 0, sizeof(spu));
@@ -361,7 +362,7 @@ static int voice_sample(int n, uint16_t pmon, uint16_t non) {
     return s;
 }
 
-EITHER_SIDE void spu_aside(int on) {
+static void aside_now(int on) {
     static unsigned char kept[sizeof spu];
     static int kept_heard[SPU_VOICES][2], kept_tail[2], kept_gain, kept_target;
     uint32_t base;
@@ -597,7 +598,7 @@ static int voice_at(uint32_t offset) {
     return offset < 0x180 ? (int)(offset >> 4) : offset >= 0x400 ? (int)((offset - 0x400) >> 4) + SPU_CHIP_VOICES : -1;
 }
 
-EITHER_SIDE void spu_write(uint32_t offset, uint16_t value) {
+static void write_now(uint32_t offset, uint16_t value) {
     offset &= offset < 0x480 ? 0x7fe : 0x3fe;
     if (voice_at(offset) >= 0) {
         Voice *v = &spu.voice[voice_at(offset)];
@@ -690,7 +691,7 @@ EITHER_SIDE void spu_write(uint32_t offset, uint16_t value) {
     }
 }
 
-EITHER_SIDE uint16_t spu_read(uint32_t offset) {
+static uint16_t read_now(uint32_t offset) {
     offset &= offset < 0x480 ? 0x7fe : 0x3fe;
     if (voice_at(offset) >= 0) {
         const Voice *v = &spu.voice[voice_at(offset)];
@@ -719,7 +720,7 @@ EITHER_SIDE uint16_t spu_read(uint32_t offset) {
     return offset < 0x200 ? spu.regs[offset / 2] : 0;
 }
 
-EITHER_SIDE void spu_dma_write(uint32_t addr, const void *data, uint32_t size) {
+static void dma_write_now(uint32_t addr, const void *data, uint32_t size) {
     const uint8_t *p = data;
     uint32_t i;
 
@@ -1220,7 +1221,7 @@ static void capture(uint32_t area, int value) {
     spu.ram[a + 1] = (uint8_t)(value >> 8);
 }
 
-EITHER_SIDE void spu_render(int16_t *out, int frames) {
+static void render_now(int16_t *out, int frames) {
     int f;
 
     for (f = 0; f < frames; f++) {
@@ -1328,4 +1329,55 @@ EITHER_SIDE void spu_render(int16_t *out, int frames) {
         out[f * 2] = (int16_t)clamp16(l);
         out[f * 2 + 1] = (int16_t)clamp16(r);
     }
+}
+
+/* ---- Sephirah: one at a time ----
+ * The game's side writes registers and renders; while it is held up, the thread of the speakers lets the unit play on by itself (speakers_empty in port/host/audio.c). */
+static SDL_SpinLock busy;
+static int is_aside;
+void spu_lock(void) { SDL_LockSpinlock(&busy); }
+void spu_unlock(void) { SDL_UnlockSpinlock(&busy); }
+
+EITHER_SIDE void spu_reset(void) {
+    spu_lock();
+    reset_now();
+    spu_unlock();
+}
+EITHER_SIDE void spu_write(uint32_t offset, uint16_t value) {
+    spu_lock();
+    write_now(offset, value);
+    spu_unlock();
+}
+EITHER_SIDE uint16_t spu_read(uint32_t offset) {
+    uint16_t value;
+    spu_lock();
+    value = read_now(offset);
+    spu_unlock();
+    return value;
+}
+EITHER_SIDE void spu_dma_write(uint32_t addr, const void *data, uint32_t size) {
+    spu_lock();
+    dma_write_now(addr, data, size);
+    spu_unlock();
+}
+EITHER_SIDE void spu_aside(int on) {
+    spu_lock();
+    is_aside = on;
+    aside_now(on);
+    spu_unlock();
+}
+EITHER_SIDE void spu_render(int16_t *out, int frames) {
+    spu_lock();
+    render_now(out, frames);
+    spu_unlock();
+}
+int spu_render_more(int16_t *out, int frames) {
+    int may;
+    spu_lock();
+    may = !is_aside;
+    if (may) {
+        render_now(out, frames);
+    }
+    spu_unlock();
+    return may;
 }

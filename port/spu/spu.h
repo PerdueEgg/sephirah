@@ -87,6 +87,10 @@ EITHER_SIDE void spu_aside(int on);
 
 /* renders `frames` stereo samples (L, R interleaved) at 44,100 Hz, advancing the SPU */
 EITHER_SIDE void spu_render(spu_s16 *out, int frames);
+/* Sephirah: the same from another thread; 0 = not now (spu_aside). The lock is for what the unit's CD source uses. */
+int spu_render_more(spu_s16 *out, int frames);
+void spu_lock(void);
+void spu_unlock(void);
 
 /* the CD audio input, one stereo sample per SPU sample: spu_render calls this source for each
  * sample it renders (port/audio sums its streams there); NULL: silence. `left`/`right` are the input
