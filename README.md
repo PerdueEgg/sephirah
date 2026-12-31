@@ -21,7 +21,7 @@ is its recreation of the console's picture.
 
 ## Status
 
-**Version 0.9.5, a test release.** The whole game runs: title, movies, town, every floor of the tower, the training dungeons, the endings, and saving, in Japanese or English. So far it has been
+**Version 0.9.6, a test release.** The whole game runs: title, movies, town, every floor of the tower, the training dungeons, the endings, and saving, in Japanese or English. So far it has been
 played by few people; every floor and ending has been started in automated runs, but nobody has yet reported a complete playthrough. Expect bugs, and keep a backup of your saves (`baroque.mcd` and the folder `saves`).
 
 If something goes wrong, please open an [issue](https://github.com/PerdueEgg/sephirah/issues) and attach `sephirah.log` from the program's folder. It is written anew at every start and holds the version, the discs that were found, and what went wrong.
@@ -209,7 +209,7 @@ The PS1 movies have the better picture, the Saturn's the better sound: six of th
 (F1, Audio, Movie Audio). To see the Saturn's movies, with their different opening, choose them under F1, Graphics, Movies.
 
 The PS1 movies have the Japanese lines in the picture. *Movie Subtitles* (F1, Language) paints them over and writes English ones at the resolution of your window. They follow *Translation*: with *Official* they are the
-remake's, read from its disc, and fit the voices; with *Fan Translation* they are this project's own translation, because the fan patch has its movie lines only as pictures. The last 18 lines of the last movie, which the
+remake's, read from its disc, and fit the voices; with *Fan Translation* they are the ones of [The Nerve Tower](https://nervetower.neocities.org/cutscenes), whose lines are built in, because the fan patch has its movie lines only as pictures. The last 18 lines of the last movie, which the
 remake only speaks, were written down by ear for *Official*. The Saturn movies follow *Translation* and *Language* in the same way: Japanese, the fan translation's own subtitles (with the Saturn patch), or the official text. For that Sephirah needs the Japanese Saturn disc; a patched disc image alone always shows the fan subtitles.
 
 This needs the movies of the Japanese PS1 disc, because the patched disc has large English letters in all of its PS1 movies. If you play with the patched disc, Sephirah takes only the movies from the Japanese one:
@@ -264,7 +264,7 @@ The translation of the menus, items and messages is this project's own, with the
 
 **The conversations** are not part of this project. Sephirah reads them from a disc image of yours, and you can change between them at any time (F1, Language, Translation):
 
-- *Fan translation*: the English patch 1.0.2, either its `.xdelta` file as it is downloaded or a PlayStation disc image with it applied. **This is the recommended way to play in English.** With the Japanese disc as the game's disc the patch file is all that is needed: Sephirah reads the texts and item icons out of it and leaves its movies, which have English letters built in, so the Japanese movies get this project's subtitles. The translation is by [The Nerve Tower](https://nervetower.neocities.org/), whose site also has
+- *Fan translation*: the English patch 1.0.2, either its `.xdelta` file as it is downloaded or a PlayStation disc image with it applied. **This is the recommended way to play in English.** With the Japanese disc as the game's disc the patch file is all that is needed: Sephirah reads the texts and item icons out of it and leaves its movies, which have English letters built in, so the Japanese movies get Sephirah's own subtitles with the same translation. The translation is by [The Nerve Tower](https://nervetower.neocities.org/), whose site also has
   notes on the game's story and words; the patch is by Plissken. The names of things follow it too.
 - *Official*: the American disc of the PlayStation 2 remake (`.iso`). It has about nine of ten of the lines, those of its cutscenes included; where the remake says something else, the fan translation fills the gap. Without the fan translation, this project's own lines do.
 
@@ -285,8 +285,10 @@ if it does not find them, set them under F1, System. Without either, the convers
 [Zeptar](https://github.com/verdite-project/zeptar), the PC port of Shadow Tower, is the model for this project, and its
 software versions of the console's graphics and geometry processors are used here.
 
+The movie subtitles of *Fan Translation* are the translation of [The Nerve Tower](https://nervetower.neocities.org/), with "Sephirah" as the spelling ([port/text/film_lines.h](port/text/film_lines.h)). They are not this project's own work and not under its license.
+
 The movie subtitles use [Belleza](https://github.com/etunni/belleza) (SIL Open Font License, [third_party/fonts](third_party/fonts)), drawn by [stb_truetype](https://github.com/nothings/stb) (public domain). The letters of the game's English text and of the settings menu are drawn for this project ([port/text/letters.txt](port/text/letters.txt)); the names of places between two floors are drawn with [TeX Gyre Schola](https://www.gust.org.pl/projects/e-foundry/tex-gyre/schola) (GUST Font License). The logo's letters are [Cinzel](https://github.com/NDISCOVER/Cinzel) (SIL Open Font License); its pearl, also the program's icon, is drawn for this project.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Baroque belongs to its owners; this project is not connected with them.
+MIT, see [LICENSE](LICENSE), except for the movie lines of The Nerve Tower (see above). Baroque belongs to its owners; this project is not connected with them.

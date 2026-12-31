@@ -332,7 +332,7 @@ static void menu(void) {
     SDL_Gamepad *pad = controls_gamepad();
     controls_tick(window, menu_open());
     if ((test & 0x10000 & ~was) || (pad && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK) && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_STICK))) {
-        menu_toggle();
+        menu_key();
     }
     was = test;
     if (menu_open()) {
@@ -365,7 +365,7 @@ static void menu_run(void) {
         }
         menu_buttons(held);
         if (test & 0x10000 & ~was && menu_open()) {
-            menu_toggle();
+            menu_key();
         }
         was = test;
         if (options.frames && ticks >= (unsigned)options.frames) {

@@ -24,4 +24,4 @@ SOFTWARE.
 
 port/gpu, port/gte, port/mdec and port/spu, and parts of port/render/shaders.h, are from zeptar (https://github.com/verdite-project/zeptar), used under the MIT
 License: see third_party/zeptar-LICENSE. SDL3, which the program loads, is under
-the zlib license.
+the zlib license. The lines in port/text/film_lines.h are the translation of The Nerve Tower (https://nervetower.neocities.org) and not under this license: see there.

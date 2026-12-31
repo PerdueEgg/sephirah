@@ -81,8 +81,12 @@ void spu_dma_read(spu_u32 addr, void *data, spu_u32 size);
 /* sound RAM itself (tests, debugging) */
 unsigned char *spu_ram(void);
 
+/* Sephirah: 1 = what the SPU is and has is put aside, and it goes on with the same sounds in its RAM, but silent and without the CD; 0 = back to what was put aside (sound_apart in
+ * port/sdk/sound.c) */
+EITHER_SIDE void spu_aside(int on);
+
 /* renders `frames` stereo samples (L, R interleaved) at 44,100 Hz, advancing the SPU */
-void spu_render(spu_s16 *out, int frames);
+EITHER_SIDE void spu_render(spu_s16 *out, int frames);
 
 /* the CD audio input, one stereo sample per SPU sample: spu_render calls this source for each
  * sample it renders (port/audio sums its streams there); NULL: silence. `left`/`right` are the input

@@ -1,6 +1,7 @@
 #include "types.h"
 #include "sdk/psx.h"
 #include "../spu/spu.h"
+#include "sound_tables.h"
 /* Sony's sound libraries: libsnd (a bank of instruments, "VAB", and short pieces of notes for it, "SEP") and libspu (the sound chip's voices one by
  * one). They work the chip's registers as the originals do, at the same moments: port/spu is the chip. The part for single notes follows Zeptar's.
  *
@@ -929,4 +930,65 @@ void SsInit(void) {
     spu_write(SPU_MVOLR, 0x3fff);
     echo = pending_on = pending_off = 0;
     running = mono = 0;
+}
+
+/* ---- one sound apart from the game ----
+ * For the settings menu, which stands over the paused game (menu_sound in port/host/audio.c): one of the game's pieces (0xaann) is played by the same library and chip into "to", and then both are
+ * as they were. Returns how many samples of two channels it has; 0 = the game has not loaded its sounds yet. */
+extern void bzero(void *at, s32 size);
+extern s16 g_vab;
+extern u8 g_sequence_data[], g_piece_counts[], g_effect_volumes[];
+extern s32 g_piece_offsets[];
+extern Effect g_effects[];
+
+s32 sound_apart(s32 sound, s16 *to, s32 room) {
+    enum { TICK = SPU_RATE / TICKS, QUIET = 8 };
+    static Voice kept_voices[VOICES];
+    static Sequence kept_sequences[SEPS][14];
+    static u32 kept_silent[16];
+    u32 kept[6] = {keys_on, pending_on, pending_off, echo, silent_now, seps_open};
+    Effect *e = &g_effects[sound & 0xff];
+    s32 count = 0, quiet = 0, i;
+    s16 id;
+    if (!running || g_vab < 0) {
+        return 0;
+    }
+    memcpy(kept_voices, voices, sizeof voices);
+    memcpy(kept_sequences, sequences, sizeof sequences);
+    memcpy(kept_silent, silent, sizeof silent);
+    spu_aside(1);
+    bzero(voices, sizeof voices);
+    bzero(silent, sizeof silent);
+    for (i = 0; i < VOICES; i++) {
+        voices[i].sequence = -1;
+        voices[i].tone = voices[i].sample = 255;
+        voices[i].age = SPU_CHIP_VOICES;
+    }
+    keys_on = pending_on = pending_off = echo = silent_now = seps_open = 0;
+    id = SsSepOpen(&g_sequence_data[g_piece_offsets[e->piece]], g_vab, g_piece_counts[e->piece]);
+    if (id >= 0) {
+        SsSepSetVol(id, e->which, g_effect_volumes[7] * 127 / 100, g_effect_volumes[7] * 127 / 100);
+        SsSepPlay(id, e->which, 1, 1);
+        while (count + TICK <= room && quiet < TICKS / 10) {        /* until nothing has been heard for a tenth of a second */
+            s32 loudest = 0;
+            sound_tick();
+            spu_render(to + count * 2, TICK);
+            for (i = count * 2; i < (count + TICK) * 2; i++) {
+                loudest = abs(to[i]) > loudest ? abs(to[i]) : loudest;
+            }
+            quiet = loudest < QUIET && !SsIsEos(id, e->which) ? quiet + 1 : 0;
+            count += TICK;
+        }
+    }
+    spu_aside(0);
+    memcpy(voices, kept_voices, sizeof voices);
+    memcpy(sequences, kept_sequences, sizeof sequences);
+    memcpy(silent, kept_silent, sizeof silent);
+    keys_on = kept[0];
+    pending_on = kept[1];
+    pending_off = kept[2];
+    echo = kept[3];
+    silent_now = kept[4];
+    seps_open = kept[5];
+    return count;
 }

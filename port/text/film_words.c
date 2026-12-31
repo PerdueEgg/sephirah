@@ -1,8 +1,8 @@
-/* Our own written lines over the PlayStation's films, in place of the Japanese ones, which are part of the pictures.
+/* English written lines over the PlayStation's films, in place of the Japanese ones, which are part of the pictures.
  *
  * Where and when those stand was measured once (gone[], numbers only). There the letters are looked for in each picture as it is shown, and painted over with what is around them. The new
- * ones are drawn over the picture at the window's own resolution (port/host/video.c). What they say: the remake's text, read from the player's disc, with the official translation; else ours,
- * translated from the Japanese. The last lines of the last film are not among the remake's texts, only among its recordings: with the official translation what is said there,
+ * ones are drawn over the picture at the window's own resolution (port/host/video.c). What they say: the remake's text, read from the player's disc, with the official translation; else that of
+ * the fans' site (film_lines.h). The last lines of the last film are not among the remake's texts, only among its recordings: with the official translation what is said there,
  * written down by ear.
  *
  * Times are tenths of a second, places are dots of the film, which has 320 x 224. */
@@ -15,113 +15,114 @@
 #include "../host/type.h"
 #include "text.h"
 #include "saturn.h"
+#include "film_lines.h"
 
 #define WIDE 320
 #define HIGH 224
 
 typedef struct { short from, until, x0, y0, x1, y1; } Gone;     /* x1 = 0: the whole picture is one color but for the letters */
 /* how: 'c' = in the middle, the last line at y; 'l' = from x on, below the one before if that ends at the same time; 'r' = again and again across the whole picture, and dimmer; 'f' = grows out of the dark around x, y */
-typedef struct { short from, until; char how; short x, y, file, first, last; const char *own; } Say;    /* file: of the remake's scenes, its lines from first to last; 0 = has none */
+typedef struct { short from, until; char how; short x, y, file, first, last; } Say;    /* file: of the remake's scenes, its lines from first to last; 0 = has none. The fans' words: film_lines.h, in the same order */
 
 static const Gone title01_gone[] = {{800, 845, 40, 80, 282, 144}, {0}};
-static const Say title01[] = {{808, 838, 'c', 0, 104, 0, 0, 0, "How can our sins ever be healed?"}, {0}};
+static const Say title01[] = {{808, 838, 'c', 0, 104, 0, 0, 0}, {0}};
 
 static const Gone op01_gone[] = {{55, 87, 2, 190, 318, 222}, {111, 143, 2, 190, 318, 222}, {149, 181, 2, 190, 318, 222}, {205, 237, 2, 190, 318, 222}, {262, 294, 2, 190, 318, 222}, {0}};
 static const Say op01[] = {
-    {57, 85, 'c', 0, 196, 1590, 0, 0, "The EEG is showing violent activity!"},
-    {113, 141, 'c', 0, 196, 1590, 1, 1, "Barbiturates, increased!"},
-    {151, 179, 'c', 0, 196, 1590, 2, 2, "E4, T4: turning into multiple spike-and-waves."},
-    {207, 235, 'c', 0, 196, 1590, 3, 3, "Showing the pattern on MRI."},
-    {264, 292, 'c', 0, 196, 1590, 4, 4, "Receptor blocker, administered!"}, {0}};
+    {57, 85, 'c', 0, 196, 1590, 0, 0},
+    {113, 141, 'c', 0, 196, 1590, 1, 1},
+    {151, 179, 'c', 0, 196, 1590, 2, 2},
+    {207, 235, 'c', 0, 196, 1590, 3, 3},
+    {264, 292, 'c', 0, 196, 1590, 4, 4}, {0}};
 
 static const Gone end01a_gone[] = {{19, 53, 80, 182, 240, 203}, {59, 254, 40, 182, 270, 203}, {259, 280, 70, 182, 250, 203}, {280, 321, 62, 172, 256, 212}, {321, 460, 30, 182, 290, 203}, {459, 503, 30, 172, 290, 212},
     {500, 531, 88, 182, 230, 203}, {539, 612, 50, 182, 268, 203}, {0}};
 static const Say end01a[] = {
-    {20, 51, 'c', 0, 187, 1633, 0, 0, "Receptor blocker, administered!"},
-    {60, 80, 'c', 0, 187, 1633, 1, 1, "Prolactin in the blood is dropping!"},
-    {80, 100, 'c', 0, 187, 1633, 2, 2, "Increasing the dose!"},
-    {100, 130, 'c', 0, 187, 1633, 3, 3, "So this one is trash, too..."},
-    {130, 160, 'c', 0, 187, 1633, 4, 4, "No, the ocular response is rising."},
-    {160, 180, 'c', 0, 187, 1633, 5, 5, "Too fast!"},
-    {180, 209, 'c', 0, 187, 1633, 6, 6, "GER into the ventricle, administered!"},
-    {209, 229, 'c', 0, 187, 1633, 7, 7, "It's no good. On to the next one."},
-    {229, 240, 'c', 0, 187, 1633, 8, 8, "No, wait."},
-    {240, 253, 'c', 0, 187, 1633, 9, 9, "Ceruletide analogue, administered!"},
-    {259, 279, 'c', 0, 187, 1633, 10, 10, "The movement is slowing. It can work."},
-    {279, 319, 'c', 0, 187, 1633, 11, 11, "Won't something of the mission he simulated be left in him?"},
-    {319, 347, 'c', 0, 187, 1633, 12, 12, "He'll think he had a prophetic dream."},
-    {347, 380, 'c', 0, 187, 1633, 13, 13, "Will he move the way he did in the consciousness simulation?"},
-    {380, 409, 'c', 0, 187, 1633, 14, 14, "Will the implanted memories get in the way?"},
-    {409, 439, 'c', 0, 187, 1633, 15, 15, "Maybe we should inject CCK again."},
-    {439, 461, 'c', 0, 187, 1633, 16, 16, "There is no need for that."},
-    {461, 501, 'c', 0, 187, 1633, 17, 17, "It's a world that is hard to live in without at least a light Baroque."},
-    {501, 529, 'c', 0, 187, 1633, 18, 18, "Besides, he is about to wake."},
-    {540, 570, 'c', 0, 187, 1633, 19, 19, "Now, go wherever you like."},
-    {570, 610, 'c', 0, 187, 1633, 20, 20, "From here on, you atone for your sin in reality."}, {0}};
+    {20, 51, 'c', 0, 187, 1633, 0, 0},
+    {60, 80, 'c', 0, 187, 1633, 1, 1},
+    {80, 100, 'c', 0, 187, 1633, 2, 2},
+    {100, 130, 'c', 0, 187, 1633, 3, 3},
+    {130, 160, 'c', 0, 187, 1633, 4, 4},
+    {160, 180, 'c', 0, 187, 1633, 5, 5},
+    {180, 209, 'c', 0, 187, 1633, 6, 6},
+    {209, 229, 'c', 0, 187, 1633, 7, 7},
+    {229, 240, 'c', 0, 187, 1633, 8, 8},
+    {240, 253, 'c', 0, 187, 1633, 9, 9},
+    {259, 279, 'c', 0, 187, 1633, 10, 10},
+    {279, 319, 'c', 0, 187, 1633, 11, 11},
+    {319, 347, 'c', 0, 187, 1633, 12, 12},
+    {347, 380, 'c', 0, 187, 1633, 13, 13},
+    {380, 409, 'c', 0, 187, 1633, 14, 14},
+    {409, 439, 'c', 0, 187, 1633, 15, 15},
+    {439, 461, 'c', 0, 187, 1633, 16, 16},
+    {461, 501, 'c', 0, 187, 1633, 17, 17},
+    {501, 529, 'c', 0, 187, 1633, 18, 18},
+    {540, 570, 'c', 0, 187, 1633, 19, 19},
+    {570, 610, 'c', 0, 187, 1633, 20, 20}, {0}};
 
 static const Gone end01b_gone[] = {{19, 81, 80, 182, 240, 203}, {89, 261, 28, 182, 284, 203}, {269, 459, 20, 182, 300, 203}, {458, 512, 28, 172, 292, 212}, {509, 612, 50, 182, 268, 203}, {0}};
 static const Say end01b[] = {
-    {20, 40, 'c', 0, 187, 1634, 0, 0, "Receptor blocker, administered!"},
-    {40, 60, 'c', 0, 187, 1634, 1, 1, "Prolactin in the blood is dropping!"},
-    {60, 80, 'c', 0, 187, 1634, 2, 2, "Increasing the dose!"},
-    {90, 120, 'c', 0, 187, 1634, 3, 3, "Did he die in the consciousness simulation...?"},
-    {120, 150, 'c', 0, 187, 1634, 4, 4, "So this one is trash, too..."},
-    {150, 170, 'c', 0, 187, 1634, 5, 5, "Too fast!"},
-    {170, 199, 'c', 0, 187, 1634, 6, 6, "GER into the ventricle, administered!"},
-    {199, 219, 'c', 0, 187, 1634, 7, 7, "It's no good. On to the next one."},
-    {219, 239, 'c', 0, 187, 1634, 8, 8, "No, wait."},
-    {239, 259, 'c', 0, 187, 1634, 9, 9, "Ceruletide analogue, administered!"},
-    {270, 290, 'c', 0, 187, 1634, 10, 10, "The movement is slowing. It can work."},
-    {290, 329, 'c', 0, 187, 1634, 11, 11, "But one who died in the consciousness simulation..."},
-    {329, 362, 'c', 0, 187, 1634, 12, 12, "You never know."},
-    {362, 401, 'c', 0, 187, 1634, 13, 13, "The future of the real world isn't fixed, after all."},
-    {401, 432, 'c', 0, 187, 1634, 14, 14, "Shall I inject CCK again?"},
-    {432, 460, 'c', 0, 187, 1634, 15, 15, "There is no need for that."},
-    {460, 510, 'c', 0, 187, 1634, 16, 16, "It's a world that is hard to live in without at least a light Baroque."},
-    {510, 540, 'c', 0, 187, 1634, 17, 17, "Besides, he is about to wake."},
-    {540, 570, 'c', 0, 187, 1634, 18, 18, "Now, go wherever you like."},
-    {570, 610, 'c', 0, 187, 1634, 19, 19, "From here on, you atone for your sin in reality."}, {0}};
+    {20, 40, 'c', 0, 187, 1634, 0, 0},
+    {40, 60, 'c', 0, 187, 1634, 1, 1},
+    {60, 80, 'c', 0, 187, 1634, 2, 2},
+    {90, 120, 'c', 0, 187, 1634, 3, 3},
+    {120, 150, 'c', 0, 187, 1634, 4, 4},
+    {150, 170, 'c', 0, 187, 1634, 5, 5},
+    {170, 199, 'c', 0, 187, 1634, 6, 6},
+    {199, 219, 'c', 0, 187, 1634, 7, 7},
+    {219, 239, 'c', 0, 187, 1634, 8, 8},
+    {239, 259, 'c', 0, 187, 1634, 9, 9},
+    {270, 290, 'c', 0, 187, 1634, 10, 10},
+    {290, 329, 'c', 0, 187, 1634, 11, 11},
+    {329, 362, 'c', 0, 187, 1634, 12, 12},
+    {362, 401, 'c', 0, 187, 1634, 13, 13},
+    {401, 432, 'c', 0, 187, 1634, 14, 14},
+    {432, 460, 'c', 0, 187, 1634, 15, 15},
+    {460, 510, 'c', 0, 187, 1634, 16, 16},
+    {510, 540, 'c', 0, 187, 1634, 17, 17},
+    {540, 570, 'c', 0, 187, 1634, 18, 18},
+    {570, 610, 'c', 0, 187, 1634, 19, 19}, {0}};
 
 static const Gone end02b1_gone[] = {{41, 81, 118, 182, 200, 203}, {129, 169, 108, 182, 210, 203}, {163, 199, 76, 31, 242, 52}, {201, 239, 82, 182, 236, 203}, {257, 274, 128, 182, 180, 203}, {298, 400, 28, 121, 260, 203}, {0}};
 static const Say end02b1[] = {
-    {43, 78, 'c', 0, 187, 1637, 0, 0, "I'm here."},
-    {132, 166, 'c', 0, 187, 1637, 1, 1, "Which one dies?"},
-    {166, 196, 'c', 0, 36, 1637, 2, 2, "I don't want to die..."},
-    {203, 236, 'c', 0, 187, 1637, 3, 3, "Then I am the one who is killed."},
-    {259, 271, 'c', 0, 187, 1637, 4, 4, "Brother!"},
-    {300, 396, 'l', 32, 122, 1637, 5, 5, "Brother! I was the one who should have died!"},
-    {320, 396, 'l', 32, 142, 1637, 6, 6, "I'll die in your place!"},
-    {340, 396, 'l', 32, 162, 1637, 7, 7, "I die and you live!"},
-    {360, 396, 'l', 32, 182, 1637, 8, 8, "I'll let you start over!"}, {0}};
+    {43, 78, 'c', 0, 187, 1637, 0, 0},
+    {132, 166, 'c', 0, 187, 1637, 1, 1},
+    {166, 196, 'c', 0, 36, 1637, 2, 2},
+    {203, 236, 'c', 0, 187, 1637, 3, 3},
+    {259, 271, 'c', 0, 187, 1637, 4, 4},
+    {300, 396, 'l', 32, 122, 1637, 5, 5},
+    {320, 396, 'l', 32, 142, 1637, 6, 6},
+    {340, 396, 'l', 32, 162, 1637, 7, 7},
+    {360, 396, 'l', 32, 182, 1637, 8, 8}, {0}};
 static const Gone end02b2_gone[] = {{41, 81, 118, 182, 200, 203}, {129, 169, 108, 182, 210, 203}, {163, 199, 76, 31, 242, 52}, {201, 239, 82, 182, 236, 203}, {298, 400, 28, 121, 236, 203}, {0}};
 static const Say end02b2[] = {
-    {43, 78, 'c', 0, 187, 1638, 0, 0, "I'm here."},
-    {132, 166, 'c', 0, 187, 1638, 1, 1, "Which one dies?"},
-    {166, 196, 'c', 0, 36, 1638, 2, 2, "I don't want to die..."},
-    {203, 236, 'c', 0, 187, 1638, 3, 3, "Then I am the one who is killed."},
-    {300, 396, 'l', 32, 122, 1638, 4, 4, "I was the one who should have died!"},
-    {325, 396, 'l', 32, 142, 1638, 5, 5, "I'll die in your place! I die, and you live!"},
-    {355, 396, 'l', 32, 182, 1638, 7, 7, "You can start over!"}, {0}};
+    {43, 78, 'c', 0, 187, 1638, 0, 0},
+    {132, 166, 'c', 0, 187, 1638, 1, 1},
+    {166, 196, 'c', 0, 36, 1638, 2, 2},
+    {203, 236, 'c', 0, 187, 1638, 3, 3},
+    {300, 396, 'l', 32, 122, 1638, 4, 4},
+    {325, 396, 'l', 32, 142, 1638, 5, 5},
+    {355, 396, 'l', 32, 182, 1638, 7, 7}, {0}};
 
 static const Gone end03a_gone[] = {{16, 48, 98, 20, 216, 42}, {54, 87, 56, 41, 262, 62}, {79, 119, 18, 178, 298, 200}, {125, 160, 94, 20, 224, 42}, {137, 187, 14, 178, 304, 205}, {166, 199, 134, 20, 184, 42}, {190, 251, 48, 163, 270, 206},
     {252, 288, 56, 20, 260, 42}, {287, 322, 128, 183, 192, 205}, {313, 348, 98, 20, 216, 42}, {350, 388, 20, 20, 296, 42}, {368, 418, 20, 163, 298, 205}, {394, 429, 80, 101, 238, 124}, {433, 468, 78, 101, 242, 124},
     {475, 512, 116, 101, 204, 124}, {0}};
 static const Say end03a[] = {
-    {17, 45, 'c', 0, 26, 1597, 0, 0, "I killed my brother."},
-    {55, 85, 'c', 0, 46, 1597, 1, 2, "I killed you. I killed the world."},
-    {82, 117, 'c', 0, 184, 1597, 3, 3, "Yes. But that is the only way to save the distorted world."},
-    {127, 147, 'c', 0, 26, 1597, 4, 4, "That voice... the Archangel?"},
-    {139, 185, 'c', 0, 188, 1597, 6, 6, "Bring me the Idea Sephirah of creation and preservation."},
-    {169, 197, 'c', 0, 26, 1597, 8, 8, "Why?"},
-    {193, 249, 'c', 0, 188, 1597, 9, 9, "So that you and I can create and preserve a new world."},
-    {254, 286, 'c', 0, 26, 1597, 11, 11, "I don't want a new world."},
-    {290, 318, 'c', 0, 188, 1597, 12, 12, "Impossible!"},
-    {316, 346, 'c', 0, 26, 1597, 13, 13, "I don't want it like this."},
-    {353, 386, 'c', 0, 26, 1597, 14, 14, "Can this Idea Sephirah start the world over?"},
-    {371, 416, 'c', 0, 188, 1597, 15, 15, "Fool, you can't create a new world on your own!"},
-    {397, 427, 'c', 0, 106, 1597, 16, 16, "It doesn't have to be a new world."},
-    {436, 466, 'c', 0, 106, 1597, 17, 17, "Once more, I'll start over..."},
-    {478, 508, 'c', 0, 106, 1597, 18, 18, "The world..."}, {0}};
+    {17, 45, 'c', 0, 26, 1597, 0, 0},
+    {55, 85, 'c', 0, 46, 1597, 1, 2},
+    {82, 117, 'c', 0, 184, 1597, 3, 3},
+    {127, 147, 'c', 0, 26, 1597, 4, 4},
+    {139, 185, 'c', 0, 188, 1597, 6, 6},
+    {169, 197, 'c', 0, 26, 1597, 8, 8},
+    {193, 249, 'c', 0, 188, 1597, 9, 9},
+    {254, 286, 'c', 0, 26, 1597, 11, 11},
+    {290, 318, 'c', 0, 188, 1597, 12, 12},
+    {316, 346, 'c', 0, 26, 1597, 13, 13},
+    {353, 386, 'c', 0, 26, 1597, 14, 14},
+    {371, 416, 'c', 0, 188, 1597, 15, 15},
+    {397, 427, 'c', 0, 106, 1597, 16, 16},
+    {436, 466, 'c', 0, 106, 1597, 17, 17},
+    {478, 508, 'c', 0, 106, 1597, 18, 18}, {0}};
 
 static const Gone end03b_gone[] = {{23, 59, 82, 182, 236, 204}, {76, 109, 134, 181, 186, 203}, {126, 159, 134, 181, 186, 203},
     {158, 199, 10, 21, 310, 41}, {168, 209, 10, 39, 310, 59}, {178, 298, 10, 57, 310, 78}, {188, 229, 10, 75, 310, 95}, {198, 239, 10, 93, 310, 113}, {208, 299, 10, 110, 310, 132}, {218, 259, 10, 129, 310, 149},
@@ -139,62 +140,62 @@ static const Gone end04_gone[] = {{47, 80, 130, 181, 190, 203}, {89, 156, 26, 71
     {1076, 1203, 26, 81, 154, 103}, {1116, 1203, 26, 101, 308, 123}, {1157, 1203, 26, 121, 154, 143}, {1227, 1284, 24, 19, 172, 44},
     {1287, 1405, 26, 81, 154, 103}, {1328, 1405, 26, 101, 154, 123}, {1366, 1405, 26, 121, 154, 143}, {1622, 1662, 100, 181, 220, 203}, {1656, 1696, 98, 181, 222, 203}, {1701, 2360, 0, 0, 0, 0}, {0}};
 static const Say end04[] = {
-    {49, 78, 'c', 0, 186, 1602, 0, 0, "Help me."},
-    {93, 158, 'l', 30, 77, 1602, 3, 3, "<Pain>"},
-    {113, 158, 'l', 30, 105, 1602, 2, 2, "<O wa a>"},
-    {133, 158, 'l', 30, 133, 1602, 3, 3, "<Pain>"},
-    {198, 234, 'r', 0, 24, 1602, 4, 4, "Don't go mad"},
-    {208, 244, 'r', 0, 42, 1602, 4, 4, "Don't go mad"},
-    {228, 264, 'r', 0, 78, 1602, 4, 4, "Don't go mad"},
-    {238, 274, 'r', 0, 96, 1602, 4, 4, "Don't go mad"},
-    {258, 294, 'r', 0, 132, 1602, 4, 4, "Don't go mad"},
-    {268, 304, 'r', 0, 150, 1602, 4, 4, "Don't go mad"},
-    {288, 324, 'r', 0, 186, 1602, 4, 4, "Don't go mad"},
-    {221, 361, 'c', 0, 60, 1602, 5, 5, "If you are going mad, then I will go mad, too."},
-    {251, 361, 'c', 1, 114, 1602, 6, 6, "You mean more to me than saving the world."},
-    {281, 367, 'c', 1, 168, 1602, 7, 7, "To become one with you is the meaning of my birth."},
-    {379, 515, 'l', 30, 24, 1602, 8, 8, "Won't you save the world?"},
-    {405, 515, 'l', 30, 40, 1602, 9, 9, "While everyone in it suffers under the rule of their Baroques,"},
-    {440, 515, 'l', 30, 72, 1602, 10, 10, "you, the root of it all, shut yourselves in"},
-    {462, 515, 'l', 30, 104, 1602, 11, 11, "and leave the world to its madness?"},
-    {502, 541, 'c', 0, 187, 1602, 12, 12, "Don't go mad, save the world, don't go mad"},
-    {543, 580, 'c', 0, 122, 1602, 14, 14, "I don't care. You are dearer to me than the world."},
-    {582, 657, 'l', 30, 24, 1602, 15, 15, "Set me free!"},
-    {617, 657, 'l', 30, 44, 1602, 16, 16, "There is no talking to you!"},
-    {662, 701, 'l', 30, 104, 1602, 2, 2, "<O wa a>"},
-    {702, 778, 'l', 30, 24, 1602, 17, 17, "Can't you hear me?"},
-    {739, 778, 'l', 30, 44, 1602, 18, 18, "Damn it, have the two of you become distorted?"},
-    {781, 857, 'l', 30, 84, 1602, 2, 2, "<O wa a>"},
-    {802, 857, 'l', 30, 104, 1602, 2, 2, "<O wa a>"},
-    {824, 857, 'l', 30, 124, 1602, 2, 2, "<O wa a>"},
-    {871, 1054, 'l', 30, 24, 1602, 20, 20, "Angelic Insects? Where did you get in from?"},
-    {905, 1054, 'l', 30, 44, 1602, 21, 21, "You can't live outside of your tubes. Flying without losing your lives should be impossible."},
-    {950, 1054, 'l', 30, 124, 1602, 23, 23, "What does this mean?"},
-    {1080, 1200, 'l', 30, 84, 1602, 24, 24, "<O wa a>"},
-    {1119, 1200, 'l', 30, 104, 1602, 25, 25, "<O wa a, the master of this house is ill>"},
-    {1160, 1200, 'l', 30, 124, 1602, 26, 26, "<O wa a>"},
-    {1230, 1281, 'l', 30, 24, 1602, 27, 27, "The pain is going back!"},
-    {1290, 1400, 'l', 30, 84, 1602, 24, 24, "<O wa a>"},
-    {1331, 1400, 'l', 30, 104, 1602, 24, 24, "<O wa a>"},
-    {1369, 1400, 'l', 30, 124, 1602, 24, 24, "<O wa a>"},
-    {1629, 1659, 'c', 0, 187, 1602, 28, 28, "The past comes back to life..."},
-    {1661, 1692, 'c', 0, 187, 1602, 29, 29, "The pain has returned."},
-    {1712, 1860, 'f', 138, 55, 0, 0, 0, "We are one, and yet not one."}, {1745, 1808, 'f', 160, 130, 0, 0, 0, "What will become of us?"}, {1790, 1876, 'f', 196, 92, 0, 0, 0, "Baroques are within all things."},
-    {1830, 1935, 'f', 116, 167, 0, 0, 0, "Come, let us break through here."}, {1866, 1946, 'f', 158, 130, 0, 0, 0, "With the world still mad?"}, {1882, 1972, 'f', 204, 92, 0, 0, 0, "They exist in each of us."},
-    {1914, 2040, 'f', 96, 55, 0, 0, 0, "I stay who I am."}, {1938, 2054, 'f', 122, 167, 0, 0, 0, "Still carrying that distortion."},
-    {1980, 2106, 'f', 178, 92, 0, 0, 0, "Purifying the world was itself a distorted fantasy."}, {2010, 2090, 'f', 160, 130, 0, 0, 0, "Then what do we do?"}, {2046, 2088, 'f', 118, 55, 0, 0, 0, "The distorted, together."},
-    {2096, 2186, 'f', 142, 55, 0, 0, 0, "Never turning our eyes from the distortion."}, {2100, 2212, 'f', 108, 167, 0, 0, 0, "We break through, here."}, {2132, 2272, 'f', 206, 92, 0, 0, 0, "Looking at each other."},
-    {2142, 2272, 'f', 162, 130, 0, 0, 0, "But this is the world we brought forth."}, {2195, 2342, 'f', 70, 55, 0, 0, 0, "Steadily."}, {2256, 2342, 'f', 236, 92, 0, 0, 0, "That is why."}, {2264, 2342, 'f', 96, 167, 0, 0, 0, "Come, let's go."}, {0}};
+    {49, 78, 'c', 0, 186, 1602, 0, 0},
+    {93, 158, 'l', 30, 77, 1602, 3, 3},
+    {113, 158, 'l', 30, 105, 1602, 2, 2},
+    {133, 158, 'l', 30, 133, 1602, 3, 3},
+    {198, 234, 'r', 0, 24, 1602, 4, 4},
+    {208, 244, 'r', 0, 42, 1602, 4, 4},
+    {228, 264, 'r', 0, 78, 1602, 4, 4},
+    {238, 274, 'r', 0, 96, 1602, 4, 4},
+    {258, 294, 'r', 0, 132, 1602, 4, 4},
+    {268, 304, 'r', 0, 150, 1602, 4, 4},
+    {288, 324, 'r', 0, 186, 1602, 4, 4},
+    {221, 361, 'c', 0, 60, 1602, 5, 5},
+    {251, 361, 'c', 1, 114, 1602, 6, 6},
+    {281, 367, 'c', 1, 168, 1602, 7, 7},
+    {379, 515, 'l', 30, 24, 1602, 8, 8},
+    {405, 515, 'l', 30, 40, 1602, 9, 9},
+    {440, 515, 'l', 30, 72, 1602, 10, 10},
+    {462, 515, 'l', 30, 104, 1602, 11, 11},
+    {502, 541, 'c', 0, 187, 1602, 12, 12},
+    {543, 580, 'c', 0, 122, 1602, 14, 14},
+    {582, 657, 'l', 30, 24, 1602, 15, 15},
+    {617, 657, 'l', 30, 44, 1602, 16, 16},
+    {662, 701, 'l', 30, 104, 1602, 2, 2},
+    {702, 778, 'l', 30, 24, 1602, 17, 17},
+    {739, 778, 'l', 30, 44, 1602, 18, 18},
+    {781, 857, 'l', 30, 84, 1602, 2, 2},
+    {802, 857, 'l', 30, 104, 1602, 2, 2},
+    {824, 857, 'l', 30, 124, 1602, 2, 2},
+    {871, 1054, 'l', 30, 24, 1602, 20, 20},
+    {905, 1054, 'l', 30, 44, 1602, 21, 21},
+    {950, 1054, 'l', 30, 124, 1602, 23, 23},
+    {1080, 1200, 'l', 30, 84, 1602, 24, 24},
+    {1119, 1200, 'l', 30, 104, 1602, 25, 25},
+    {1160, 1200, 'l', 30, 124, 1602, 26, 26},
+    {1230, 1281, 'l', 30, 24, 1602, 27, 27},
+    {1290, 1400, 'l', 30, 84, 1602, 24, 24},
+    {1331, 1400, 'l', 30, 104, 1602, 24, 24},
+    {1369, 1400, 'l', 30, 124, 1602, 24, 24},
+    {1629, 1659, 'c', 0, 187, 1602, 28, 28},
+    {1661, 1692, 'c', 0, 187, 1602, 29, 29},
+    {1712, 1860, 'f', 138, 55, 0, 0, 0}, {1745, 1808, 'f', 160, 130, 0, 0, 0}, {1790, 1876, 'f', 196, 92, 0, 0, 0},
+    {1830, 1935, 'f', 116, 167, 0, 0, 0}, {1866, 1946, 'f', 158, 130, 0, 0, 0}, {1882, 1972, 'f', 204, 92, 0, 0, 0},
+    {1914, 2040, 'f', 96, 55, 0, 0, 0}, {1938, 2054, 'f', 122, 167, 0, 0, 0},
+    {1980, 2106, 'f', 178, 92, 0, 0, 0}, {2010, 2090, 'f', 160, 130, 0, 0, 0}, {2046, 2088, 'f', 118, 55, 0, 0, 0},
+    {2096, 2186, 'f', 142, 55, 0, 0, 0}, {2100, 2212, 'f', 108, 167, 0, 0, 0}, {2132, 2272, 'f', 206, 92, 0, 0, 0},
+    {2142, 2272, 'f', 162, 130, 0, 0, 0}, {2195, 2342, 'f', 70, 55, 0, 0, 0}, {2256, 2342, 'f', 236, 92, 0, 0, 0}, {2264, 2342, 'f', 96, 167, 0, 0, 0}, {0}};
 
 /* The Saturn's films. Most are the same ones, with 16 dots more at each side (places are counted without those). These differ. */
 static const Gone title01_saturn_gone[] = {{800, 845, 24, 80, 296, 144}, {0}};
 static const Gone op01_saturn_gone[] = {{78, 113, 30, 182, 290, 203}, {118, 153, 30, 182, 290, 203}, {158, 192, 30, 182, 290, 203}, {187, 222, 30, 182, 290, 203}, {217, 255, 30, 182, 290, 203}, {0}};
 static const Say op01_saturn[] = {
-    {81, 111, 'c', 0, 187, 1590, 0, 0, "The EEG is showing violent activity!"},
-    {121, 151, 'c', 0, 187, 1590, 1, 1, "Barbiturates, increased!"},
-    {161, 189, 'c', 0, 187, 1590, 2, 2, "E4, T4: turning into multiple spike-and-waves."},
-    {190, 219, 'c', 0, 187, 1590, 3, 3, "Showing the pattern on MRI."},
-    {220, 252, 'c', 0, 187, 1590, 4, 4, "Receptor blocker, administered!"}, {0}};
+    {81, 111, 'c', 0, 187, 1590, 0, 0},
+    {121, 151, 'c', 0, 187, 1590, 1, 1},
+    {161, 189, 'c', 0, 187, 1590, 2, 2},
+    {190, 219, 'c', 0, 187, 1590, 3, 3},
+    {220, 252, 'c', 0, 187, 1590, 4, 4}, {0}};
 static const Gone end03b_saturn_gone[] = {{3, 37, 82, 182, 236, 204}, {36, 64, 134, 181, 186, 203}, {66, 93, 134, 181, 186, 203},
     {91, 132, 2, 21, 318, 41}, {101, 142, 2, 39, 318, 59}, {111, 240, 2, 57, 318, 78}, {121, 162, 2, 75, 318, 95}, {131, 172, 2, 93, 318, 113}, {141, 240, 2, 110, 318, 132}, {151, 192, 2, 129, 318, 149},
     {161, 202, 2, 147, 318, 167}, {171, 240, 2, 165, 318, 186}, {181, 222, 2, 183, 318, 203},
@@ -203,40 +204,44 @@ static const Gone end03b_saturn_gone[] = {{3, 37, 82, 182, 236, 204}, {36, 64, 1
     {552, 654, 30, 121, 292, 143}, {575, 654, 50, 141, 262, 163}, {590, 654, 50, 161, 310, 183}, {612, 654, 50, 181, 310, 203},
     {650, 783, 10, 21, 150, 43}, {670, 783, 10, 41, 180, 63}, {688, 783, 10, 61, 256, 83}, {706, 783, 10, 81, 284, 103}, {0}};
 static const Say end03b_saturn[] = {
-    {6, 34, 'c', 0, 187, 1598, 0, 1, "No! Don't come, don't come."},
-    {40, 63, 'c', 0, 186, 1598, 2, 2, "Help me."},
-    {69, 91, 'c', 0, 186, 1598, 2, 2, "Help me."},
-    {94, 130, 'r', 0, 24, 1598, 3, 3, "Don't go mad"},
-    {104, 140, 'r', 0, 42, 1598, 3, 3, "Don't go mad"},
-    {124, 160, 'r', 0, 78, 1598, 3, 3, "Don't go mad"},
-    {134, 170, 'r', 0, 96, 1598, 3, 3, "Don't go mad"},
-    {154, 190, 'r', 0, 132, 1598, 3, 3, "Don't go mad"},
-    {164, 200, 'r', 0, 150, 1598, 3, 3, "Don't go mad"},
-    {184, 220, 'r', 0, 186, 1598, 3, 3, "Don't go mad"},
-    {118, 237, 'c', 0, 60, 1598, 4, 4, "If you are going mad, then I will go mad, too."},
-    {148, 237, 'c', 1, 114, 1598, 5, 5, "You mean more to me than saving the world."},
-    {178, 237, 'c', 1, 168, 1598, 7, 7, "To become one with you is the meaning of my birth."},
-    {246, 360, 'l', 30, 24, 1598, 8, 8, "Won't you save the world?"},
-    {265, 360, 'l', 30, 40, 1598, 9, 9, "While everyone in it suffers under the rule of their Baroques,"},
-    {302, 360, 'l', 30, 72, 1598, 10, 10, "you, the root of it all, shut yourselves in"},
-    {320, 360, 'l', 30, 104, 1598, 11, 11, "and leave the world to its madness?"},
-    {364, 401, 'c', 0, 187, 1598, 12, 12, "Don't go mad, save the world, don't go mad"},
-    {404, 440, 'c', 0, 122, 1598, 13, 13, "I don't care. You are dearer to me than the world."},
-    {437, 470, 'l', 30, 24, 1598, 14, 14, "Do you mean to lead the world into emptiness?"},
-    {474, 511, 'c', 0, 187, 1598, 15, 15, "Don't go mad. You must not go mad!"},
-    {515, 549, 'c', 0, 107, 1598, 16, 16, "It's all right. I have chosen you."},
-    {556, 651, 'l', 30, 124, 1598, 17, 17, "But I can't hold on to myself!"},
-    {579, 651, 'l', 30, 144, 1598, 18, 18, "I'll drive you mad!"},
-    {594, 651, 'l', 30, 164, 1598, 19, 19, "Give me back my pain, my suffering!"},
-    {616, 651, 'l', 30, 184, 1598, 20, 20, "I need pain to control myself!"},
-    {655, 779, 'l', 30, 24, 1598, 21, 21, "That's right. Get away from her!"},
-    {674, 779, 'l', 30, 40, 1598, 22, 22, "God's pain was taken away and is being cultivated as Angelic Insects."},
-    {712, 779, 'l', 30, 72, 1598, 23, 23, "Those who know no pain can't control themselves!"}, {0}};
+    {6, 34, 'c', 0, 187, 1598, 0, 1},
+    {40, 63, 'c', 0, 186, 1598, 2, 2},
+    {69, 91, 'c', 0, 186, 1598, 2, 2},
+    {94, 130, 'r', 0, 24, 1598, 3, 3},
+    {104, 140, 'r', 0, 42, 1598, 3, 3},
+    {124, 160, 'r', 0, 78, 1598, 3, 3},
+    {134, 170, 'r', 0, 96, 1598, 3, 3},
+    {154, 190, 'r', 0, 132, 1598, 3, 3},
+    {164, 200, 'r', 0, 150, 1598, 3, 3},
+    {184, 220, 'r', 0, 186, 1598, 3, 3},
+    {118, 237, 'c', 0, 60, 1598, 4, 4},
+    {148, 237, 'c', 1, 114, 1598, 5, 5},
+    {178, 237, 'c', 1, 168, 1598, 7, 7},
+    {246, 360, 'l', 30, 24, 1598, 8, 8},
+    {265, 360, 'l', 30, 40, 1598, 9, 9},
+    {302, 360, 'l', 30, 72, 1598, 10, 10},
+    {320, 360, 'l', 30, 104, 1598, 11, 11},
+    {364, 401, 'c', 0, 187, 1598, 12, 12},
+    {404, 440, 'c', 0, 122, 1598, 13, 13},
+    {437, 470, 'l', 30, 24, 1598, 14, 14},
+    {474, 511, 'c', 0, 187, 1598, 15, 15},
+    {515, 549, 'c', 0, 107, 1598, 16, 16},
+    {556, 651, 'l', 30, 124, 1598, 17, 17},
+    {579, 651, 'l', 30, 144, 1598, 18, 18},
+    {594, 651, 'l', 30, 164, 1598, 19, 19},
+    {616, 651, 'l', 30, 184, 1598, 20, 20},
+    {655, 779, 'l', 30, 24, 1598, 21, 21},
+    {674, 779, 'l', 30, 40, 1598, 22, 22},
+    {712, 779, 'l', 30, 72, 1598, 23, 23}, {0}};
 
-static const struct Film { const char *name; const Gone *gone; const Say *say; } films[] = {
-    {"TITLE01", title01_gone, title01}, {"OP01", op01_gone, op01}, {"END01A", end01a_gone, end01a}, {"END01B", end01b_gone, end01b}, {"END02B1", end02b1_gone, end02b1}, {"END02B2", end02b2_gone, end02b2}, {"END03A", end03a_gone, end03a},
-    {"END03B", end03b_gone, end03b_saturn}, {"END04", end04_gone, end04}};
-static const struct Film saturn_films[] = {{"TITLE01", title01_saturn_gone, title01}, {"OP01", op01_saturn_gone, op01_saturn}, {"END03B", end03b_saturn_gone, end03b_saturn}};
+#define SAYS(table) table, table##_lines
+#define SAME(table, lines) _Static_assert(sizeof table / sizeof *table - 1 == sizeof lines / sizeof *lines, "each entry has its line")
+SAME(title01, title01_lines); SAME(op01, op01_lines); SAME(op01_saturn, op01_lines); SAME(end01a, end01a_lines); SAME(end01b, end01b_lines); SAME(end02b1, end02b1_lines); SAME(end02b2, end02b2_lines);
+SAME(end03a, end03a_lines); SAME(end03b_saturn, end03b_saturn_lines); SAME(end04, end04_lines);
+static const struct Film { const char *name; const Gone *gone; const Say *say; const char *const *lines; } films[] = {
+    {"TITLE01", title01_gone, SAYS(title01)}, {"OP01", op01_gone, SAYS(op01)}, {"END01A", end01a_gone, SAYS(end01a)}, {"END01B", end01b_gone, SAYS(end01b)}, {"END02B1", end02b1_gone, SAYS(end02b1)}, {"END02B2", end02b2_gone, SAYS(end02b2)}, {"END03A", end03a_gone, SAYS(end03a)},
+    {"END03B", end03b_gone, SAYS(end03b_saturn)}, {"END04", end04_gone, SAYS(end04)}};
+static const struct Film saturn_films[] = {{"TITLE01", title01_saturn_gone, SAYS(title01)}, {"OP01", op01_saturn_gone, op01_saturn, op01_lines}, {"END03B", end03b_saturn_gone, SAYS(end03b_saturn)}};
 static const struct Film *film;
 static int wide_now = WIDE;                     /* how wide the film's picture is */
 static double now;
@@ -524,7 +529,7 @@ static const char *heard(const Say *s) {
             return by_ear[i].text;
         }
     }
-    return s->own;
+    return film->lines[s - film->say];
 }
 
 static const char *what_is_said(const Say *s) {
@@ -535,14 +540,14 @@ static const char *what_is_said(const Say *s) {
         return heard(s);
     }
     if (settings.dialogue != 2 || !s->file || !dialogue_have(2) || n >= 128) {
-        return s->own;
+        return film->lines[n];
     }
     if (is[n] != s) {
         free(said[n]);
         said[n] = dialogue_scene(s->file, s->first, s->last);
         is[n] = s;
     }
-    return said[n] && *said[n] ? said[n] : s->own;
+    return said[n] && *said[n] ? said[n] : film->lines[n];
 }
 
 /* Breaks it into lines; returns how many. */

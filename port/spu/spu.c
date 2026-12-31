@@ -361,6 +361,38 @@ static int voice_sample(int n, uint16_t pmon, uint16_t non) {
     return s;
 }
 
+EITHER_SIDE void spu_aside(int on) {
+    static unsigned char kept[sizeof spu];
+    static int kept_heard[SPU_VOICES][2], kept_tail[2], kept_gain, kept_target;
+    uint32_t base;
+    int n;
+
+    if (!on) {
+        memcpy(&spu, kept, sizeof spu);
+        memcpy(voice_heard, kept_heard, sizeof voice_heard);
+        memcpy(cut_tail, kept_tail, sizeof cut_tail);
+        voice_gain = kept_gain;
+        voice_gain_target = kept_target;
+        return;
+    }
+    memcpy(kept, &spu, sizeof spu);
+    memcpy(kept_heard, voice_heard, sizeof voice_heard);
+    memcpy(kept_tail, cut_tail, sizeof cut_tail);
+    kept_gain = voice_gain;
+    kept_target = voice_gain_target;
+    for (n = 0; n < SPU_VOICES; n++) {
+        spu.voice[n].phase = spu.voice[n].level = spu.voice[n].out = 0;
+    }
+    memset(voice_heard, 0, sizeof voice_heard);
+    memset(cut_tail, 0, sizeof cut_tail);
+    voice_gain = voice_gain_target = SPU_GAIN_ONE;
+    spu.cd_source = NULL;
+    base = (uint32_t)spu.regs[SPU_MBASE / 2] << 3;
+    memset(spu.ram + base, 0, SPU_RAM_SIZE - base); /* the echo of what was heard */
+    memset(spu.rev_in, 0, sizeof spu.rev_in);
+    memset(spu.rev_out, 0, sizeof spu.rev_out);
+}
+
 static void noise_tick(uint16_t *level, int *timer) {
     uint16_t cnt = spu.regs[SPU_CNT / 2];
     int step = ((cnt >> 8) & 3) + 4;
@@ -1188,7 +1220,7 @@ static void capture(uint32_t area, int value) {
     spu.ram[a + 1] = (uint8_t)(value >> 8);
 }
 
-void spu_render(int16_t *out, int frames) {
+EITHER_SIDE void spu_render(int16_t *out, int frames) {
     int f;
 
     for (f = 0; f < frames; f++) {

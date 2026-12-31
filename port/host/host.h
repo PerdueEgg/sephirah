@@ -58,6 +58,8 @@ const unsigned char *saturn_film_picture(int *w, int *h);       /* 0 = none is r
 EITHER_SIDE void audio_blank(void);                         /* the sound of one picture's time */
 
 void audio_pause(int on);
+enum { SOUND_OPEN, SOUND_MOVE, SOUND_OK, SOUND_BACK, MENU_SOUNDS };
+void menu_sound(int which);                     /* one of the game's own menu sounds, while the game stands still */
 int audio_drops(void);                          /* how often the speakers had to wait */
 
 /* menu.c: the settings, over the game's picture */
@@ -65,6 +67,7 @@ struct SDL_Renderer;
 union SDL_Event;
 int menu_open(void);
 void menu_toggle(void);
+void menu_key(void);                            /* the same as the player's own doing, with a sound */
 int menu_in_setup(void);
 EITHER_SIDE void menu_open_keys(void);                      /* opens it with the keybinds */
 void menu_setup(int new);                         /* opens it as the setup of the first start */
@@ -103,5 +106,5 @@ EITHER_SIDE int host_game_disc(void);                       /* in the setup: 0 =
 void host_choose_game(void);
 void host_again(int setup);                     /* the program ends and starts again; 1 = with the setup, 0 = asks for the disc */
 void host_end(const char *why);                 /* the program ends, with a message if there is one */
-#define SEPHIRAH_VERSION "0.9.5"
+#define SEPHIRAH_VERSION "0.9.6"
 #endif

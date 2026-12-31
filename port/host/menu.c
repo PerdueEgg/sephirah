@@ -565,7 +565,30 @@ static void settle(int by) {
     first -= first == row && row && page()->rows[row - 1].kind == HEADING;
 }
 
-static void move(int x, int y) {
+/* What a sound is made for when it changes: where one is, and the value there. */
+typedef struct { int at[7]; } Place;
+static Place place_now(void) {
+    const Row *r = now();
+    int is = is_preset(r) ? preset_is() : r->kind == CARDS ? cards_are(r->low) : r->at ? *r->at : 0;
+    return (Place){{ask.count, ask.at, section, row, in_rows, column, is}};
+}
+static void sound_if_moved(Place was) {
+    Place is = place_now();
+    if (memcmp(&was, &is, sizeof is)) {
+        menu_sound(SOUND_MOVE);
+    }
+}
+
+/* F1, both sticks, Start */
+void menu_key(void) {
+    int was = open;
+    menu_toggle();
+    if (open != was) {
+        menu_sound(open ? SOUND_OPEN : SOUND_BACK);
+    }
+}
+
+static void go(int x, int y) {
     if (ask.count) {
         ask.at = (ask.at + y + ask.count) % ask.count;
         return;
@@ -594,23 +617,44 @@ static void move(int x, int y) {
     settle(1);
 }
 
+static void move(int x, int y) {
+    Place was = place_now();
+    go(x, y);
+    sound_if_moved(was);
+}
+
+/* The row does what it is there for. */
+static void press(void) {
+    const Row *r = now();
+    int warps = r->kind == WARP || r->kind == WARP_NUMBER || r->kind == WARP_NAMED;
+    if (r->kind != PERCENT && !(warps && !controls_stage()) && !(r->at == &settings.english && disc_is_patched())) {
+        menu_sound(SOUND_OK);                   /* (first: what it does can take a while, or end the program) */
+    }
+    choose();
+}
+
 static void ok(void) {
     if (ask.count) {
+        menu_sound(SOUND_OK);
         ask.count = 0;
         menu_toggle();
         return;
     }
     if (!in_rows) {
+        menu_sound(SOUND_OK);
         in_rows = 1;
         settle(1);
     } else {
-        choose();
+        press();
     }
 }
 
 static void back(void) {
     if (ask.count) {
         return;
+    }
+    if (!setup || sure || in_rows || section) {
+        menu_sound(SOUND_BACK);
     }
     if (sure) {
         sure = 0;
@@ -649,11 +693,18 @@ static void bind(int value) {
     }
     waiting = 0;
     held_before = ~0u;
+    menu_sound(value < 0 ? SOUND_BACK : SOUND_OK);
+}
+
+/* no key after all */
+static void bind_not(void) {
+    waiting = 0;
+    menu_sound(SOUND_BACK);
 }
 
 static int inside(float x, float y, float w, float h) { return mouse_x >= x && mouse_x < x + w && mouse_y >= y && mouse_y < y + h; }
 
-static void pointed(int click) {
+static void point(int click) {
     int i;
     for (i = 0; i < ask.count; i++) {
         if (inside(ASK_LEFT, ASK_TOP + 9 + i * STEP, ASK_WIDE, STEP)) {
@@ -669,6 +720,7 @@ static void pointed(int click) {
     }
     for (i = 0; i < pages(); i++) {
         if (click && inside(SIDE_X, SIDE + i * SIDE_STEP, SIDE_WIDE, SIDE_STEP)) {
+            menu_sound(SOUND_OK);
             section = i;
             row = first = in_rows = sure = 0;
             waiting = 0;
@@ -707,17 +759,28 @@ static void pointed(int click) {
                 *r->at = v > r->high ? r->high : v;
                 video_apply();
             } else if (click) {
-                choose();
+                press();
             }
             return;
         }
     }
 }
 
+static void pointed(int click) {
+    Place was = place_now(), is;
+    int kind;
+    point(click);
+    is = place_now();
+    kind = now()->kind;
+    if (!click || (in_rows && is.at[2] == was.at[2] && (kind == PERCENT || kind == CARDS))) {       /* (other clicks have a sound of their own) */
+        sound_if_moved(was);
+    }
+}
+
 int menu_event(const SDL_Event *e) {
     if (e->type == SDL_EVENT_KEY_DOWN && e->key.scancode == SDL_SCANCODE_F1 && !e->key.repeat) {
         if (!ask.count && !setup) {
-            menu_toggle();
+            menu_key();
         }
         return 1;
     }
@@ -728,7 +791,7 @@ int menu_event(const SDL_Event *e) {
         SDL_Scancode k = e->key.scancode;
         if (waiting) {
             if (k == SDL_SCANCODE_ESCAPE) {
-                waiting = 0;
+                bind_not();
             } else if (k == SDL_SCANCODE_DELETE) {
                 bind(-1);
             } else if (!e->key.repeat && k != SDL_SCANCODE_F11 && !column) {
@@ -765,7 +828,7 @@ int menu_event(const SDL_Event *e) {
         if (column) {
             bind(e->gbutton.button);
         } else {                                /* a key is wanted, and somebody has only the controller in hand */
-            waiting = 0;
+            bind_not();
             held_before = ~0u;
         }
         return 1;
@@ -779,7 +842,7 @@ int menu_event(const SDL_Event *e) {
         mouse_y = (int)(((e->type == SDL_EVENT_MOUSE_MOTION ? e->motion.y : e->button.y) - off_y) / scale);
         if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN && waiting) {
             if (column) {
-                waiting = 0;
+                bind_not();
             } else if (e->button.button <= 5) {
                 bind(MOUSE_FIRST + e->button.button);
             }
@@ -794,6 +857,7 @@ int menu_event(const SDL_Event *e) {
     }
     if (e->type == SDL_EVENT_MOUSE_WHEEL && !waiting) {
         int most = page()->count - fit(), was = first;
+        Place before = place_now();
         if (ask.count) {
             move(0, e->wheel.y > 0 ? -1 : 1);
             return 1;
@@ -806,8 +870,9 @@ int menu_event(const SDL_Event *e) {
             row = row < first ? first : row >= first + fit() ? first + fit() - 1 : row;
             row += now()->kind == HEADING ? row > first ? -1 : 1 : 0;
             if (inside(LEFT, top(), WIDE - LEFT - 6, fit() * STEP)) {
-                pointed(0);
+                point(0);
             }
+            sound_if_moved(before);
         }
         return 1;
     }
@@ -843,7 +908,7 @@ void menu_buttons(unsigned held) {
         if (ask.count) {
             ok();
         } else {
-            menu_toggle();
+            menu_key();
         }
     }
 }

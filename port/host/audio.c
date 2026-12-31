@@ -211,3 +211,91 @@ void audio_pause(int on) {
         }
     }
 }
+
+/* ---- the settings menu's sounds ----
+ * They are the game's own. The game and its sound stand still meanwhile, so each is made once, apart from them (port/sdk/sound.c), and played over a connection to the speakers of its own. */
+
+#define MENU_ROOM (RATE * 3)
+EITHER_SIDE extern int sound_apart(int sound, short *to, int room);
+static const int menu_numbers[MENU_SOUNDS] = {0xaa08, 0xaa09, 0xaa05, 0xaa06};      /* opening the bag, another line, yes, no */
+static short *menu_sounds[MENU_SOUNDS];
+static int menu_lengths[MENU_SOUNDS];
+static struct { int which, at, ends; } menu_plays[8];       /* at: the next sample, -1 = none; ends: so many samples left until it is gone, 0 = to its end */
+enum { MENU_FADE = RATE / 50 };                 /* the same sound again: the one before goes away within so many samples */
+static SDL_AudioStream *menu_speakers;
+
+static void SDLCALL menu_more(void *data, SDL_AudioStream *stream, int more, int all) {
+    short piece[512 * 2];
+    while (more > 0) {
+        int n = more / 4 + 1 > 512 ? 512 : more / 4 + 1, i, k, c, any = 0;
+        float sum[512][2] = {{0}};
+        for (k = 0; k < (int)(sizeof menu_plays / sizeof *menu_plays); k++) {
+            for (i = 0; i < n && menu_plays[k].at >= 0; i++) {
+                float much = menu_plays[k].ends ? menu_plays[k].ends / (float)MENU_FADE : 1;
+                const short *from = menu_sounds[menu_plays[k].which] + 2 * menu_plays[k].at++;
+                any = 1;
+                sum[i][0] += from[0] * much;
+                sum[i][1] += from[1] * much;
+                if (menu_plays[k].at >= menu_lengths[menu_plays[k].which] || (menu_plays[k].ends && !--menu_plays[k].ends)) {
+                    menu_plays[k].at = -1;
+                }
+            }
+        }
+        if (!any) {
+            return;                             /* silence by itself */
+        }
+        for (i = 0; i < n; i++) {
+            float middle = (sum[i][0] + sum[i][1]) / 2;
+            for (c = 0; c < 2; c++) {
+                float v = settings.mono ? middle : sum[i][c];
+                piece[2 * i + c] = v > 32767 ? 32767 : v < -32768 ? -32768 : (short)v;
+            }
+        }
+        SDL_PutAudioStreamData(stream, piece, n * 4);
+        more -= n * 4;
+    }
+}
+
+void menu_sound(int which) {
+    static int tried;
+    int k, free = 0;
+    if (!menu_sounds[which]) {
+        static short room[MENU_ROOM * 2];
+        int n = sound_apart(menu_numbers[which], room, MENU_ROOM);
+        if (!n || !(menu_sounds[which] = malloc(n * 4))) {
+            return;                             /* the setup before the game: there are no sounds yet */
+        }
+        memcpy(menu_sounds[which], room, n * 4);
+        menu_lengths[which] = n;
+    }
+    if (options.frames) {
+        host_log("menu sound %x, %d samples", menu_numbers[which], menu_lengths[which]);
+    }
+    if (!tried && speakers) {
+        SDL_AudioSpec is = {SDL_AUDIO_S16, 2, RATE};
+        tried = 1;
+        for (k = 0; k < (int)(sizeof menu_plays / sizeof *menu_plays); k++) {
+            menu_plays[k].at = -1;
+        }
+        menu_speakers = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &is, menu_more, 0);
+        if (menu_speakers) {
+            SDL_ResumeAudioStreamDevice(menu_speakers);
+        }
+    }
+    if (!menu_speakers || options.fast) {
+        return;
+    }
+    SDL_SetAudioStreamGain(menu_speakers, loud(settings.volume) / 65536.0f * (loud(settings.effects) / 65536.0f));
+    SDL_LockAudioStream(menu_speakers);
+    for (k = 0; k < (int)(sizeof menu_plays / sizeof *menu_plays); k++) {
+        if (menu_plays[k].at >= 0 && menu_plays[k].which == which && !menu_plays[k].ends) {
+            menu_plays[k].ends = MENU_FADE;
+        }
+        if (menu_plays[k].at < 0 || (menu_plays[free].at >= 0 && menu_plays[k].at > menu_plays[free].at)) {
+            free = menu_plays[free].at < 0 ? free : k;
+        }
+    }
+    menu_plays[free].which = which;
+    menu_plays[free].at = menu_plays[free].ends = 0;
+    SDL_UnlockAudioStream(menu_speakers);
+}

@@ -198,7 +198,7 @@ those lists once and is in `dialogue.txt` (its first lines explain the signs). W
 Films have written lines and music, no voices, and all of their scenes are among the remake's. `port/text/film_voices.c` says at which tenth of a second a recording begins; the times come from comparing the Japanese Saturn films with those that have
 English subtitles, dot by dot. The same file spells "Sephirah" in the two subtitles of the fans that have "Sefirah"; in their texts `from_fan` does it. Test option: `--film END03A,795` (its number of pictures).
 
-`port/text/film_words.c` puts written lines of ours over the PlayStation's films. The Japanese ones are part of the pictures: a table says when and in which rectangle they stand; there the letters (bright, without color, on a dark edge) are looked
+`port/text/film_words.c` puts written English lines over the PlayStation's films: the remake's from the player's disc, or those of the fans' site (`port/text/film_lines.h`, one for each entry of the tables). The Japanese ones are part of the pictures: a table says when and in which rectangle they stand; there the letters (bright, without color, on a dark edge) are looked
 for in each picture and filled from what is around them. The new ones are drawn at the window's resolution into a picture that goes over the game's (`words_picture` in `port/host/video.c`), and only when something about them
 changes. `port/sdk/cd.c` can put the Saturn's sound in the place of the film's own: for each sector of sound, as much of the other one, so that both stay together.
 
@@ -209,6 +209,8 @@ changes. `port/sdk/cd.c` can put the Saturn's sound in the place of the film's o
 `port/host/menu.c` draws them with the letters of the English texts and frames like the game's into a picture of 480 x 270 dots, `port/host/pixel.c` makes that as large as the
 window and lays it over the finished picture, and `port/host/video.c` keeps the game waiting inside the blank of a picture until they are closed: the
 game does not notice. `port/host/settings.c` keeps them in `sephirah.ini`.
+
+Its sounds are the game's own (`menu_sound` in `port/host/audio.c`), but the game's sound stands still too meanwhile. So each one is made once, when it is first needed: `sound_apart` in `port/sdk/sound.c` puts the state of the sound library and the chip aside, plays the piece alone, and puts everything back. The result goes to the speakers over a stream of its own. In the setup before the game there is none, because the game's sounds are not loaded yet.
 
 The setup of the first start is the same menu with other pages (`steps` in `port/host/menu.c`). `setup` in `port/host/main.c` runs it before the game: when `sephirah.ini` has neither a disc nor `setup=1`, when it has `setup=0` (written by *Setup Guide*), or with `--setup`. What a preset sets is one table, `parts` (one column a preset); an option that is not in it is personal and stays. What the setup's *Original* and *Enhanced* set is `look_parts`.
 
