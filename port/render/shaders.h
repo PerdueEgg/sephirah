@@ -241,6 +241,35 @@ static const char *const layer_fragment = "#version 330 core\n"
 "    o = mix(mix(texelFetch(picture, d, 0), texelFetch(picture, d + ivec2(1, 0), 0), part.x), mix(texelFetch(picture, d + ivec2(0, 1), 0), texelFetch(picture, d + ivec2(1, 1), 0), part.x), part.y);\n"
 "}\n";
 
+/* A film's picture, 320 x 224 dots, for the window. Each dot comes from the sixteen around it (Lanczos), but the bell is turned along the edge that runs through there and longer in that
+ * direction: slanted edges have no steps then. Nothing gets brighter or darker than the four next to it, so there are no halos. inside: the first and the last dot that belong to the film. At
+ * last a noise of less than one step, against bands in dark places. */
+static const char *const film_fragment = "#version 330 core\n"
+"uniform sampler2D picture; uniform vec4 inside; in vec2 t; out vec4 o;\n"
+"void main() {\n"
+"    vec2 p = t * vec2(textureSize(picture, 0)) - 0.5, b = floor(p), f = p - b; vec3 c[16]; float l[16]; int i;\n"
+"    for (i = 0; i < 16; i++) {\n"
+"        c[i] = texelFetch(picture, ivec2(clamp(b + vec2(float(i & 3) - 1.0, float(i >> 2) - 1.0), inside.xy, inside.zw)), 0).rgb;\n"
+"        l[i] = dot(c[i], vec3(0.3, 0.6, 0.1));\n"
+"    }\n"
+"    vec3 g = vec3(0.0);\n"                     /* where it gets brighter: x * x, x * y, y * y */
+"    for (i = 0; i < 4; i++) {\n"
+"        int k = 5 + (i & 1) + (i >> 1) * 4; vec2 d = vec2(l[k + 1] - l[k - 1], l[k + 4] - l[k - 4]), w = mix(1.0 - f, f, vec2(i & 1, i >> 1));\n"
+"        g += vec3(d.x * d.x, d.x * d.y, d.y * d.y) * w.x * w.y;\n"
+"    }\n"
+"    float a = g.x - g.z, e = sqrt(a * a + 4.0 * g.y * g.y); vec2 n = a >= 0.0 ? vec2(a + e, 2.0 * g.y) : vec2(2.0 * g.y, e - a);\n"
+"    n = dot(n, n) > 1e-12 ? normalize(n) : vec2(1.0, 0.0);\n"
+"    float edge = e / (g.x + g.z + 0.0004); edge *= edge;\n"
+"    vec3 sum = vec3(0.0), low = min(min(c[5], c[6]), min(c[9], c[10])), high = max(max(c[5], c[6]), max(c[9], c[10])); float all = 0.0;\n"
+"    for (i = 0; i < 16; i++) {\n"
+"        vec2 v = vec2(float(i & 3) - 1.0, float(i >> 2) - 1.0) - f; v = vec2(dot(v, n), dot(v, vec2(-n.y, n.x)) * mix(1.0, 0.55, edge));\n"
+"        float r = min(dot(v, v), 4.0), x = 0.4 * r - 1.0, y = 0.25 * r - 1.0, w = (1.5625 * x * x - 0.5625) * y * y;\n"
+"        sum += c[i] * w; all += w;\n"
+"    }\n"
+"    float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;\n"
+"    o = vec4(clamp(sum / all, low, high) + noise / 255.0, 1.0);\n"
+"}\n";
+
 static const char *const television_fragment = "#version 330 core\n"
 "uniform sampler2D picture; uniform vec4 from, CRT_A, CRT_B; uniform vec4 screen; uniform vec2 CRT_GRID; out vec4 o;\n"
 "#define CRT_OUT screen.zw\n"

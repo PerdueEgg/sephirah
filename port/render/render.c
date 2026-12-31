@@ -11,6 +11,7 @@
 #include "../host/host.h"
 #include "../host/controls.h"
 #include "../host/settings.h"
+#include "../host/film_look.h"
 #include "between.h"
 #include "exact.h"
 #include "render.h"
@@ -275,7 +276,7 @@ static void scissor(int x, int y, int w, int h, int left) {
  * color, and the distance of what is seen. When the world is finished and the first of what lies flat over it comes, the effects are worked in; when the
  * picture is needed, it goes to where the console has it. */
 
-static GLuint scene_frame, scene_buffers[2], copy_frame, copy_color, copy_depth, shade_frame, shade, corners_program, world_program, home_program, television_program;
+static GLuint scene_frame, scene_buffers[2], copy_frame, copy_color, copy_depth, shade_frame, shade, corners_program, world_program, home_program, television_program, film_program;
 static int scene_is = -1, scene_wide, samples, most_samples;       /* scene_is: 0 or 384 = the place that is being drawn; -1 = none */
 static void put(GLuint t, float x0, float y0, float x1, float y1);
 static void flush(void);
@@ -1350,6 +1351,7 @@ int render_start(SDL_Window *in) {
     home_program = make_program("", show_vertex, home_fragment);
     sky_program = make_program("", show_vertex, sky_fragment);
     figure_program = make_program("", show_vertex, figure_fragment);
+    film_program = make_program("", show_vertex, film_fragment);
     television_program = make_program("", show_vertex, television_fragment);
     layer_program = make_program("", show_vertex, layer_fragment);
     if (!works) {
@@ -1399,7 +1401,7 @@ static void put(GLuint t, float x0, float y0, float x1, float y1) {
 }
 
 /* The finished picture into the window, as a television shows it if the player wants. */
-static void television(GLuint t, float x0, float y0, float x1, float y1, int x, int y, int w, int h) {
+static void television(GLuint t, float x0, float y0, float x1, float y1, int x, int y, int w, int h, int lines) {
     static const float kinds[2][8] = {{0.45f, 0.20f, 0, 0.12f, 0, 0.20f}, {0.85f, 0.45f, 0.5f, 0.25f, 1, 0.40f}};     /* lines, mask, curve, glow, kind of mask, dark edges */
     const float *k = kinds[settings.television > 1];
     if (!settings.television) {
@@ -1411,7 +1413,7 @@ static void television(GLuint t, float x0, float y0, float x1, float y1, int x, 
     glUniform4f(glGetUniformLocation(television_program, "CRT_A"), k[0], k[1], k[2], k[3]);
     glUniform4f(glGetUniformLocation(television_program, "CRT_B"), k[4], k[5], settings.television > 1 ? 0.45f : 0.3f, h >= 1800 ? 2 : 1);
     glUniform4f(glGetUniformLocation(television_program, "screen"), x, y, w, h);
-    glUniform2f(glGetUniformLocation(television_program, "CRT_GRID"), 240.0f * w / h, 240);
+    glUniform2f(glGetUniformLocation(television_program, "CRT_GRID"), (float)lines * w / h, lines);
     gl_BindTexture(GL_TEXTURE_2D, t);
     gl_DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
@@ -1419,6 +1421,7 @@ static void television(GLuint t, float x0, float y0, float x1, float y1, int x, 
 void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, int over_new, double now, int film) {
     GpuDisplay d;
     float form, fit;
+    float seen[4] = {0, 0, 0, 0};               /* the part of the picture that is shown */
     int ww, wh, wide, high, fit_wide, fit_high, smooth = settings.smooth ? GL_LINEAR : GL_NEAREST;
     clock_now = now;
     gpu_get_display(&d);
@@ -1442,18 +1445,27 @@ void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, int
     glUseProgram(show_program);
     glBindVertexArray(empty_array);
     /* The world has the shape that is wanted. A picture as it is (films, titles) keeps square dots and goes into the middle; with 4 to 3 all is as on a TV. */
-    form = film || settings.aspect == 5 ? 4 / 3.0f : on && wide_shown ? shape() : d.w && d.h ? d.w / (float)d.h : OWN;
+    seen[2] = w, seen[3] = h;
+    if (film) {                                 /* without the black lines above and below; the Saturn's last two rows and columns are rubbish */
+        seen[1] = FILM_BARS;
+        seen[2] = film == FILM_SATURN ? w - 2 : w;
+        seen[3] = h - FILM_BARS - (film == FILM_SATURN ? 2 : 0);
+    }
+    form = film ? 4 / 3.0f * seen[2] / w * h / (seen[3] - seen[1]) : settings.aspect == 5 ? 4 / 3.0f : on && wide_shown ? shape() : d.w && d.h ? d.w / (float)d.h : OWN;
     fit = shape();
     fit_wide = ww > wh * fit ? (int)(wh * fit + 0.5f) : ww;
     fit_high = (int)(fit_wide / fit + 0.5f);
     wide = fit_wide > fit_high * form ? (int)(fit_high * form + 0.5f) : fit_wide;
     high = (int)(wide / form + 0.5f);
     gl_Viewport((ww - wide) / 2, (wh - high) / 2, wide, high);
-    controls_picture((ww - wide) / 2, (wh - high) / 2, wide, high, film || !d.w ? 384 : d.w, d.h ? d.h : 240, on && wide_shown && !film ? across : 1);
+    if (film) {                                 /* where the whole picture would be: what is written over it goes by that */
+        float dot_wide = wide / seen[2], dot_high = high / (seen[3] - seen[1]);
+        controls_picture((ww - wide) / 2, (wh - high) / 2 - seen[1] * dot_high, w * dot_wide, h * dot_high, 384, 240, 1);
+    } else controls_picture((ww - wide) / 2, (wh - high) / 2, wide, high, !d.w ? 384 : d.w, d.h ? d.h : 240, on && wide_shown ? across : 1);
     if (on && !d.rgb24 && !film) {
         if (d.enabled && d.w && d.h && !covered) {
             float edge = 0.5f / scale, side = edge / across;             /* (not into what lies beside it) */
-            television(target, (d.x + side) / 1024.0f, (d.y + d.h - edge) / 512.0f, (d.x + d.w - side) / 1024.0f, (d.y + edge) / 512.0f, (ww - wide) / 2, (wh - high) / 2, wide, high);
+            television(target, (d.x + side) / 1024.0f, (d.y + d.h - edge) / 512.0f, (d.x + d.w - side) / 1024.0f, (d.y + edge) / 512.0f, (ww - wide) / 2, (wh - high) / 2, wide, high, 240);
         }
     } else if (dots) {
         gl_BindTexture(GL_TEXTURE_2D, shown_dots);
@@ -1461,7 +1473,15 @@ void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, int
         gl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, dots);
         gl_TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, on ? GL_LINEAR : smooth);
         gl_TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, on ? GL_LINEAR : smooth);
-        television(shown_dots, 0, 1, 1, 0, (ww - wide) / 2, (wh - high) / 2, wide, high);
+        if (film && settings.film_filter && !settings.television) {
+            glUseProgram(film_program);
+            glUniform4f(glGetUniformLocation(film_program, "from"), seen[0] / w, seen[3] / h, seen[2] / w, seen[1] / h);
+            glUniform4f(glGetUniformLocation(film_program, "inside"), seen[0], seen[1], seen[2] - 1, seen[3] - 1);
+            gl_DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        } else {
+            float in = film ? 0.5f : 0;         /* (not into the black lines) */
+            television(shown_dots, seen[0] / w, (seen[3] - in) / h, seen[2] / w, (seen[1] + in) / h, (ww - wide) / 2, (wh - high) / 2, wide, high, (int)(seen[3] - seen[1]));
+        }
     }
     glUseProgram(show_program);
     if (over) {

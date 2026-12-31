@@ -3,6 +3,7 @@
 #include "../host/host.h"
 #include "../mdec/mdec.h"
 #include "../host/settings.h"
+#include "../host/film_look.h"
 #include "../text/text.h"
 #include "../text/saturn.h"
 /* Films: Sony's libraries for reading pictures from the running disc (the St functions of libcd) and for the picture processor (libpress), on
@@ -196,6 +197,7 @@ s32 film_play_either(FilmInfo *info) {
         }
         film_voices_begin(name, 0);
         film_words_begin(name, 0);
+        film_look_begin(name, 0);
         whole = n_movie_film_play(info);
         film_words_end();
         film_voices_end();
@@ -208,6 +210,7 @@ s32 film_play_either(FilmInfo *info) {
     ClearImage(&all, 0, 0, 0);
     DrawSync(0);
     film_voices_begin(name, 1);
+    film_look_begin(name, 1);
     if (ours) {
         film_words_begin(name, 1);
         saturn_film_behind();

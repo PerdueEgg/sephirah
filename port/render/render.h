@@ -39,7 +39,7 @@ struct SDL_Surface;
 int render_start(struct SDL_Window *window);   /* 0 = the PC cannot do it */
 void render_settings(void);
 /* the picture into the window, whichever is wanted: dots = the console's own one, or 0; over = what is written over a film, or 0; over_new = it is another one than the last time; now = the time, in the console's pictures */
-void render_show(const unsigned char *dots, int w, int h, struct SDL_Surface *over, int over_new, double now, int film);     /* film: dots is one of the Saturn's, for a TV's shape */
+void render_show(const unsigned char *dots, int w, int h, struct SDL_Surface *over, int over_new, double now, int film);     /* film: 0, FILM_SATURN, FILM_PS1 (port/host/film_look.h) */
 /* The menu and the small displays (port/host/pixel.c), for the next render_show: which one, its dots (red, green, blue, how much of it, as bytes), and where in the window. dark: all below them is darker. */
 enum { LAYER_WIDE = 480, LAYER_HIGH = 270, LAYERS = 3 };
 void render_layer(int n, const unsigned *dots, int x, int y, int w, int h);

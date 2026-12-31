@@ -11,6 +11,7 @@
 #include "../text/text.h"
 #include "slot.h"
 #include "pace.h"
+#include "film_look.h"
 #include <string.h>
 
 #define BLANKS 59.826                           /* a second, on the console without interlace */
@@ -234,7 +235,18 @@ static int film_there(int *w, int *h) {          /* one of the Saturn's films: n
     if (film) {
         memcpy(pixels, film, *w * *h * 4);
     }
-    return film != 0;
+    return film ? FILM_SATURN : 0;
+}
+
+/* Only the films have 24 bits a dot. */
+static int film_is(const GpuDisplay *d, int w, int h) { return d->rgb24 && w == 320 && h == 240 ? FILM_PS1 : 0; }
+
+/* The small displays stay inside what is seen of a film. */
+static void inside(float at[4], int film) {
+    if (film) {
+        at[1] += at[3] * FILM_BARS / 240;
+        at[3] -= at[3] * FILM_BARS / 120;
+    }
 }
 
 static void show_modern(void) {
@@ -248,7 +260,11 @@ static void show_modern(void) {
     gpu_get_display(&d);
     if (!film && (!render_on() || d.rgb24)) {
         gpu_display_rgba(pixels, &w, &h);
+        film = film_is(&d, w, h);
         film_words_clean(pixels, w, h);
+    }
+    if (film) {
+        film_look(pixels, w, h);
     }
     SDL_GetWindowSizeInPixels(window, &ww, &wh);
     controls_where(at);
@@ -256,6 +272,7 @@ static void show_modern(void) {
     if (menu_open()) {
         menu_draw(0, ww, wh);
     } else {
+        inside(at, film);
         slot_draw(0, at);
         pace_draw(0, at);
     }
@@ -268,7 +285,7 @@ static void show_modern(void) {
 
 static void show(void) {
     static int have_w, have_h;
-    SDL_FRect to;
+    SDL_FRect to, seen;
     float form, at[4];
     int w, h, ww, wh, film;
     if (modern) {
@@ -287,7 +304,16 @@ static void show(void) {
         return;
     }
     if (!film) {
+        GpuDisplay d;
+        gpu_get_display(&d);
+        film = film_is(&d, w, h);
         film_words_clean(pixels, w, h);
+    }
+    seen = (SDL_FRect){0, 0, w, h};
+    if (film) {                                 /* (as in port/render/render.c) */
+        int rest = film == FILM_SATURN ? 2 : 0;
+        film_look(pixels, w, h);
+        seen = (SDL_FRect){0, FILM_BARS, w - rest, h - 2 * FILM_BARS - rest};
     }
     if (!picture || w != have_w || h != have_h) {
         SDL_DestroyTexture(picture);
@@ -299,18 +325,22 @@ static void show(void) {
     SDL_UpdateTexture(picture, 0, pixels, w * 4);
     /* square dots, or 4 to 3 as on a TV */
     SDL_GetRenderOutputSize(renderer, &ww, &wh);
-    form = film || settings.aspect == 5 ? 4 / 3.0f : w / (float)h;
+    form = film ? 4 / 3.0f * seen.w / w * h / seen.h : settings.aspect == 5 ? 4 / 3.0f : w / (float)h;
     to.w = ww > wh * form ? wh * form : ww;
     to.h = to.w / form;
     to.x = (ww - to.w) / 2;
     to.y = (wh - to.h) / 2;
-    controls_picture(to.x, to.y, to.w, to.h, w, h, 1);
+    {                                           /* where the whole picture would be */
+        float dot_wide = to.w / seen.w, dot_high = to.h / seen.h;
+        at[0] = to.x, at[1] = to.y - seen.y * dot_high, at[2] = w * dot_wide, at[3] = h * dot_high;
+        controls_picture(at[0], at[1], at[2], at[3], w, h, 1);
+    }
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
-    SDL_RenderTexture(renderer, picture, 0, &to);
-    memcpy(at, &to, sizeof at);
+    SDL_RenderTexture(renderer, picture, &seen, &to);
     film_words_draw(renderer, at);
     if (!menu_open()) {
+        inside(at, film);
         slot_draw(renderer, at);
         pace_draw(renderer, at);
     }

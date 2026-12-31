@@ -30,6 +30,7 @@ typedef struct {
     int voices;                                 /* the remake's voices for the conversations (port/text/voice.c): 1 = English, 2 = Japanese */
     int english, skip_films, saturn_films;
     int film_sound;                             /* 1 = the PlayStation's films with the Saturn's sound */
+    int film_filter, film_contrast;             /* better pictures for the films (film_look.c); a TV's range of brightness becomes the PC's */
     int item_icons;                             /* the patch's small pictures in front of the names of things */
     int dialogue, film_words;                   /* 1 = the fans' translation, 2 = the names and conversations of the remake; films with English written lines */
     int modern, look;                           /* 1 = mouse, two sticks, walking in any direction; 1 = one can look up and down */

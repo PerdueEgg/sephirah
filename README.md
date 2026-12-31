@@ -208,6 +208,11 @@ The Saturn values are read from your disc image. The Japanese disc is recommende
 The PS1 movies have the better picture, the Saturn's the better sound: six of them are about nine times louder there, and without the PS1's hiss. So the PS1 movies play with the Saturn's sound if you have its disc
 (F1, Audio, Movie Audio). To see the Saturn's movies, with their different opening, choose them under F1, Graphics, Movies.
 
+Movies are shown without the black bars that both consoles have above and below them. Two options under F1, Graphics improve the picture, for the movies of both versions:
+
+- *Movie Filter* removes blocks and noise left by the compression, smooths the low-resolution colors and scales the picture up along its edges.
+- *Movie Contrast*: most movies were made for the limited brightness range of TVs, so black is dark gray on a PC. *Corrected* restores full black and white.
+
 The PS1 movies have the Japanese lines in the picture. *Movie Subtitles* (F1, Language) paints them over and writes English ones at the resolution of your window. They follow *Translation*: with *Official* they are the
 remake's, read from its disc, and fit the voices; with *Fan Translation* they are the ones of [The Nerve Tower](https://nervetower.neocities.org/cutscenes), whose lines are built in, because the fan patch has its movie lines only as pictures. The last 18 lines of the last movie, which the
 remake only speaks, were written down by ear for *Official*. The Saturn movies follow *Translation* and *Language* in the same way: Japanese, the fan translation's own subtitles (with the Saturn patch), or the official text. For that Sephirah needs the Japanese Saturn disc; a patched disc image alone always shows the fan subtitles.

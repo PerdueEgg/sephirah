@@ -377,36 +377,69 @@ static void letters_look(unsigned char *picture, int wide, const Gone *g, unsign
     }
 }
 
+/* What was behind the letters: lines go through each of their dots in some directions, more down than across (the letters stand in rows), to the first dots beyond on both sides. Where those two and their neighbors look alike something runs
+ * through there, and the dot lies between them in color; directions that do not match hardly count. */
 static void letters_go(unsigned char *picture, int wide, const Gone *g) {
+    enum { WAYS = 15, FAR = 64, BESIDE = 3 };
     static unsigned char letter[HIGH][WIDE], fill[HIGH][WIDE][3];
-    static const signed char ways[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
+    static float ways[WAYS][2];
     int x, y, a, b, k, w, fades = now < g->from + 3 || now > g->until - 5;        /* they are faint then */
+    if (ways[0][1] == 0) {
+        for (w = 0; w < WAYS; w++) {            /* each step goes on by one dot, across or down */
+            ways[w][0] = (w - WAYS / 2) * 0.2f;
+            ways[w][1] = 1;
+            if (fabsf(ways[w][0]) > 1) {
+                ways[w][1] /= fabsf(ways[w][0]);
+                ways[w][0] /= fabsf(ways[w][0]);
+            }
+        }
+    }
     letters_find(picture, wide, g, fades, letter);
     if (behind) {
         letters_look(picture, wide, g, letter);
     }
 #define IS_LETTER(x, y) ((x) >= g->x0 && (x) < g->x1 && (y) >= g->y0 && (y) < g->y1 && letter[y][x])
-    /* each of their dots from the nearest ones around them in eight directions, the nearer the more */
+#define INSIDE(x, y) ((x) >= 0 && (x) < WIDE && (y) >= 0 && (y) < HIGH)
     for (y = g->y0; y < g->y1; y++) {
         for (x = g->x0; x < g->x1; x++) {
             float sum[3] = {0}, all = 0;
             if (!letter[y][x]) {
                 continue;
             }
-            for (w = 0; w < 8; w++) {
-                int u = x, v = y, far = 0;
-                do {
-                    u += ways[w][0];
-                    v += ways[w][1];
-                    far++;
-                } while (IS_LETTER(u, v) && far < 60);
-                if (u >= 0 && u < WIDE && v >= 0 && v < HIGH && far < 60) {
-                    float much = 1.0f / (far * far * (w < 4 ? 1 : 2));
-                    for (k = 0; k < 3; k++) {
-                        sum[k] += DOT(u, v)[k] * much;
-                    }
-                    all += much;
+            for (w = 0; w < WAYS; w++) {
+                int end[2][2], far[2], differ = 0, count = 0, there = 0, side, across = fabsf(ways[w][0]) > fabsf(ways[w][1]);
+                float much;
+                for (side = 0; side < 2; side++) {
+                    int n = 0, u, v;
+                    do {
+                        n++;
+                        u = x + (int)floorf((side ? n : -n) * ways[w][0] + 0.5f);
+                        v = y + (int)floorf((side ? n : -n) * ways[w][1] + 0.5f);
+                    } while (n < FAR && IS_LETTER(u, v));
+                    end[side][0] = u, end[side][1] = v, far[side] = n;
+                    there += n < FAR && INSIDE(u, v) ? 1 << side : 0;
                 }
+                if (!there) {
+                    continue;
+                }
+                if (there == 3) {
+                    for (a = -BESIDE; a <= BESIDE; a++) {
+                        int u0 = end[0][0] + (across ? 0 : a), v0 = end[0][1] + (across ? a : 0), u1 = end[1][0] + (across ? 0 : a), v1 = end[1][1] + (across ? a : 0);
+                        if (INSIDE(u0, v0) && INSIDE(u1, v1) && !IS_LETTER(u0, v0) && !IS_LETTER(u1, v1)) {
+                            for (k = 0; k < 3; k++) {
+                                differ += abs(DOT(u0, v0)[k] - DOT(u1, v1)[k]);
+                            }
+                            count += 3;
+                        }
+                    }
+                }
+                much = 1 / ((count ? (float)differ / count : 80) + 6 + 12 * fabsf((float)(w - WAYS / 2)) / WAYS);
+                much = much * much * much / ((far[0] + far[1]) * (far[0] + far[1]));
+                for (k = 0; k < 3; k++) {
+                    sum[k] += much * (there == 3 ? (DOT(end[0][0], end[0][1])[k] * (float)far[1] + DOT(end[1][0], end[1][1])[k] * (float)far[0]) / (far[0] + far[1])
+                        : DOT(end[there - 1][0], end[there - 1][1])[k]);
+                }
+                all += much;
             }
             for (k = 0; k < 3; k++) {
                 fill[y][x][k] = all > 0 ? (unsigned char)(sum[k] / all) : DOT(x, y)[k];

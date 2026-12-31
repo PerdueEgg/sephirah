@@ -200,7 +200,9 @@ English subtitles, dot by dot. The same file spells "Sephirah" in the two subtit
 
 `port/text/film_words.c` puts written English lines over the PlayStation's films: the remake's from the player's disc, or those of the fans' site (`port/text/film_lines.h`, one for each entry of the tables). The Japanese ones are part of the pictures: a table says when and in which rectangle they stand; there the letters (bright, without color, on a dark edge) are looked
 for in each picture and filled from what is around them. The new ones are drawn at the window's resolution into a picture that goes over the game's (`words_picture` in `port/host/video.c`), and only when something about them
-changes. `port/sdk/cd.c` can put the Saturn's sound in the place of the film's own: for each sector of sound, as much of the other one, so that both stay together.
+changes. What was behind the letters is worked out from the picture above and below them (`letters_go`). `port/sdk/cd.c` can put the Saturn's sound in the place of the film's own: for each sector of sound, as much of the other one, so that both stay together.
+
+**Better pictures** (`port/host/film_look.c`, after the letters have gone). All films have 224 lines; the 8 black ones above and below are cut off when the picture is put into the window, and the subtitles go by where the whole picture would be. *Movie Filter*: shifted 8 x 8 transforms, whose threshold goes by the PlayStation's own quantizer scale of each picture (`mdec_packed`), color blended by brightness, and `film_fragment` in `port/render/shaders.h` for enlarging. *Movie Contrast* stretches 15 to 234; `film_look_begin` has the films with another range. About 4 ms for each new picture, 15 a second.
 
 `language_text_update` holds the last picture of a text's time until its voice is through. The game ending the text (the button, or whoever spoke has gone: `text_set_wait`, `text_erase`) ends the voice as well. While somebody speaks the music is a little lower.
 

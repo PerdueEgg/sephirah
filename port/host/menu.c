@@ -34,6 +34,7 @@ static const char *const markers[] = {"Dot (PS1)", "Color (PS2)"}, *const depth_
 static const char *const presets[] = {"Recommended", "Modern", "PS1", "Saturn", "PS2", "Custom"};
 #define RULESET_HELP "Ruleset highlighted when starting a new game. Saturn has larger floors and tougher enemies, Custom mixes both. Requires the Saturn disc."
 static const char *const memories[] = {"Default", "Remember"}, *const outputs[] = {"Stereo", "Mono"};
+static const char *const contrasts[] = {"Original", "Corrected"};
 static const char *const suspends[] = {"Delete", "Keep"};
 static int preset;                              /* only to be shown: preset_is() */
 static const Row gameplay[] = {
@@ -75,6 +76,8 @@ static const Row graphics[] = {
     {"Geometry Fixes", "Adds missing sides to beams, grates, lamps and pipes, and closes gaps in walls. Requires Per-Pixel depth. Off may improve performance.", &settings.geometry, SWITCH, 0, 1, 1, on_off},
     {"Grates", "Metal grates on floors 1 to 9. Saturn uses the original slatted design; PS1 replaced it with lattice windows.", &settings.grates, SWITCH, 0, 1, 1, lights},
     {"Movies", "PS1 movies have better picture quality. Saturn movies have a different opening and require the Saturn disc.", &settings.saturn_films, SWITCH, 0, 1, 1, lights},
+    {"Movie Filter", "Removes compression artifacts from movies, smooths their colors and sharpens upscaling.", &settings.film_filter, SWITCH, 0, 1, 1, on_off},
+    {"Movie Contrast", "Corrected restores full black and white in movies made for the limited range of TVs.", &settings.film_contrast, SWITCH, 0, 1, 1, contrasts},
     {"Extend Draw Distance", "Draws the world farther than the original. To Fog stops where the fog is darkest. Max is the farthest and may lower performance.", &settings.reach, NAMED, 0, 2, 1, reaches},
     {"Fog Distance", "Distance at which the fog is darkest. Higher values increase visibility.", &settings.fog, PERCENT, 50, 400, 10, percent},
 };
@@ -300,7 +303,7 @@ static const Part parts[] = {
     /* the picture */
     {&settings.new_picture, {1, 1, 1, 1, 1}}, {&settings.aspect, {0, 0, 0, 0, 0}}, {&settings.resolution, {0, 0, 0, 0, 0}}, {&settings.view, {53, 70, 53, 53, 53}}, {&settings.motion, {1, 1, 1, 1, 1}},
     {&settings.samples, {4, 8, 4, 4, 4}}, {&settings.finer, {4, 16, 4, 4, 4}}, {&settings.depth, {1, 1, 1, 1, 1}}, {&settings.geometry, {1, 1, 1, 1, 1}}, {&settings.reach, {2, 2, 1, 2, 1}}, {&settings.fog, {100, 100, 100, 100, 100}},
-    {&settings.smooth_pictures, {0, 0, 0, 0, 0}}, {&settings.smooth, {0, 0, 0, 0, 0}},
+    {&settings.smooth_pictures, {0, 0, 0, 0, 0}}, {&settings.smooth, {0, 0, 0, 0, 0}}, {&settings.film_filter, {1, 1, 1, 1, 1}}, {&settings.film_contrast, {1, 1, 1, 1, 1}},
     {&settings.corners, {0, 60, 0, 0, 0}}, {&settings.deeper, {0, 0, 0, 0, 0}}, {&settings.edges, {0, 60, 0, 0, 35}}, {&settings.grain, {0, 15, 0, 0, 15}}, {&settings.colors_apart, {0, 45, 0, 0, 0}},
     {&settings.television, {0, 0, 0, 0, 0}},
     /* how it plays */
@@ -310,7 +313,7 @@ static const Part parts[] = {
 /* The setup's page of the graphics: as on the console, or not. */
 static const Part look_parts[] = {{&settings.new_picture, {0, 1}}, {&settings.aspect, {1, 0}}, {&settings.resolution, {1, 0}}, {&settings.motion, {0, 1}}, {&settings.samples, {1, 4}}, {&settings.finer, {1, 4}},
     {&settings.depth, {0, 1}}, {&settings.geometry, {0, 1}}, {&settings.reach, {0, 1}}, {&settings.view, {53, 53}}, {&settings.corners, {0, 0}}, {&settings.deeper, {0, 0}}, {&settings.edges, {0, 0}}, {&settings.grain, {0, 0}},
-    {&settings.colors_apart, {0, 0}}};
+    {&settings.colors_apart, {0, 0}}, {&settings.film_filter, {0, 1}}, {&settings.film_contrast, {0, 1}}};
 #define COUNT(a) (int)(sizeof (a) / sizeof *(a))
 
 static int part_is(const Part *p, int k) {

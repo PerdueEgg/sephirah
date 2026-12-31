@@ -205,6 +205,8 @@ unsigned char mdec_y_to_mono(int y, int is_signed)
     return (unsigned char)(v & 0xFF);
 }
 
+int mdec_packed = 1; /* Sephirah: the q_scale of the picture's first block (port/host/film_look.c) */
+
 EITHER_SIDE void mdec_begin(MdecState *s, const unsigned int *cmd)
 {
     unsigned int w = cmd[0];
@@ -224,6 +226,7 @@ EITHER_SIDE void mdec_begin(MdecState *s, const unsigned int *cmd)
         s->active = 1;
         s->mb_count = 0;
         s->out_len = s->out_pos = 0;
+        mdec_packed = (int)(cmd[1] >> 10 & 0x3Fu);
         break;
     case 2: /* set quant table(s): bytes little-endian within the words */
         for (i = 0; i < 64; i++)
