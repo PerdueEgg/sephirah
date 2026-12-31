@@ -152,6 +152,8 @@ have trouble with it. Then comes what one can see through, the farthest first (`
 
 **The HUD.** The gauges, messages and names are all on the game's second layer of tiles. `render_group` in `port/sdk/render.c` says how far that is moved into the corner (*HUD Position*), and takes the word PAUSE from above the gauges to below them.
 
+**Head Bob** (`bob` in `port/sdk/walk.c`) lowers the game's own camera by the way walked since the last step sound (`own58`), so it is exactly in time with the sound at every speed and with both control schemes.
+
 **Over the picture.** The settings menu, the item to throw and the performance display are drawn on 480 x 270 dots (`port/host/pixel.c`); the graphics chip makes them as large as the window (`render_layer`).
 
 ## English

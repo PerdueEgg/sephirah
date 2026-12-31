@@ -90,6 +90,7 @@ static const Row effects[] = {
     {"Vignette", "Darkens the screen corners.", &settings.edges, PERCENT, 0, 100, 5, percent},
     {"Film Grain", "Adds animated grain to the 3D scene.", &settings.grain, PERCENT, 0, 100, 5, percent},
     {"Chromatic Aberration", "Separates red and blue toward the screen edges.", &settings.colors_apart, PERCENT, 0, 100, 5, percent},
+    {"Head Bob", "Moves the camera up and down with each footstep. 0% turns it off.", &settings.bob, PERCENT, 0, 100, 5, percent},
     {"CRT Filter", "Simulates a CRT TV with scanlines and a phosphor mask. Strong adds screen curvature.", &settings.television, NAMED, 0, 2, 1, crts},
 };
 static const Row audio[] = {
@@ -307,7 +308,7 @@ static const Part parts[] = {
     {&settings.samples, {4, 8, 4, 4, 4}}, {&settings.finer, {4, 16, 4, 4, 4}}, {&settings.depth, {1, 1, 1, 1, 1}}, {&settings.geometry, {1, 1, 1, 1, 1}}, {&settings.reach, {2, 2, 1, 2, 1}}, {&settings.fog, {100, 100, 100, 100, 100}},
     {&settings.smooth_pictures, {0, 0, 0, 0, 0}}, {&settings.smooth, {0, 0, 0, 0, 0}}, {&settings.film_filter, {1, 1, 1, 1, 1}}, {&settings.film_contrast, {1, 1, 1, 1, 1}},
     {&settings.corners, {0, 60, 0, 0, 0}}, {&settings.deeper, {0, 0, 0, 0, 0}}, {&settings.edges, {0, 60, 0, 0, 35}}, {&settings.grain, {0, 15, 0, 0, 15}}, {&settings.colors_apart, {0, 45, 0, 0, 0}},
-    {&settings.television, {0, 0, 0, 0, 0}},
+    {&settings.television, {0, 0, 0, 0, 0}}, {&settings.bob, {0, 0, 0, 0, 0}},
     /* how it plays */
     {&settings.modern, {1, 1, 1, 1, 1}}, {&settings.look, {0, 1, 0, 0, 0}}, {&settings.quick_throw, {0, 1, 0, 0, 0}}, {&settings.menu_memory, {1, 1, 1, 1, 1}}, {&settings.skip_films, {1, 1, 1, 1, 1}},
     {&settings.old_suspends, {0, 0, 0, 0, 0}}, {&settings.fixes, {1, 1, 1, 1, 1}}, {&settings.diagonal, {1, 1, 1, 1, 1}}, {&settings.missable, {1, 1, 1, 1, 1}}, {&settings.film_words, {1, 1, 1, 1, 1}},

@@ -277,6 +277,39 @@ void walk_player(Actor *player) {
     room_mark_seen();
 }
 
+/* The head goes up and down with the steps (settings.bob): it is lowest when the step is to be heard, and at its usual height halfway between two. The game adds up the way in own58 and begins again
+ * with each step, by whole pictures: so many of them make a step, and the head has the same number. Returns how much lower the eye is. */
+#define STEP_LONG 0x48000
+#define BOB_MOST 0x2800                         /* a twentieth of the eye's height */
+static s32 bob(s32 walks) {
+    static u32 way;
+    static u8 foot;
+    static s32 first;                           /* the first step, from where one stands: only half of the way, down */
+    static float part, much;                    /* where between two steps, 0 to 1; how strong it is now: it comes and goes within a moment */
+    u32 now = (u32)g_player.own58, by = now > way ? now - way : 0;
+    float want = 0;
+    if (g_player.foot != foot) {
+        part = first = 0;
+        want = much;
+    } else if (by) {
+        if (!way && much < 0.05f) {
+            part = 0.5f;
+            first = 1;
+        }
+        part += (first ? 0.5f : 1.0f) / (STEP_LONG / by + 1);
+        want = 0.4f + 0.6f * by / 0x9000;
+        want = want > 1 ? 1 : want;
+    }
+    way = now;
+    foot = g_player.foot;
+    if (!walks || !settings.bob) {
+        much = 0;
+        return 0;
+    }
+    much += (want - much) * 0.3f;
+    return much < 0.004f ? 0 : (s32)(BOB_MOST * (settings.bob / 100.0f) * much * (0.5f + 0.5f * cosf(part * 6.2831853f)));
+}
+
 /* The camera. Looking up and down ends by itself when something else moves the player: a death, the lift, a scene. */
 void walk_camera_turn(s32 x, s32 y, s32 z) {
     static u16 region;
@@ -300,6 +333,7 @@ void walk_camera_turn(s32 x, s32 y, s32 z) {
         g_eye_y -= (s32)(behind * sinf(up));
         g_eye_z += (s32)(behind * less * cosf(yaw));
     }
+    g_eye_y += bob(own);
     n_game_camera_turn(x + (s32)floorf(g_look * DEGREE + 0.5f), y, z);
 }
 

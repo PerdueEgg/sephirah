@@ -252,6 +252,8 @@ All of them use the Enhanced renderer, widescreen, interpolation and the modern 
 
 *HUD Position* (F1, Display): Corner moves the HUD, item messages and names closer to the edge of the screen, and PAUSE below them. Original keeps the distance the PS1 left for CRT TVs. Requires the Enhanced renderer.
 
+*Head Bob* (F1, Effects; 0% in every preset) moves the camera up and down while you walk, lowest at each footstep you hear.
+
 *Default Ruleset* is the one that is highlighted when a new game asks for its ruleset.
 
 ## Collected Marker
