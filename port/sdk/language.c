@@ -658,6 +658,7 @@ static s32 grid_line(const char *line, u8 *to) {
 extern void n_text_update(void), n_text_erase(u16 x0, u16 y0, u16 x1, u16 y1), n_text_set_wait(u16 wait);
 static s32 rests;                               /* the voice is through, and the text has its last moment */
 static u32 updates;
+static s32 cuts_in;                             /* so many conditions more do not wait for the voice */
 static s32 spoken;                              /* 1 = this text alone, 2 = several one after another, by the game's own clock */
 
 /* The dead brother shows himself in a light and says three lines, one below the other; a loud sound comes with the light, just before the second (floor/bf01.c, floor/bf14.c).
@@ -723,6 +724,7 @@ static void language_text_update(void) {
     s32 waits;
     voice_heard();
     updates++;
+    cuts_in = 0;
     if (spoken == 1 && !g_text && g_text_wait) {
         if (voice_plays()) {
             g_text_wait = g_text_wait < 2 ? 2 : g_text_wait;
@@ -742,8 +744,25 @@ static void language_text_update(void) {
 /* Whom the player comes near, or looks at, begins to speak at once, whatever is being said: most conversations have their next line ready as soon as the last one is written, long before it is
  * said. With voices he waits until it is. What answers something that happens (TALK_AGAIN: 0x20) has only this moment and does not wait. */
 extern s32 n_character_met(Actor *actor, u16 state);
+extern __declspec(data) u8 g_coffin_man_told_05, g_coffin_man_told_09, g_coffin_man_told_0a;
+/* One line is meant to cut in: "Hold on, let me measure your height", when the player walks on while the Coffin Man still tells him to wait. The two conditions behind this one are for how near he is and
+ * where he looks. */
+void coffin_man_cuts_in(void) { cuts_in = g_coffin_man_told_09 & 0x40 && !(g_coffin_man_told_05 & 8) && !(g_coffin_man_told_0a & 1) ? 2 : 0; }
+s32 (*before_coffin_man_player_moves)(void);        /* port/host/patch.c */
+s32 restored_coffin_moves(void) {
+    s32 not = before_coffin_man_player_moves();
+    cuts_in = 0;
+    if (!not) {
+        coffin_man_cuts_in();
+    }
+    return not;
+}
 static s32 voice_character_met(Actor *actor, u16 state) {
     s32 not = n_character_met(actor, state);
+    if (cuts_in) {
+        cuts_in--;
+        return not;
+    }
     return not || !(state & 0x20) && someone_speaks();
 }
 

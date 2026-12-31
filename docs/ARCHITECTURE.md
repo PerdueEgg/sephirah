@@ -206,7 +206,7 @@ changes. What was behind the letters is worked out from the picture above and be
 
 With voices the game's times for reading (mostly 10 seconds) do not count: `language_text_update` takes a text away half a second after its voice is through; at once where the recording is cut within a sentence. Texts without a voice keep their time. The game has the next line of a conversation ready as soon as one is
 *written*, so three of its functions wait while somebody speaks (`someone_speaks` in `port/sdk/language.c`): `character_met` (whoever is near or looked at begins; reactions with `ALSO_LATER` do not wait), `direction_within` (looking away does not end a line; going away does), and `coffin_man_player_passes`
-(he calls after the player when he has finished; `port/sdk/below.c` for the Saturn's rules). With voices off all of this is as in the original. The game ending the text (the button, or whoever spoke has gone: `text_set_wait`, `text_erase`) ends the voice as well. While somebody speaks the music is a little lower.
+(he calls after the player when he has finished; `port/sdk/below.c` for the Saturn's rules). One line still cuts in, as it is meant to: "Hold on, let me measure your height" (`coffin_man_cuts_in`). With voices off all of this is as in the original. The game ending the text (the button, or whoever spoke has gone: `text_set_wait`, `text_erase`) ends the voice as well. While somebody speaks the music is a little lower.
 
 ## The settings
 

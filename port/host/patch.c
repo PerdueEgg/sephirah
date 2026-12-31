@@ -81,7 +81,7 @@ BEFORE(bf13_square_tremble, square_tremble) BEFORE(bf13_square_spin, square_spin
 BEFORE(reaper_blade_thrown, reaper_blade_thrown) BEFORE(absolute_god_feather, absolute_god_feather) BEFORE(tower_choose, tower_choose)
 BEFORE(archangel_5_make, archangel_5) BEFORE(collector_1_make, collector_1) BEFORE(collector_2_make, collector_2) BEFORE(collector_3_make, collector_3) BEFORE(collector_4_make, collector_4)
 BEFORE(collector_note_hit, collector_note_hit) BEFORE(ground_knows_20_items, ground_knows_20_items)
-BEFORE(coffin_man_player_passes, coffin_passes)
+BEFORE(coffin_man_player_passes, coffin_passes) BEFORE(coffin_man_player_moves, coffin_moves)
 BEFORE(temperance_hit, temperance_hit) BEFORE(temperance_b_hit, temperance_b_hit) BEFORE(fool_flames, fool_flames) BEFORE(angelicus6_07, angelicus6_07)
 BEFORE(collector_9_make, collector_9) BEFORE(collector_5_make, collector_5) BEFORE(collector_6_make, collector_6) BEFORE(collector_7_make, collector_7) BEFORE(collector_8_make, collector_8)
 static const struct { const char *name; unsigned *before; void *function; } befores[] = {
@@ -91,7 +91,7 @@ static const struct { const char *name; unsigned *before; void *function; } befo
     ROW(reaper_blade_thrown, reaper_blade_thrown), ROW(absolute_god_feather, absolute_god_feather), ROW(tower_choose, tower_choose),
     ROW(archangel_5_make, archangel_5), ROW(collector_1_make, collector_1), ROW(collector_2_make, collector_2), ROW(collector_3_make, collector_3), ROW(collector_4_make, collector_4),
     ROW(collector_note_hit, collector_note_hit), ROW(ground_knows_20_items, ground_knows_20_items),
-    ROW(coffin_man_player_passes, coffin_passes),
+    ROW(coffin_man_player_passes, coffin_passes), ROW(coffin_man_player_moves, coffin_moves),
     ROW(temperance_hit, temperance_hit), ROW(temperance_b_hit, temperance_b_hit), ROW(fool_flames, fool_flames), ROW(angelicus6_07, angelicus6_07),
     ROW(collector_9_make, collector_9), ROW(collector_5_make, collector_5), ROW(collector_6_make, collector_6), ROW(collector_7_make, collector_7), ROW(collector_8_make, collector_8), {0, 0, 0},
 };

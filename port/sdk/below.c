@@ -26,6 +26,7 @@ extern s32 item_lay_down(Item *item, s32 x, s32 z, s32 way, s32 angle);
 extern void item_lie(Actor *actor);
 extern s32 bag_has_kind(u16 id);
 extern u16 text_get_tile(void);
+extern void coffin_man_cuts_in(void);
 extern s32 passes_when_quiet(s32 there, u32 *last);      /* language.c */
 extern __declspec(data) u16 g_pad_stick_held;
 extern void *patch_at(const char *name);
@@ -428,6 +429,7 @@ static s32 coffin_player_moves(void) {
     }
     coffin_wait_a = 0;
     coffin_wait_b = 0x99;
+    coffin_man_cuts_in();
     return 0;
 }
 static s32 coffin_player_passes(void) {
