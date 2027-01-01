@@ -136,6 +136,7 @@ changed its shape and picture a little at that moment. `render_face_finish_pictu
 
 **Seams.** When a floor is loaded, `corners_meet` in `port/sdk/render.c` puts corners that end up to 9/64 of a unit before the edge of their square on it, so that one cannot see through between two squares.
 The red picture of the domes in town had two dark columns at its edge; `picture_to_its_edge` fills them.
+Many creatures are one half and its mirror image, which end exactly in the middle; `halves_closer` lets them overlap by half a dot while they are drawn, in their shadows by a little more, so that no line stays open.
 
 **Triangles.** A triangle is stored as a face with one corner twice. The console asks three of the four corners which way a face looks; if the two equal ones are among them it cannot tell, and shows the
 face from both sides. 34 models have such triangles: beside the arches of nearly every floor, where they flickered with the wall of the next room, and in the domes in town, whose solid inner shell showed

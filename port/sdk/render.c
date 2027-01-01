@@ -578,10 +578,60 @@ DrawJob *render_part_draw(DrawJob *view, TexturedModel *model, Matrix *m, Vec3 *
     return &job;
 }
 
+/* Many creatures are one half and its mirror image. What can be seen of them ends exactly in the middle, so now and then a line between them was open, in the shadow too. While such a model is drawn,
+ * each half is a quarter of a dot closer to the other (by: 42 are a dot; less than 0 = back again). What lets the light through stays: it would be brighter where both are. */
+enum { HALVES_MOST = 64 };
+extern __declspec(data) Vec3 g_shadow_scale;
+static s32 lets_through(u16 mode) { return 1 << (mode & 7) & (1 << 1 | 1 << 3 | 1 << 6 | 1 << 7); }       /* as in the game's faces */
+static void halves_closer(TexturedModel *model, s32 by, u8 *moved) {
+    enum { MIRRORED = 0x10, UPSIDE_DOWN = 0x20 };
+    s32 i, k, n, count = model->face_count;
+    u8 used[256];
+    memset(used, 0, sizeof used);
+    for (i = 0; i < count; i++) {
+        for (n = 0; n < 4; n++) {
+            used[model->shapes[i].vert[n]]++;
+        }
+    }
+    for (i = 0; i < count; i++) {
+        for (k = i + 1; k < count && by > 0; k++) {
+            s32 flags = (model->faces[i].flags ^ model->faces[k].flags) & (MIRRORED | UPSIDE_DOWN), least[2][2], most[2][2], way = flags == UPSIDE_DOWN, alone = 1, f, first;
+            if (flags != MIRRORED && flags != UPSIDE_DOWN || moved[i] || moved[k] || lets_through(model->faces[i].mode) || model->faces[i].flags & 0x2000 && model->faces[i].clut < 0) {
+                continue;
+            }
+            for (f = 0; f < 2; f++) {
+                least[f][0] = least[f][1] = 0x7fff;
+                most[f][0] = most[f][1] = -0x8000;
+                for (n = 0; n < 4; n++) {
+                    u8 v = model->shapes[f ? k : i].vert[n];
+                    s32 x = model->verts[v].x, y = model->verts[v].y;
+                    alone &= used[v] == 1;
+                    least[f][0] = x < least[f][0] ? x : least[f][0];
+                    least[f][1] = y < least[f][1] ? y : least[f][1];
+                    most[f][0] = x > most[f][0] ? x : most[f][0];
+                    most[f][1] = y > most[f][1] ? y : most[f][1];
+                }
+            }
+            first = least[1][way] < least[0][way];          /* the left or upper one */
+            if (alone && least[0][!way] == least[1][!way] && most[0][!way] == most[1][!way] && abs(most[0][way] - least[0][way] - most[1][way] + least[1][way]) < 3 &&
+                least[0][way] != least[1][way] && most[first][way] >= least[!first][way]) {
+                moved[i] = (way ? 4 : 1) << (first == 0 ? 0 : 1);
+                moved[k] = (way ? 4 : 1) << (first == 1 ? 0 : 1);
+            }
+        }
+        for (n = 0; n < 4 && moved[i]; n++) {
+            Vertex *v = &model->verts[model->shapes[i].vert[n]];
+            v->x += moved[i] & 1 ? by : moved[i] & 2 ? -by : 0;
+            v->y += moved[i] & 4 ? by : moved[i] & 8 ? -by : 0;
+        }
+    }
+}
+
 /* A picture that always faces the camera (creatures, smoke): the view does not press it together, as it does with all else. */
 static s32 g_faces_camera;
 s32 render_model_draw(DrawJob *view, TexturedModel *model, SVec3 *turn, Vec3 *pos, Vec3 *scale, s16 picture, s32 page, s32 colors, u16 mode) {
-    s32 result;
+    s32 result, closer = 0;
+    u8 moved[HALVES_MOST];
     static DrawJob level;
     if (exact_open && walk_in_hand && !view && walk_look()) {      /* as if one looked straight ahead */
         float up = walk_look() / 57.29578f, c = cosf(up), s = sinf(up), high = g_view_by;
@@ -600,7 +650,15 @@ s32 render_model_draw(DrawJob *view, TexturedModel *model, SVec3 *turn, Vec3 *po
         view = &level;
     }
     g_faces_camera = walk_in_hand ? 2 : 1;
+    if (exact_open && settings.geometry && model && model->face_count > 1 && model->face_count <= HALVES_MOST && (!(mode & 0x100 || lets_through(mode)) || scale == &g_shadow_scale)) {
+        memset(moved, 0, sizeof moved);
+        closer = scale == &g_shadow_scale ? 30 : 10;      /* a shadow's edge is softer */
+        halves_closer(model, closer, moved);
+    }
     result = n_game_model_draw(view, model, turn, pos, scale, picture, page, colors, mode);
+    if (closer) {
+        halves_closer(model, -closer, moved);
+    }
     g_faces_camera = 0;
     return result;
 }
