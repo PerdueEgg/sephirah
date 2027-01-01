@@ -22,7 +22,7 @@ is its recreation of the console's picture. Saturn Lighting works without a Satu
 
 ## Status
 
-**Version 0.9.9, a test release.** The whole game runs: title, movies, town, every floor of the tower, the training dungeons, the endings, and saving, in Japanese or English. So far it has been
+**Version 0.9.10, a test release.** The whole game runs: title, movies, town, every floor of the tower, the training dungeons, the endings, and saving, in Japanese or English. So far it has been
 played by few people; every floor and ending has been started in automated runs, but nobody has yet reported a complete playthrough. Expect bugs, and keep a backup of your saves (`baroque.mcd` and the folder `saves`).
 
 If something goes wrong, please open an [issue](https://github.com/PerdueEgg/sephirah/issues) and attach `sephirah.log` from the program's folder. It is written anew at every start and holds the version, the discs that were found, and what went wrong.
@@ -98,7 +98,9 @@ F11 or Alt+Enter changes between window and full screen.
 
 **HDR:** the picture is SDR. If full screen looks too dark on an HDR display, or the desktop's colors are wrong afterwards, and you have an NVIDIA card: set *Vulkan/OpenGL present method* to *Prefer layered on DXGI Swapchain* in the NVIDIA Control Panel (Manage 3D settings).
 
-**F1** (or both sticks pressed in) opens the settings and pauses the game. *Quit game* in the title menu, or *Quit Game* there (F1, System), closes the program.
+**F1** (or both sticks pressed in) opens the settings and pauses the game. *Quit game* in the title menu, or *Quit Game* there (F1, System), closes the program. *Return to Title* (F1, System) goes back to the title screen from a floor or the town, like the original's button combination. Progress that is not saved is lost.
+
+**Updates:** at launch, Sephirah asks GitHub for the list of releases. If there is a newer version, the title screen offers to install it: the download is checked against GitHub's checksum, replaces the program's files and starts again. Saves and settings stay. Nothing else is sent. *Check for Updates* (F1, System) turns it off. On Linux it needs libcurl, which most systems have.
 They are kept in `sephirah.ini` beside the program. **Start** (Enter) ends any film; that can be turned off.
 
 ## Linux and Steam Deck

@@ -343,7 +343,7 @@ def main():
         run([CC, '-o', exe, *[j[2] for j in jobs + sdk], *floors, *hosts, ld, *libraries, '-L' + os.path.join(a.sdl, 'lib'), '-lSDL3', '-lpthread', '-lm', '-static-libgcc', '-no-pie', '-Wl,-Ttext-segment=0x10000000', '-Wl,-z,muldefs', '-Wl,-z,noexecstack',
              '-Wl,-rpath,$ORIGIN', '-Wl,--disable-new-dtags', '-Wl,--allow-shlib-undefined'])
         shutil.copy(os.path.join(a.sdl, 'lib', 'libSDL3.so.0'), OUT)
-    else: run([CC, '-o', exe, *[j[2] for j in jobs + sdk], *floors, *hosts, ld, '-L' + os.path.join(a.sdl, 'lib'), '-lSDL3', '-lcomdlg32', '-static-libgcc', '-Wl,--allow-multiple-definition',      # item_text (inline in include/item.h) is in several units
+    else: run([CC, '-o', exe, *[j[2] for j in jobs + sdk], *floors, *hosts, ld, '-L' + os.path.join(a.sdl, 'lib'), '-lSDL3', '-lcomdlg32', '-lwinhttp', '-static-libgcc', '-Wl,--allow-multiple-definition',      # item_text (inline in include/item.h) is in several units
          *(['-Wl,--image-base,0x10000000', '-Wl,--disable-high-entropy-va', '-Wl,--disable-dynamicbase', '-Wl,--disable-reloc-section'] if WIDE else ['-Wl,--large-address-aware', '-Wl,--image-base,0x400000']),
          '-Wl,--disable-dynamicbase', '-Wl,--disable-reloc-section', '-Wl,--stack,0x800000', '-mwindows'])
     if not LINUX: shutil.copy(os.path.join(a.sdl, 'bin', 'SDL3.dll'), OUT)

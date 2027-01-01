@@ -2,6 +2,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <commdlg.h>
+#include <SDL3/SDL.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -42,6 +43,9 @@ void host_end(const char *why) {
     ExitProcess(why ? 1 : 0);
 }
 
+static int argc;
+static char **argv;
+
 /* Starts again without a disc, so that it asks for one. */
 void host_again(int setup) {
     char name[MAX_PATH + 16], line[MAX_PATH + 20];
@@ -54,6 +58,25 @@ void host_again(int setup) {
     GetModuleFileNameA(0, name, sizeof name);
     snprintf(line, sizeof line, "\"%s\"", name);
     CreateProcessA(name, line, 0, 0, 0, 0, 0, folder, &how, &what);
+    ExitProcess(0);
+}
+
+/* A new version of it is in its place (update.c). */
+void host_restart(const char *program) {
+    settings_save();
+    fclose(log_file);
+    log_file = 0;
+#ifdef __linux__
+    argv[0] = (char *)program;
+    SDL_Quit();
+    execv(program, argv);
+#else
+    {
+        STARTUPINFOA how = {sizeof how};
+        PROCESS_INFORMATION what;
+        CreateProcessA(program, _strdup(GetCommandLineA()), 0, 0, 0, 0, 0, folder, &how, &what);
+    }
+#endif
     ExitProcess(0);
 }
 
@@ -503,8 +526,6 @@ static void setup(void) {
     }
 }
 
-static int argc;
-static char **argv;
 
 static void begin(void) {
     char name[MAX_PATH + 16];
@@ -573,6 +594,8 @@ static void begin(void) {
             options.other[5] = argv[++i];
         } else if (!strcmp(argv[i], "--rules") && i + 1 < (unsigned)argc) {
             options.rules = atoi(argv[++i]);
+        } else if (!strcmp(argv[i], "--updates") && i + 1 < (unsigned)argc) {
+            options.updates = argv[++i];
         } else if (!strcmp(argv[i], "--unlock")) {
             settings.unlocked = 1;
         } else if (!strcmp(argv[i], "--pad")) {                                  /* tests: a controller that is not there, which says when it rumbles */
@@ -613,6 +636,7 @@ static void begin(void) {
     if (!ready && !video_start()) {
         host_end("Failed to create the window.");
     }
+    update_look();
     if (options.watch) {
         watch_start();
     }

@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <strings.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 typedef unsigned int DWORD, UINT;

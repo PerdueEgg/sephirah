@@ -1,10 +1,12 @@
 #include "types.h"
 #include "globals.h"
 #include "item.h"
+#include "main.h"
 #include "sdk/psx.h"
 #include "../text/text.h"
 #include "../host/settings.h"
 #include "../host/host.h"
+#include "../host/controls.h"
 /* The game's texts in English. The game writes every text through a few functions; those below stand in their places (port/host/patch.c) and draw the English
  * text if there is one, else they call the game's own. The game's texts in memory stay as they are, so the language can change at any time.
  *
@@ -953,7 +955,33 @@ static void language_text_write(s32 flags) {
     }
 }
 
+/* "Return to Title" (port/host/menu.c): what the console's four reset buttons do, at the same moment and in the same way. */
+extern __declspec(data) Pad g_pad;
+extern void n_frame_end(void), n_frame_end_2(void), frame_wait(void), display_off(void);
+static s32 title_wanted, on_floor;
+EITHER_SIDE s32 title_can(void) { return on_floor && controls_stage(); }       /* not between two floors: there the game asks itself */
+EITHER_SIDE void title_ask(void) { title_wanted = 1; }
+static void title_go(void) {
+    if (title_wanted && !(g_game_flags & 0x8000)) {
+        g_game_flags |= 0x8000;
+        g_pad.pressed |= 0x800;                 /* a pause ends with it */
+        display_off();
+        frame_wait();
+    }
+    title_wanted = 0;
+    on_floor = !(g_game_flags & 0xc000);
+}
+static void title_frame_end(void) {
+    n_frame_end();
+    title_go();
+}
+static void title_frame_end_2(void) {
+    n_frame_end_2();
+    title_go();
+}
+
 const struct { const char *name; void *function; } port_instead[] = {
+    {"frame_end", title_frame_end}, {"frame_end_2", title_frame_end_2},
     {"text_start", language_text_start}, {"text_update", language_text_update}, {"text_erase", language_text_erase}, {"text_set_wait", language_text_set_wait}, {"text_write", language_text_write},
     {"character_met", voice_character_met}, {"direction_within", voice_direction_within},
     {"text_draw", language_text_draw}, {"message_show", language_message_show}, {"item_name_draw", language_item_name_draw},

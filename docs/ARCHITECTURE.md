@@ -221,6 +221,10 @@ game does not notice. `port/host/settings.c` keeps them in `sephirah.ini`.
 
 Its sounds are the game's own (`menu_sound` in `port/host/audio.c`), but the game's sound stands still too meanwhile. So each one is made once, when it is first needed: `sound_apart` in `port/sdk/sound.c` puts the state of the sound library and the chip aside, plays the piece alone, and puts everything back. The result goes to the speakers over a stream of its own. In the setup before the game there is none, because the game's sounds are not loaded yet.
 
+*Return to Title* does what the console's reset buttons do, at the same moment (`title_go` in `port/sdk/language.c`, after `frame_end`).
+
+**Updates.** `port/host/update.c` reads the list of releases in the background (`port/host/net.c`: WinHTTP, on Linux libcurl if it is there), pre-releases too, and takes the highest version that has a file for this system (`-win.zip`, `-linux.tar.gz`: the names have to end like this) with a SHA-256 from GitHub. `update_offer` asks at the title screen. The files of the archive (`port/host/unpack.c`) are written as `.new` first, then put in place one by one, the old ones as `.old`; if one cannot be, all go back. `--updates URL` takes another list, for tests; with `--frames` there is no look without it.
+
 The setup of the first start is the same menu with other pages (`steps` in `port/host/menu.c`). `setup` in `port/host/main.c` runs it before the game: when `sephirah.ini` has neither a disc nor `setup=1`, when it has `setup=0` (written by *Setup Guide*), or with `--setup`. What a preset sets is one table, `parts` (one column a preset); an option that is not in it is personal and stays. What the setup's *Original* and *Enhanced* set is `look_parts`.
 
 The question for the ruleset is not a part of them: `port/sdk/ruleset.c` is a screen of the title program itself, with the program's own frames, that stands before `name_screen`.

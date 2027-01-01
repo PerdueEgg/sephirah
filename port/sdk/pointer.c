@@ -5,6 +5,7 @@
 #include "saves.h"
 #include "bag.h"
 #include "../host/controls.h"
+EITHER_SIDE extern void update_offer(void);      /* port/host/update.c */
 /* The mouse in the game's own menus. Each function here stands before one of the game's (port/host/patch.c), looks what lies under the pointer, and puts the choice there: directly where
  * the game keeps it as a number that it draws anew in every picture, else by pressing a direction for it. A click is the button for "yes" (port/host/controls.c), and only counts over
  * something that can be chosen. Turning the wheel is up and down (in the lists of items and scenes it moves the list, in the bag it turns the pages), the right button goes back.
@@ -178,6 +179,7 @@ extern void n_movie_warning_screen_show(void);
 extern void slots_title(void);                  /* port/sdk/slots.c */
 void pointer_press_start(void) {
     slots_title();
+    update_offer();
     controls_click_starts(1);
     n_movie_warning_screen_show();
     controls_click_starts(0);

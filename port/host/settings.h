@@ -46,6 +46,7 @@ typedef struct {
     int fixes;                                  /* slips of the original that show in play are mended (port/sdk/fixes.c) */
     int hud_corner;                             /* the gauges and messages are closer to the corner than the game has them (new picture) */
     int geometry;                               /* what the console left out of its models is there: everything in port/sdk/around.c (needs depth) */
+    int updates;                                /* looks for a newer version when it starts (update.c) */
     int diagonal;                               /* walking ahead and sideways at once is not faster (port/sdk/walk.c) */
     int missable;                               /* the scene that could be missed for good can be had (port/sdk/scene.c) */
     int cubits, map_live;                       /* the remake's: how deep it is in place of the floor's number; the map over the running game (port/sdk/depth.c) */

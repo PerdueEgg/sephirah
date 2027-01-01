@@ -76,6 +76,16 @@ void menu_buttons(unsigned held);               /* what the controller holds, fo
 void menu_forget(void);                         /* what draws it is about to go */
 void menu_draw(struct SDL_Renderer *to, int w, int h);      /* 0 = OpenGL shows it (port/render/render.c); w, h: the window */
 
+#ifndef GAME_SIDE
+EITHER_SIDE int menu_ask(const char *title, const unsigned *names, const unsigned *helps, int count);     /* a question before anything goes on; gives which answer */
+#endif
+void menu_ask_while(int (*over)(void));         /* the next question ends by itself as soon as this says so; 0 = no longer */
+void menu_ask_deaf(int ms);                      /* it takes no answer for so long: a button may just have been pressed for something else */
+
+/* update.c */
+void update_look(void);                         /* in the background */
+EITHER_SIDE void update_offer(void);
+
 /* card.c */
 EITHER_SIDE unsigned char *card_open(void);                 /* 128 KB, or 0 */
 EITHER_SIDE void card_empty(void);
@@ -95,7 +105,7 @@ typedef struct {
     int rules;                                  /* test: which rules a new game has, without asking; -1 = as it should */
     int region;                                 /* a new game begins there, without films; -1 = as it should */
 #ifndef GAME_SIDE
-    const char *disc, *shots, *keys, *mouse, *press, *sound, *other[6];
+    const char *disc, *shots, *keys, *mouse, *press, *sound, *other[6], *updates;      /* updates: tests: another list of releases */
 #endif
 } Options;
 extern Options options;
@@ -105,6 +115,7 @@ int host_choose_other(int which);               /* asks for a disc with English 
 EITHER_SIDE int host_game_disc(void);                       /* in the setup: 0 = none yet, 1 = the Japanese one, 2 = with the English patch */
 void host_choose_game(void);
 void host_again(int setup);                     /* the program ends and starts again; 1 = with the setup, 0 = asks for the disc */
+void host_restart(const char *program);          /* this one in its place, with the same words */
 void host_end(const char *why);                 /* the program ends, with a message if there is one */
-#define SEPHIRAH_VERSION "0.9.9"
+#define SEPHIRAH_VERSION "0.9.10"
 #endif

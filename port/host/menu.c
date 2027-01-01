@@ -21,7 +21,7 @@ typedef struct {
     int low, high, step;
     const char *const *names;
 } Row;
-enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER, WARP_NAMED, PRESET, HEADING, CARDS, GAME_DISC, NEXT, FINISH, SETUP_AGAIN };
+enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER, WARP_NAMED, PRESET, HEADING, CARDS, GAME_DISC, NEXT, FINISH, SETUP_AGAIN, TO_TITLE };
 
 /* How to word these: 1 or 2 words that other games use, Title Case; a description of at most two short sentences that begins with what the option does. */
 static const char *const on_off[] = {"Off", "On"}, *const reaches[] = {"Off", "To Fog", "Max"}, *const filters[] = {"Nearest", "Bilinear"}, *const depths[] = {"PS1", "Per-Pixel"}, *const crts[] = {"Off", "Subtle", "Strong"},
@@ -121,7 +121,9 @@ static const Row computer[] = {
     {"Saturn Fan Patch", "Fan translation patch for the Saturn disc (.xdelta), or Track 1 (.bin) of a disc with it applied. Used for movie subtitles and Saturn dialogue.", 0, ENGLISH_DISC, 5},
     {"PS2 Disc", "Disc image (.iso) of the PS2 version, US or Japanese. US: official dialogue and English voices. Japanese: Japanese voices. Both can be set.", 0, ENGLISH_DISC, 2},
     {"Japanese Disc", "Track 1 (.bin) of the original PS1 disc. Provides movies without built-in English text when the PS1 Disc has the fan patch.", 0, ENGLISH_DISC, 4},
+    {"Check for Updates", "Checks GitHub for a new version at launch.", &settings.updates, SWITCH, 0, 1, 1, on_off},
     {"Setup Guide", "Opens the first-launch setup again. The program restarts; unsaved progress is lost.", 0, SETUP_AGAIN},
+    {"Return to Title", "Returns to the title screen. Unsaved progress is lost.", 0, TO_TITLE},
     {"Quit Game", "Closes the program. Unsaved progress is lost.", 0, QUIT},
 };
 static int warp_to = 1, warp_below = 1, give, story, brother;
@@ -216,6 +218,11 @@ static float scale, off_x, off_y;
 static struct { const char *title; const unsigned *names, *helps; int count, at; } ask;      /* (pointers of the game's side: low.h) */
 int menu_open(void) { return open; }
 int menu_in_setup(void) { return setup; }
+
+static int (*ask_over)(void);
+static Uint64 ask_deaf;
+void menu_ask_deaf(int ms) { ask_deaf = SDL_GetTicks() + ms; }
+void menu_ask_while(int (*over)(void)) { ask_over = over; }
 
 EITHER_SIDE extern void ask_wait(void);                     /* port/sdk/rules.c: pictures go on, and with them this menu */
 EITHER_SIDE int menu_ask(const char *title, const unsigned *names, const unsigned *helps, int count) {
@@ -507,6 +514,9 @@ static void change(const Row *r, int by, int round) {
     video_apply();
 }
 
+EITHER_SIDE extern void title_ask(void);
+EITHER_SIDE extern int title_can(void);         /* port/sdk/language.c */
+
 /* the last line of the title's menu (port/sdk/pointer.c) */
 EITHER_SIDE void menu_quit(void) {
     settings_save();
@@ -546,9 +556,18 @@ static void choose(void) {
         setup = 0;
         section = row = first = in_rows = 0;
         menu_toggle();
-    } else if (r->kind == QUIT || r->kind == OTHER_DISC || r->kind == SETUP_AGAIN) {
+    } else if (r->kind == QUIT || r->kind == OTHER_DISC || r->kind == SETUP_AGAIN || r->kind == TO_TITLE) {
+        if (r->kind == TO_TITLE && !title_can()) {
+            return;
+        }
         if (!sure) {
             sure = 1;
+            return;
+        }
+        if (r->kind == TO_TITLE) {
+            title_ask();
+            sure = 0;
+            menu_toggle();
             return;
         }
         settings_save();
@@ -633,7 +652,7 @@ static void move(int x, int y) {
 static void press(void) {
     const Row *r = now();
     int warps = r->kind == WARP || r->kind == WARP_NUMBER || r->kind == WARP_NAMED;
-    if (r->kind != PERCENT && !(warps && !controls_stage()) && !(r->at == &settings.english && disc_is_patched())) {
+    if (r->kind != PERCENT && !(warps && !controls_stage()) && !(r->kind == TO_TITLE && !title_can()) && !(r->at == &settings.english && disc_is_patched())) {
         menu_sound(SOUND_OK);                   /* (first: what it does can take a while, or end the program) */
     }
     choose();
@@ -641,6 +660,9 @@ static void press(void) {
 
 static void ok(void) {
     if (ask.count) {
+        if (SDL_GetTicks() < ask_deaf) {
+            return;
+        }
         menu_sound(SOUND_OK);
         ask.count = 0;
         menu_toggle();
@@ -889,6 +911,11 @@ int menu_event(const SDL_Event *e) {
 void menu_buttons(unsigned held) {
     unsigned new = held & ~held_before;
     const unsigned ways = 1 << SDL_GAMEPAD_BUTTON_DPAD_UP | 1 << SDL_GAMEPAD_BUTTON_DPAD_DOWN | 1 << SDL_GAMEPAD_BUTTON_DPAD_LEFT | 1 << SDL_GAMEPAD_BUTTON_DPAD_RIGHT;
+    if (ask.count && ask_over && ask_over()) {
+        ask.count = 0;
+        menu_toggle();
+        return;
+    }
     if (held != held_before) {
         held_since = 0;
     } else if (++held_since > 24 && held_since % 5 == 0) {
@@ -1065,6 +1092,9 @@ static void row_draw(const Row *r, int y, int is) {
         if (setup) {
             pixel_text(NAME + 8, y + 14, disc_adds[r->kind == GAME_DISC ? 0 : r->low], PIXEL_GREY);
         }
+    } else if (r->kind == TO_TITLE && !title_can()) {
+        value = "In-Game Only";
+        color = PIXEL_GREY;
     } else if (is && sure) {
         value = "Press again to confirm";
     }
