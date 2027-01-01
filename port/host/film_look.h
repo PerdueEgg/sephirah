@@ -1,6 +1,7 @@
 #ifndef FILM_LOOK_H
 #define FILM_LOOK_H
 /* film_look.c: better pictures for the films. Safe for the game's side too. */
+float film_look_shape(void);                    /* width to height of its whole 240 lines */
 EITHER_SIDE void film_look_begin(const char *name, int saturn);         /* "OP01" */
 void film_look(unsigned char *picture, int wide, int high);
 void film_look_smooth(unsigned char *lines, int wide, float packed);

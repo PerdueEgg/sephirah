@@ -1452,7 +1452,7 @@ void render_show(const unsigned char *dots, int w, int h, SDL_Surface *over, int
         seen[2] = film == FILM_SATURN ? w - 2 : w;
         seen[3] = h - FILM_BARS - (film == FILM_SATURN ? 2 : 0);
     }
-    form = film ? 4 / 3.0f * seen[2] / w * h / (seen[3] - seen[1]) : settings.aspect == 5 ? 4 / 3.0f : on && wide_shown ? shape() : d.w && d.h ? d.w / (float)d.h : OWN;
+    form = film ? film_look_shape() * seen[2] / w * h / (seen[3] - seen[1]) : settings.aspect == 5 ? 4 / 3.0f : on && wide_shown ? shape() : d.w && d.h ? d.w / (float)d.h : OWN;
     fit = shape();
     fit_wide = ww > wh * fit ? (int)(wh * fit + 0.5f) : ww;
     fit_high = (int)(fit_wide / fit + 0.5f);

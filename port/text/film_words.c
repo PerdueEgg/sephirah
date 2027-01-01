@@ -24,8 +24,8 @@ typedef struct { short from, until, x0, y0, x1, y1; } Gone;     /* x1 = 0: the w
 /* how: 'c' = in the middle, the last line at y; 'l' = from x on, below the one before if that ends at the same time; 'r' = again and again across the whole picture, and dimmer; 'f' = grows out of the dark around x, y */
 typedef struct { short from, until; char how; short x, y, file, first, last; } Say;    /* file: of the remake's scenes, its lines from first to last; 0 = has none. The fans' words: film_lines.h, in the same order */
 
-static const Gone title01_gone[] = {{800, 845, 40, 80, 282, 144}, {0}};
-static const Say title01[] = {{808, 838, 'c', 0, 104, 0, 0, 0}, {0}};
+static const Gone title01_gone[] = {{786, 845, 40, 80, 282, 144}, {0}};
+static const Say title01[] = {{788, 838, 'c', 0, 104, 0, 0, 0}, {0}};
 
 static const Gone op01_gone[] = {{55, 87, 2, 190, 318, 222}, {111, 143, 2, 190, 318, 222}, {149, 181, 2, 190, 318, 222}, {205, 237, 2, 190, 318, 222}, {262, 294, 2, 190, 318, 222}, {0}};
 static const Say op01[] = {
@@ -188,7 +188,8 @@ static const Say end04[] = {
     {2142, 2272, 'f', 162, 130, 0, 0, 0}, {2195, 2342, 'f', 70, 55, 0, 0, 0}, {2256, 2342, 'f', 236, 92, 0, 0, 0}, {2264, 2342, 'f', 96, 167, 0, 0, 0}, {0}};
 
 /* The Saturn's films. Most are the same ones, with 16 dots more at each side (places are counted without those). These differ. */
-static const Gone title01_saturn_gone[] = {{800, 845, 24, 80, 296, 144}, {0}};
+static const Gone title01_saturn_gone[] = {{802, 845, 24, 80, 296, 144}, {0}};
+static const Say title01_saturn[] = {{804, 838, 'c', 0, 104, 0, 0, 0}, {0}};
 static const Gone op01_saturn_gone[] = {{78, 113, 30, 182, 290, 203}, {118, 153, 30, 182, 290, 203}, {158, 192, 30, 182, 290, 203}, {187, 222, 30, 182, 290, 203}, {217, 255, 30, 182, 290, 203}, {0}};
 static const Say op01_saturn[] = {
     {81, 111, 'c', 0, 187, 1590, 0, 0},
@@ -241,7 +242,7 @@ SAME(end03a, end03a_lines); SAME(end03b_saturn, end03b_saturn_lines); SAME(end04
 static const struct Film { const char *name; const Gone *gone; const Say *say; const char *const *lines; } films[] = {
     {"TITLE01", title01_gone, SAYS(title01)}, {"OP01", op01_gone, SAYS(op01)}, {"END01A", end01a_gone, SAYS(end01a)}, {"END01B", end01b_gone, SAYS(end01b)}, {"END02B1", end02b1_gone, SAYS(end02b1)}, {"END02B2", end02b2_gone, SAYS(end02b2)}, {"END03A", end03a_gone, SAYS(end03a)},
     {"END03B", end03b_gone, SAYS(end03b_saturn)}, {"END04", end04_gone, SAYS(end04)}};
-static const struct Film saturn_films[] = {{"TITLE01", title01_saturn_gone, SAYS(title01)}, {"OP01", op01_saturn_gone, op01_saturn, op01_lines}, {"END03B", end03b_saturn_gone, SAYS(end03b_saturn)}};
+static const struct Film saturn_films[] = {{"TITLE01", title01_saturn_gone, title01_saturn, title01_lines}, {"OP01", op01_saturn_gone, op01_saturn, op01_lines}, {"END03B", end03b_saturn_gone, SAYS(end03b_saturn)}};
 static const struct Film *film;
 static int wide_now = WIDE;                     /* how wide the film's picture is */
 static double now;

@@ -17,6 +17,11 @@ enum { MOST_WIDE = 352, HIGH = 224, EDGE = 8, ROOM = MOST_WIDE + 2 * EDGE, ROOM_
 
 static struct { int black, white, saturn; } film = {0, 255, 0};
 
+/* The films have square dots, with 240 lines for 4:3. Only in the title's film, on both discs, the scenes are drawn about 12 % too wide (its lights and spheres, measured) while the squares behind its
+ * names are not: 4:3 for the 224 lines that are seen lies in between. In the other films round things are round, or a little too narrow. */
+static int narrow;
+float film_look_shape(void) { return narrow ? 4 / 3.0f * (240 - 2 * FILM_BARS) / 240 : 4 / 3.0f; }
+
 EITHER_SIDE void film_look_begin(const char *name, int saturn) {
     static const struct { const char *name; int black[2], white[2]; } others[] = {     /* PlayStation, Saturn */
         {"END", {0, 0}, {255, 255}}, {"DEMO", {0, 19}, {255, 226}}, {"TITLE02", {28, 15}, {220, 234}}};
@@ -24,6 +29,7 @@ EITHER_SIDE void film_look_begin(const char *name, int saturn) {
     film.black = 15;
     film.white = 234;
     film.saturn = saturn;
+    narrow = !strcmp(name, "TITLE01");
     for (i = 0; i < sizeof others / sizeof *others; i++) {
         if (!strcmp(name, others[i].name)) {
             film.black = others[i].black[saturn];

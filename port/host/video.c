@@ -331,7 +331,7 @@ static void show(void) {
     SDL_UpdateTexture(picture, 0, pixels, w * 4);
     /* square dots, or 4 to 3 as on a TV */
     SDL_GetRenderOutputSize(renderer, &ww, &wh);
-    form = film ? 4 / 3.0f * seen.w / w * h / seen.h : settings.aspect == 5 ? 4 / 3.0f : w / (float)h;
+    form = film ? film_look_shape() * seen.w / w * h / seen.h : settings.aspect == 5 ? 4 / 3.0f : w / (float)h;
     to.w = ww > wh * form ? wh * form : ww;
     to.h = to.w / form;
     to.x = (ww - to.w) / 2;
