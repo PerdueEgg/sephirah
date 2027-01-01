@@ -1,3 +1,4 @@
+[![Listed on Decomp Buddy](https://decompbuddy.com/badge.svg)](https://decompbuddy.com/games/baroque-sephirah-playstation)
 <p align="center"><img src="docs/logo.png" alt="Sephirah" width="680"></p>
 
 An AI-driven PC port of **Baroque: Yuganda Mousou** (Sting, PlayStation, 1999), built on the
