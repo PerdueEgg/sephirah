@@ -105,7 +105,7 @@ They are kept in `sephirah.ini` beside the program. **Start** (Enter) ends any f
 
 The download ending in `-linux.tar.gz` is a native Linux version with the same features as the Windows one. It needs a 64-bit PC, glibc 2.29 or newer (Ubuntu 20.04, Debian 11, Fedora 30, SteamOS 3 and anything later), and a graphics driver with OpenGL 3.3. X11 and Wayland both work.
 
-It is new and has only been checked on one Ubuntu 24.04 system, without a real graphics card, sound device or controller, and not on a Steam Deck. [Reports](https://github.com/PerdueEgg/sephirah/issues) are very welcome, working or not. Please attach `sephirah.log` and name your distribution, desktop and graphics card.
+It is new. We have only checked it on one Ubuntu 24.04 system, without a real graphics card, sound device or controller. A first player reports that it works well on a Steam Deck. [Reports](https://github.com/PerdueEgg/sephirah/issues) are very welcome, working or not. Please attach `sephirah.log` and name your distribution, desktop and graphics card.
 
 **Any PC**
 
@@ -118,7 +118,7 @@ To choose a disc image by hand, a file dialog is needed. Most desktops have one;
 **Steam Deck, or any PC with Steam**
 
 1. On a Steam Deck, switch to Desktop Mode. Unpack the archive in your home folder and put the disc images there too.
-2. In Steam: *Games*, *Add a Non-Steam Game*, *Browse*, and choose `sephirah`. If it is not shown, set the file type to all files. Leave Proton off.
+2. In Steam: *Games*, *Add a Non-Steam Game*, *Browse*, and choose `sephirah`. If it is not shown, set the file type to all files. Leave Proton off; no compatibility tool is needed.
 3. Start it once in Desktop Mode to finish the setup. After that it can be started from Gaming Mode.
 
 **Moving from Windows or Wine:** copy `baroque.mcd`, `saves` and `sephirah.ini` over. Saves work on both. Discs chosen under Windows have to be chosen again.

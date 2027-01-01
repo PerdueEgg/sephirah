@@ -21,6 +21,8 @@ typedef void *HANDLE;
 
 /* memory */
 enum { MEM_COMMIT = 0x1000, MEM_RESERVE = 0x2000, PAGE_READWRITE = 4, PAGE_EXECUTE_READWRITE = 0x40, FILE_MAP_ALL_ACCESS = 0xf001f, FILE_MAP_EXECUTE = 0x20 };
+void start_again(char **words);          /* not of Windows: when a place in memory is taken */
+int started_again(void);                  /* how often that was */
 void *VirtualAlloc(void *at, size_t size, DWORD type, DWORD protect);
 HANDLE CreateFileMappingA(HANDLE file, void *security, DWORD protect, DWORD high, DWORD low, const char *name);
 void *MapViewOfFileEx(HANDLE memory, DWORD access, DWORD high, DWORD low, size_t size, void *at);

@@ -26,7 +26,7 @@ What follows from that:
 
 **Linux.** The Linux program is made the same way, and there both sides hand over arguments alike. `as_linux` in `tools/build.py` brings the assembly into the form of Linux's assembler. The host's side stays as it is written
 for Windows: `port/linux/windows.h` and `windows.c` give it the few functions of Windows that it uses (memory at fixed places, `sephirah.ini`, files, dialogs, what happens at a division by 0), made of Linux's own and SDL's.
-Paths on the PC are put together with `SLASH`; the backslashes that are left belong to the names on the discs.
+Paths on the PC are put together with `SLASH`; the backslashes that are left belong to the names on the discs. Since Linux 6.9 the C library's heap begins at random up to 1 GB behind the program. If something uses it before `main` (Steam's overlay does), it may lie in a place that we need; then the program begins once more without that chance (`start_again`).
 
 All of them play the same game from the same buttons and make the same sound, to the last bit, and draw the same pictures (a few dots may be one step brighter or darker). That is how changes to either are checked.
 

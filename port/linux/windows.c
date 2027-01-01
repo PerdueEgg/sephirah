@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/personality.h>
 #include <sys/stat.h>
 #include <sys/uio.h>
 #include <time.h>
@@ -35,6 +36,30 @@ void *VirtualAlloc(void *at, size_t size, DWORD type, DWORD protect) {
         return mprotect(at, size, can) ? 0 : at;
     }
     return mapped(at, size, type & MEM_COMMIT ? can : PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | (type & MEM_COMMIT ? 0 : MAP_NORESERVE) | (at ? 0 : MAP_32BIT), -1);       /* the game's side sees it */
+}
+
+/* Linux puts the C library's heap at random up to 1 GB behind the program (since 6.9; 32 MB before), and so most often into a place that low.c or memory.c needs. Then the program is begun
+ * once more without the chance in it; where that is not allowed (some containers), with new luck each time. Comes back only if nothing helps. */
+#define AGAIN "SEPHIRAH_AGAIN"
+void start_again(char **words) {
+    const char *before = getenv(AGAIN);
+    int tried = before ? atoi(before) : 0;
+    char n[16];
+    if (tried < 60) {
+        snprintf(n, sizeof n, "%d", tried + 1);
+        setenv(AGAIN, n, 1);
+        personality(personality(0xffffffff) | ADDR_NO_RANDOMIZE);
+        execv("/proc/self/exe", words);
+    }
+}
+/* It has all its places: programs that it starts itself are to be as always. */
+int started_again(void) {
+    int tried = getenv(AGAIN) ? atoi(getenv(AGAIN)) : 0;
+    if (tried) {
+        personality(personality(0xffffffff) & ~ADDR_NO_RANDOMIZE);
+        unsetenv(AGAIN);
+    }
+    return tried;
 }
 
 HANDLE CreateFileMappingA(HANDLE file, void *security, DWORD protect, DWORD high, DWORD low, const char *name) {

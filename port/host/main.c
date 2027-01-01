@@ -514,11 +514,21 @@ static void begin(void) {
     int k, ready;
     /* before anything else can take the place */
     k = memory_start();
+#ifdef __linux__
+    if (!k) {
+        start_again(argv);
+    }
+#endif
     GetModuleFileNameA(0, folder, sizeof folder);
     *strrchr(folder, SLASH[0]) = 0;
     snprintf(name, sizeof name, "%s" SLASH "sephirah.log", folder);
     log_file = fopen(name, "w");
     host_log("Sephirah %s, %d bits, %s", SEPHIRAH_VERSION, (int)sizeof(void *) * 8, SLASH[0] == '/' ? "Linux" : "Windows");
+#ifdef __linux__
+    if ((i = started_again()) != 0) {
+        host_log("begun again for its places in memory: %u", i);
+    }
+#endif
     for (i = 1; i < (unsigned)argc; i++) {
         if (!strcmp(argv[i], "--disc") && i + 1 < (unsigned)argc) {
             options.disc = argv[++i];
@@ -615,6 +625,9 @@ int main(int count, char **words) {
     argv = words;
 #ifdef WIDE_POINTERS
     if (!low_start()) {
+#ifdef __linux__
+        start_again(words);
+#endif
         MessageBoxA(0, "Not enough memory available. Restart the program.", "Sephirah", MB_OK | MB_ICONWARNING);
         return 1;
     }
