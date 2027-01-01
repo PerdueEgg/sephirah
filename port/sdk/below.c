@@ -407,8 +407,7 @@ static void below_start(void) {
 #define coffin talks_of(60)
 #define coffin_wait_a coffin->now[9]
 #define coffin_wait_b coffin->now[10]
-#define coffin_gift coffin->now[11]
-#define coffin_lesson coffin->now[12]
+extern __declspec(data) u8 g_coffin_man_gift, g_coffin_man_lesson;      /* the Saturn has these two in other bytes: see the end of coffin_swaps. With the first he steps aside (enemy/coffin_man.c) */
 #define MOVES ((g_pad.held | g_pad_stick_held) & 0xf000)
 static s32 coffin_passed;                       /* the player has walked past him */
 
@@ -416,12 +415,12 @@ static s32 coffin_player_weak(void) { return g_hp > 0x13 && g_vt > 0x13; }
 static s32 coffin_player_died_there(void) { return g_state.story_flags & STORY_DIED && g_progress.death_region == 0; }
 static void coffin_begin(void) {
     coffin->flags = 2;
-    coffin_lesson = 1;
+    g_coffin_man_lesson = 1;
 }
 static void coffin_next(void) {
     coffin->flags++;
     coffin_wait_a = 0x94;
-    coffin_gift = 1;
+    g_coffin_man_gift = 1;
 }
 static s32 coffin_player_moves(void) {
     if (coffin_passed || !MOVES) {
@@ -458,7 +457,7 @@ static s32 coffin_waited_a(void) { return coffin_waits(&coffin_wait_a); }
 static s32 coffin_waited_b(void) { return coffin_passed ? 1 : coffin_waits(&coffin_wait_b); }
 static s32 coffin_let_go(void) {
     coffin->flags = 0;
-    coffin_lesson = 0;
+    g_coffin_man_lesson = 0;
     return 0;
 }
 static s32 coffin_not(Actor *self, u16 id) { return actor_info(self)->item.id != id; }
@@ -478,7 +477,8 @@ static s32 coffin_gives_back(Actor *self) {     /* a crystal that he has been gi
 static const Swap coffin_swaps[] = {
     {0x060db3d4, coffin_player_weak}, {0x060db400, coffin_begin}, {0x060db420, coffin_player_died_there}, {0x060db44c, coffin_next}, {0x060db474, coffin_player_moves},
     {0x060db4b8, coffin_player_passes}, {0x060db504, coffin_waited_a}, {0x060db578, coffin_waited_b}, {0x060db5f8, coffin_let_go}, {0x060db618, coffin_not_1}, {0x060db640, coffin_not_2},
-    {0x060db668, coffin_not_3}, {0x060db690, coffin_not_4}, {0x060db6b8, coffin_not_5}, {0x060db6e0, coffin_not_6}, {0x060db710, coffin_gives_back}, {0, 0},
+    {0x060db668, coffin_not_3}, {0x060db690, coffin_not_4}, {0x060db6b8, coffin_not_5}, {0x060db6e0, coffin_not_6}, {0x060db710, coffin_gives_back},
+    {0x0609888f, &g_coffin_man_gift}, {0x06098890, &g_coffin_man_lesson}, {0, 0},
 };
 static const u32 coffin_pictures[] = {0x060d000c, 0x060d0180, 0x060d01d4, 0x060d0210, 0};
 static const u16 coffin_lines_a[] = {0x111a, 0x4e, 0x112e, 0x1354, 0x1390, 0x13b0, 0x13da, 0x140a, 0x132c, 0};       /* whatever else is going on */
