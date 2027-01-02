@@ -37,6 +37,7 @@ typedef struct {
     int modern, look;                           /* 1 = mouse, two sticks, walking in any direction; 1 = one can look up and down */
     int quick_throw;                            /* the thing chosen in the bag is shown, and thrown without opening it (port/sdk/quick.c); only with modern */
     int mouse_speed, mouse_invert, stick_speed, stick_invert, dead_zone;        /* percent */
+    int swap_accept;                            /* a controller's B accepts and A cancels: in the program's own menus, and the two are exchanged in binds (settings_swap_accept) */
     int control_defaults;                       /* which ones the file was written with (binds_newer) */
     int binds[ACTIONS][SLOTS];                  /* SDL's numbers; -1 = none */
     int ruleset;                                /* what is chosen first when a new game asks (port/sdk/ruleset.c): 1 = the Saturn's, 2 = a mix */
@@ -62,5 +63,6 @@ extern const char *const action_names[ACTIONS], *const action_marks[ACTIONS];   
 void settings_load(void);
 EITHER_SIDE void settings_save(void);
 void settings_default_controls(void);
+void settings_swap_accept(void);                /* brings the keybinds in line with swap_accept */
 const char *settings_bind_name(int slot, int value, int file);   /* file: as it is written in sephirah.ini */
 #endif

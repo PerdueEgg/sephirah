@@ -365,16 +365,15 @@ static void menu_run(void);
 static unsigned menu_held(unsigned test) {
     static const int own[7][2] = {{0x1000, SDL_GAMEPAD_BUTTON_DPAD_UP}, {0x4000, SDL_GAMEPAD_BUTTON_DPAD_DOWN}, {0x8000, SDL_GAMEPAD_BUTTON_DPAD_LEFT},
         {0x2000, SDL_GAMEPAD_BUTTON_DPAD_RIGHT}, {0x20, SDL_GAMEPAD_BUTTON_SOUTH}, {0x40, SDL_GAMEPAD_BUTTON_EAST}, {0x800, SDL_GAMEPAD_BUTTON_START}};
-    SDL_Gamepad *pad = controls_gamepad();
     unsigned held = 0;
-    int i;
-    for (i = 0; pad && i < 21; i++) {
-        held |= SDL_GetGamepadButton(pad, i) ? 1u << i : 0;
+    int i, accept = settings.swap_accept ? SDL_GAMEPAD_BUTTON_EAST : SDL_GAMEPAD_BUTTON_SOUTH;
+    for (i = 0; i < 21; i++) {
+        held |= controls_button(i) ? 1u << i : 0;
     }
     for (i = 0; i < (menu_live() ? 7 : 6); i++) {
-        held |= test & own[i][0] ? 1u << own[i][1] : 0;
+        held |= test & own[i][0] ? 1u << (own[i][0] == 0x20 ? accept : own[i][0] == 0x40 ? SDL_GAMEPAD_BUTTON_SOUTH + SDL_GAMEPAD_BUTTON_EAST - accept : own[i][1]) : 0;
     }
-    return held;
+    return held | controls_menu_stick();
 }
 
 static void menu(void) {
@@ -388,6 +387,7 @@ static void menu(void) {
     was = test;
     if (menu_live()) {
         menu_buttons(menu_held(options.keys ? test : 0));
+        menu_scroll(controls_scroll());
     } else if (menu_open()) {
         menu_run();
         was = controls_test();
@@ -405,6 +405,7 @@ static void menu_run(void) {
         controls_tick(window, menu_open());
         test = options.keys ? keys_from_file() : 0;
         menu_buttons(menu_held(test));
+        menu_scroll(controls_scroll());
         if (test & 0x10000 & ~was && menu_open()) {
             menu_key();
         }

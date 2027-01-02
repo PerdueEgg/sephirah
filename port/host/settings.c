@@ -25,7 +25,7 @@ static const struct { const char *name; int *at, low, high; } numbers[] = {
     {"english", &settings.english, 0, 1}, {"skip_films", &settings.skip_films, 0, 1}, {"saturn_films", &settings.saturn_films, 0, 1}, {"film_sound", &settings.film_sound, 0, 1}, {"movie_filter", &settings.film_filter, 0, 1}, {"movie_contrast", &settings.film_contrast, 0, 1},
     {"dialogue", &settings.dialogue, 1, 2}, {"film_words", &settings.film_words, 0, 1}, {"item_icons", &settings.item_icons, 0, 1},
     {"ruleset", &settings.ruleset, 0, 2}, {"custom_rules", &settings.custom_rules, 0, 1023}, {"grates", &settings.grates, 0, 1}, {"missable", &settings.missable, 0, 1}, {"fixes", &settings.fixes, 0, 1}, {"diagonal", &settings.diagonal, 0, 1}, {"check_updates", &settings.updates, 0, 1}, {"geometry", &settings.geometry, 0, 1}, {"hud_corner", &settings.hud_corner, 0, 1}, {"old_suspends", &settings.old_suspends, 0, 1}, {"cut_items", &settings.cut_items, 0, 1}, {"known_color", &settings.known_color, 0, 1}, {"cubits", &settings.cubits, 0, 1}, {"map_live", &settings.map_live, 0, 1}, {"modern", &settings.modern, 0, 1}, {"look", &settings.look, 0, 1}, {"quick_throw", &settings.quick_throw, 0, 1}, {"mouse_speed", &settings.mouse_speed, 0, 500}, {"mouse_invert", &settings.mouse_invert, 0, 1},
-    {"stick_speed", &settings.stick_speed, 20, 300}, {"stick_invert", &settings.stick_invert, 0, 1}, {"dead_zone", &settings.dead_zone, 0, 60}, {"control_defaults", &settings.control_defaults, 0, 2},
+    {"stick_speed", &settings.stick_speed, 20, 300}, {"stick_invert", &settings.stick_invert, 0, 1}, {"dead_zone", &settings.dead_zone, 0, 60}, {"swap_accept", &settings.swap_accept, 0, 1}, {"control_defaults", &settings.control_defaults, 0, 2},
 };
 
 void settings_default_controls(void) {
@@ -53,6 +53,23 @@ void settings_default_controls(void) {
 #undef KEY
 #undef PAD
     memcpy(settings.binds, binds[settings.modern != 0], sizeof settings.binds);
+    settings_swap_accept();
+}
+
+static int has(int action, int button) { return settings.binds[action][2] == button || settings.binds[action][3] == button; }
+static int accepts(int button) { return has(ACCEPT, button) && has(CANCEL, SDL_GAMEPAD_BUTTON_SOUTH + SDL_GAMEPAD_BUTTON_EAST - button); }
+
+void settings_swap_accept(void) {
+    int i, k;
+    if (accepts(settings.swap_accept ? SDL_GAMEPAD_BUTTON_EAST : SDL_GAMEPAD_BUTTON_SOUTH)) {       /* the player has them so already */
+        return;
+    }
+    for (i = ACCEPT; i <= CANCEL; i++) {
+        for (k = 2; k < SLOTS; k++) {
+            int *b = &settings.binds[i][k];
+            *b = *b == SDL_GAMEPAD_BUTTON_EAST ? SDL_GAMEPAD_BUTTON_SOUTH : *b == SDL_GAMEPAD_BUTTON_SOUTH ? SDL_GAMEPAD_BUTTON_EAST : *b;
+        }
+    }
 }
 
 static const char *const pad_names[] = {"A", "B", "X", "Y", "Back", "Guide", "Start", "L stick", "R stick", "LB", "RB", "D-pad up", "D-pad down", "D-pad left", "D-pad right",
@@ -234,6 +251,7 @@ void settings_load(void) {
     }
     settings.debug = GetPrivateProfileIntA("settings", "debug", 0, file()) != 0;
     settings.early_depth = GetPrivateProfileIntA("settings", "early_depth", 1, file()) != 0;
+    settings.swap_accept = GetPrivateProfileIntA("settings", "swap_accept", !settings.modern, file()) != 0;
     settings_default_controls();
     binds_from_before();
     for (i = 0; i < ACTIONS; i++) {
@@ -245,6 +263,9 @@ void settings_load(void) {
     if (settings.control_defaults < 2) {
         binds_newer();
         settings.control_defaults = 2;
+    }
+    if (GetPrivateProfileIntA("settings", "swap_accept", 9, file()) == 9) {     /* a file from before there was the option: as the player has it */
+        settings.swap_accept = accepts(SDL_GAMEPAD_BUTTON_EAST);
     }
 }
 

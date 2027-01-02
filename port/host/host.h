@@ -72,6 +72,7 @@ int menu_in_setup(void);
 EITHER_SIDE void menu_open_keys(void);                      /* opens it with the keybinds */
 void menu_setup(int new);                         /* opens it as the setup of the first start */
 int menu_event(const union SDL_Event *e);       /* 1 = the menu has used it */
+void menu_scroll(int by);                        /* a long list moves, as with the mouse wheel; up = less than 0 */
 void menu_buttons(unsigned held);               /* what the controller holds, for moving in the menu */
 void menu_forget(void);                         /* what draws it is about to go */
 void menu_draw(struct SDL_Renderer *to, int w, int h);      /* 0 = OpenGL shows it (port/render/render.c); w, h: the window */

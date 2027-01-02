@@ -94,14 +94,13 @@ EITHER_SIDE int controls_clicked(void) {
 static int lately(int what) { return doing_at[what] && video_blanks() + 1 - doing_at[what] < 8; }
 static int doing(void) { return lately(DOING_PLAY) ? DOING_PLAY : lately(DOING_MENU) ? DOING_MENU : DOING_OTHER; }
 
+static int notches;
+static unsigned wheel_asked;
+static int wheel_taken(void) { return wheel_asked && video_blanks() + 1 - wheel_asked < 8; }
+
 /* ---- keys ---- */
 
-static float axis(SDL_GamepadAxis a) {
-    float v = pad ? SDL_GetGamepadAxis(pad, a) / 32767.0f : 0;
-    return v < -1 ? -1 : v;
-}
-
-/* --press "900 26 10, 950 43 3": the key with this number (SDL's, or as in settings.h; 2000 + a controller's button) is down from this picture on for so many. For tests. */
+/* --press "900 26 10, 950 43 3": the key with this number (SDL's, or as in settings.h; 2000 + a controller's button; 2100 + 2 x an axis, 1 more = to the left or up) is down from this picture on for so many. For tests. */
 static int pressed(int key) {
     const char *p = options.press;
     int from, which, count, used;
@@ -113,6 +112,14 @@ static int pressed(int key) {
         p += strspn(p, ", ");
     }
     return 0;
+}
+
+static float axis(SDL_GamepadAxis a) {
+    float v = pad ? SDL_GetGamepadAxis(pad, a) / 32767.0f : 0;
+    if (options.press && (pressed(2100 + 2 * a) || pressed(2101 + 2 * a))) {
+        return pressed(2100 + 2 * a) ? 1 : -1;
+    }
+    return v < -1 ? -1 : v;
 }
 
 static int notch[2];                            /* on a floor: how many of the wheel's wait, up and down */
@@ -141,6 +148,8 @@ static int pad_down(int button) {
            : SDL_GetGamepadButton(pad, button);
 }
 
+int controls_button(int button) { return pad_down(button); }
+
 static int is_held(int action) {
     const int *b = settings.binds[action];
     return down(b[0]) || down(b[1]) || pad_down(b[2]) || pad_down(b[3]);
@@ -168,7 +177,7 @@ static unsigned buttons_now(int what) {
         is |= does(menus[i].action) ? menus[i].button : 0;
     }
     is |= does(SORT) ? sort_button : 0;
-    if (does(ACCEPT) || (stage_there && what == DOING_OTHER && does(ATTACK))) {        /* a talk in a scene goes on with the button to strike as well */
+    if (does(ACCEPT) || (stage_there && what == DOING_OTHER && does(ATTACK) && !does(CANCEL))) {        /* a talk in a scene goes on with the button to strike as well */
         return is | yes_button;
     }
     if (does(CANCEL) || (what == DOING_MENU && !(is & (4 | 8)) && (does(ITEMS) || does(MAP)))) {     /* what opened the bag or the map also closes it */
@@ -241,6 +250,39 @@ static void stick(float *x, float *y, float curve) {
     *y *= by;
 }
 
+/* ---- the sticks in menus ---- */
+
+unsigned controls_menu_stick(void) {
+    static unsigned is;
+    float x = axis(SDL_GAMEPAD_AXIS_LEFTX), y = axis(SDL_GAMEPAD_AXIS_LEFTY), far_ = fmaxf(fabsf(x), fabsf(y));
+    if (far_ < (is ? 0.35f : 0.5f)) {           /* it lets go later than it takes hold: no second step from a hand that trembles */
+        is = 0;
+    } else if (!is || far_ > 0.5f) {
+        is = 1u << (fabsf(y) >= fabsf(x) ? y < 0 ? SDL_GAMEPAD_BUTTON_DPAD_UP : SDL_GAMEPAD_BUTTON_DPAD_DOWN : x < 0 ? SDL_GAMEPAD_BUTTON_DPAD_LEFT : SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+    }
+    return is;
+}
+
+/* The farther it is pushed, the faster: 5 to 20 notches a second. */
+int controls_scroll(void) {
+    static float way;
+    float y = axis(SDL_GAMEPAD_AXIS_RIGHTY), by = (fabsf(y) - 0.4f) / 0.6f;
+    int n;
+    if (by <= 0) {
+        way = 0;
+        return 0;
+    }
+    if (way == 0 || (way > 0) != (y > 0)) {     /* the first one at once */
+        way = y > 0 ? 0.001f : -0.001f;
+        return y > 0 ? 1 : -1;
+    }
+    way += (y > 0 ? 1 : -1) * (5 + 15 * (by > 1 ? 1 : by)) / 60;
+    n = (int)way;
+    way -= n;
+    way = way == 0 ? y > 0 ? 0.001f : -0.001f : way;
+    return n;
+}
+
 EITHER_SIDE unsigned controls_pad(int *plain, unsigned char sticks[4]) {
     static const unsigned arrows[2] = {0x1000, 0x4000};
     unsigned held = 0, now = video_blanks(), test = controls_test() & 0xffff;
@@ -268,10 +310,16 @@ EITHER_SIDE unsigned controls_pad(int *plain, unsigned char sticks[4]) {
     if (pad && !(settings.modern && what == DOING_PLAY)) {
         static const SDL_GamepadAxis axes[4] = {SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY};
         for (i = 0; i < 4; i++) {
-            sticks[i] = (unsigned char)((SDL_GetGamepadAxis(pad, axes[i]) + 32768) >> 8);
+            sticks[i] = (unsigned char)((axis(axes[i]) + 1) * 127.5f);
         }
     }
-    if (settings.modern && what != DOING_PLAY) {
+    i = what == DOING_PLAY ? 0 : controls_scroll();
+    if (i && wheel_taken()) {
+        notches += i;
+    } else if (i) {
+        wheel[i > 0] = 1;
+    }
+    if (what != DOING_PLAY) {
         for (i = 0; i < 2; i++) {               /* a notch of the wheel: held for three pictures, then let go for three */
             if (wheel[i] && now - wheel_since[i] >= 6) {
                 wheel[i]--;
@@ -344,9 +392,6 @@ void controls_mouse(float *turn, float *look) {
 
 /* ---- the mouse ---- */
 
-static int notches;
-static unsigned wheel_asked;
-static int wheel_taken(void) { return wheel_asked && video_blanks() + 1 - wheel_asked < 8; }
 EITHER_SIDE int controls_wheel(void) {
     int is = wheel_taken() ? notches : 0;
     wheel_asked = video_blanks() + 1;
@@ -381,7 +426,7 @@ void controls_event(const SDL_Event *e) {
         mouse_down &= ~(1u << e->button.button);
     } else if (e->type == SDL_EVENT_MOUSE_WHEEL && wheel_taken()) {
         notches -= (int)e->wheel.y;
-    } else if (e->type == SDL_EVENT_MOUSE_WHEEL && doing() != DOING_PLAY) {
+    } else if (e->type == SDL_EVENT_MOUSE_WHEEL && settings.modern && doing() != DOING_PLAY) {
         int i = e->wheel.y < 0, n = abs((int)e->wheel.y);
         wheel[i] = wheel[i] + n > 5 ? 5 : wheel[i] + n;
     } else if (e->type == SDL_EVENT_MOUSE_WHEEL && settings.modern) {

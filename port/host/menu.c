@@ -112,6 +112,7 @@ static const Row handling[] = {
     {"Stick Sensitivity", "Camera speed with the right stick.", &settings.stick_speed, PERCENT, 20, 300, 5, percent},
     {"Invert Stick Y", "Inverts vertical look on the right stick.", &settings.stick_invert, SWITCH, 0, 1, 1, on_off},
     {"Dead Zone", "Stick movement ignored around the center. Increase to stop stick drift.", &settings.dead_zone, PERCENT, 0, 60, 1, percent},
+    {"Swap Accept/Cancel", "Controller: B accepts and A cancels in all menus, as in the Japanese original. Also swaps the Accept and Cancel keybinds.", &settings.swap_accept, SWITCH, 0, 1, 1, on_off},
     {"Vibration", "Controller vibration when hit, knocked back, poisoned or killed.", &settings.vibration, SWITCH, 0, 1, 1, on_off},
 };
 static const Row computer[] = {
@@ -410,12 +411,16 @@ static int parts_are(const Part *p, int count, int kinds) {     /* kinds = none 
     return kinds;
 }
 
+static int swapped;                             /* Swap Accept/Cancel with the modern controls; the PlayStation's are always so at first */
+static void swap_follow(void) { settings.swap_accept = !settings.modern || swapped; }
 static void parts_set(const Part *p, int count, int k) {
     int i, was = settings.modern;
+    swapped = was ? settings.swap_accept : swapped;
     for (i = 0; i < count; i++) {
         *p[i].at = part_is(&p[i], k);
     }
     if (settings.modern != was) {
+        swap_follow();
         settings_default_controls();
     }
 }
@@ -429,9 +434,11 @@ static void scheme_set(int modern) {
     static int looked = 1;                      /* only the modern controls can look up and down; back to them it is as it was */
     if (settings.modern) {
         looked = settings.look;
+        swapped = settings.swap_accept;
     }
     settings.modern = modern;
     settings.look = modern && looked;
+    swap_follow();
     settings_default_controls();
 }
 
@@ -533,6 +540,9 @@ static void change(const Row *r, int by, int round) {
         }
         if (r->at == &settings.look && !settings.modern) {
             settings.look = 0;
+        }
+        if (r->at == &settings.swap_accept) {
+            settings_swap_accept();
         }
     } else if (r->kind == PERCENT || r->kind == WARP_NUMBER || r->kind == WARP_NAMED) {
         *r->at += by * r->step;
@@ -876,6 +886,30 @@ static void pointed(int click) {
     }
 }
 
+void menu_scroll(int by) {
+    int most = page()->count - fit(), was = first;
+    Place before = place_now();
+    if (!by || !open || waiting) {
+        return;
+    }
+    if (ask.count) {
+        move(0, by < 0 ? -1 : 1);
+        return;
+    }
+    first += by;                                /* a list that is longer than there is room moves; the choice is what lies under the pointer then */
+    first = first > most ? most : first;
+    first = first < 0 ? 0 : first;
+    if (first != was) {
+        sure = 0;
+        row = row < first ? first : row >= first + fit() ? first + fit() - 1 : row;
+        row += now()->kind == HEADING ? row > first ? -1 : 1 : 0;
+        if (inside(LEFT, top(), WIDE - LEFT - 6, fit() * STEP)) {
+            point(0);
+        }
+        sound_if_moved(before);
+    }
+}
+
 int menu_event(const SDL_Event *e) {
     if (e->type == SDL_EVENT_KEY_DOWN && e->key.scancode == SDL_SCANCODE_F1 && !e->key.repeat) {
         if ((!ask.count || pausing) && !setup) {
@@ -963,24 +997,7 @@ int menu_event(const SDL_Event *e) {
         return 1;
     }
     if (e->type == SDL_EVENT_MOUSE_WHEEL && !waiting) {
-        int most = page()->count - fit(), was = first;
-        Place before = place_now();
-        if (ask.count) {
-            move(0, e->wheel.y > 0 ? -1 : 1);
-            return 1;
-        }
-        first -= (int)e->wheel.y;               /* a list that is longer than there is room moves; the choice is what lies under the pointer then */
-        first = first > most ? most : first;
-        first = first < 0 ? 0 : first;
-        if (first != was) {
-            sure = 0;
-            row = row < first ? first : row >= first + fit() ? first + fit() - 1 : row;
-            row += now()->kind == HEADING ? row > first ? -1 : 1 : 0;
-            if (inside(LEFT, top(), WIDE - LEFT - 6, fit() * STEP)) {
-                point(0);
-            }
-            sound_if_moved(before);
-        }
+        menu_scroll(-(int)e->wheel.y);
         return 1;
     }
     return 0;
@@ -1012,9 +1029,9 @@ void menu_buttons(unsigned held) {
         move(-1, 0);
     } else if (new & 1 << SDL_GAMEPAD_BUTTON_DPAD_RIGHT) {
         move(1, 0);
-    } else if (new & 1 << SDL_GAMEPAD_BUTTON_SOUTH) {
+    } else if (new & 1 << (settings.swap_accept ? SDL_GAMEPAD_BUTTON_EAST : SDL_GAMEPAD_BUTTON_SOUTH)) {
         ok();
-    } else if (new & (1 << SDL_GAMEPAD_BUTTON_EAST)) {
+    } else if (new & 1 << (settings.swap_accept ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_EAST)) {
         back();
     } else if (new & 1 << SDL_GAMEPAD_BUTTON_START) {
         if (pausing) {
