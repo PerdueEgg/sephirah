@@ -79,6 +79,8 @@ void menu_draw(struct SDL_Renderer *to, int w, int h);      /* 0 = OpenGL shows 
 #ifndef GAME_SIDE
 EITHER_SIDE int menu_ask(const char *title, const unsigned *names, const unsigned *helps, int count);     /* a question before anything goes on; gives which answer */
 #endif
+enum { PAUSE_ON, PAUSE_RESUME, PAUSE_SETTINGS, PAUSE_TITLE, PAUSE_QUIT };
+int menu_live(void);                            /* the pause's menu is open: the game's loop goes on */
 void menu_ask_while(int (*over)(void));         /* the next question ends by itself as soon as this says so; 0 = no longer */
 void menu_ask_deaf(int ms);                      /* it takes no answer for so long: a button may just have been pressed for something else */
 

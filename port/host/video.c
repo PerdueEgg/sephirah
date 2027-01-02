@@ -362,6 +362,21 @@ static void show(void) {
 
 /* F1 or both sticks: the settings, and the game waits here until they are closed. */
 static void menu_run(void);
+static unsigned menu_held(unsigned test) {
+    static const int own[7][2] = {{0x1000, SDL_GAMEPAD_BUTTON_DPAD_UP}, {0x4000, SDL_GAMEPAD_BUTTON_DPAD_DOWN}, {0x8000, SDL_GAMEPAD_BUTTON_DPAD_LEFT},
+        {0x2000, SDL_GAMEPAD_BUTTON_DPAD_RIGHT}, {0x20, SDL_GAMEPAD_BUTTON_SOUTH}, {0x40, SDL_GAMEPAD_BUTTON_EAST}, {0x800, SDL_GAMEPAD_BUTTON_START}};
+    SDL_Gamepad *pad = controls_gamepad();
+    unsigned held = 0;
+    int i;
+    for (i = 0; pad && i < 21; i++) {
+        held |= SDL_GetGamepadButton(pad, i) ? 1u << i : 0;
+    }
+    for (i = 0; i < (menu_live() ? 7 : 6); i++) {
+        held |= test & own[i][0] ? 1u << own[i][1] : 0;
+    }
+    return held;
+}
+
 static void menu(void) {
     static unsigned was;
     unsigned test = controls_test();
@@ -371,7 +386,9 @@ static void menu(void) {
         menu_key();
     }
     was = test;
-    if (menu_open()) {
+    if (menu_live()) {
+        menu_buttons(menu_held(options.keys ? test : 0));
+    } else if (menu_open()) {
         menu_run();
         was = controls_test();
     }
@@ -379,27 +396,15 @@ static void menu(void) {
 
 static void menu_run(void) {
     static unsigned was;
-    unsigned held = 0, test;
-    SDL_Gamepad *pad;
-    int i;
+    unsigned test;
     was = controls_test();
     audio_pause(1);
     while (menu_open()) {
-        static const int own[6][2] = {{0x1000, SDL_GAMEPAD_BUTTON_DPAD_UP}, {0x4000, SDL_GAMEPAD_BUTTON_DPAD_DOWN}, {0x8000, SDL_GAMEPAD_BUTTON_DPAD_LEFT},
-            {0x2000, SDL_GAMEPAD_BUTTON_DPAD_RIGHT}, {0x20, SDL_GAMEPAD_BUTTON_SOUTH}, {0x40, SDL_GAMEPAD_BUTTON_EAST}};
         ticks++;
         events();
         controls_tick(window, menu_open());
-        pad = controls_gamepad();
-        held = 0;
-        for (i = 0; pad && i < 21; i++) {
-            held |= SDL_GetGamepadButton(pad, i) ? 1u << i : 0;
-        }
         test = options.keys ? keys_from_file() : 0;
-        for (i = 0; i < 6; i++) {
-            held |= test & own[i][0] ? 1u << own[i][1] : 0;
-        }
-        menu_buttons(held);
+        menu_buttons(menu_held(test));
         if (test & 0x10000 & ~was && menu_open()) {
             menu_key();
         }

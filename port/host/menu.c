@@ -9,6 +9,7 @@
 #include "pixel.h"
 #include "../render/render.h"
 #include "controls.h"
+#include "controls_host.h"
 #include "warp.h"
 
 /* Everything is laid out on 480 x 270 dots (pixel.h): the pages at the left, what is on one beside them, and below what the chosen option does. */
@@ -21,7 +22,7 @@ typedef struct {
     int low, high, step;
     const char *const *names;
 } Row;
-enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER, WARP_NAMED, PRESET, HEADING, CARDS, GAME_DISC, NEXT, FINISH, SETUP_AGAIN, TO_TITLE };
+enum { NONE, SWITCH, CHOICE, PERCENT, KEY, AGAIN_KEYS, OTHER_DISC, QUIT, NAMED, DOUBLED, ENGLISH_DISC, OTHER_KEYS, WARP, WARP_NUMBER, WARP_NAMED, PRESET, HEADING, CARDS, GAME_DISC, NEXT, FINISH, SETUP_AGAIN };
 
 /* How to word these: 1 or 2 words that other games use, Title Case; a description of at most two short sentences that begins with what the option does. */
 static const char *const on_off[] = {"Off", "On"}, *const reaches[] = {"Off", "To Fog", "Max"}, *const filters[] = {"Nearest", "Bilinear"}, *const depths[] = {"PS1", "Per-Pixel"}, *const crts[] = {"Off", "Subtle", "Strong"},
@@ -123,7 +124,6 @@ static const Row computer[] = {
     {"Japanese Disc", "Track 1 (.bin) of the original PS1 disc. Provides movies without built-in English text when the PS1 Disc has the fan patch.", 0, ENGLISH_DISC, 4},
     {"Check for Updates", "Checks GitHub for a new version at launch.", &settings.updates, SWITCH, 0, 1, 1, on_off},
     {"Setup Guide", "Opens the first-launch setup again. The program restarts; unsaved progress is lost.", 0, SETUP_AGAIN},
-    {"Return to Title", "Returns to the title screen. Unsaved progress is lost.", 0, TO_TITLE},
     {"Quit Game", "Closes the program. Unsaved progress is lost.", 0, QUIT},
 };
 static int warp_to = 1, warp_below = 1, give, story, brother;
@@ -193,7 +193,7 @@ static void patch_row(void) {
 static const char *const disc_adds[] = {"Required. Japanese (SLPM-86341) or fan-patched.", "Fan-translated dialogue, for a Japanese PS1 Disc.", "US: official dialogue, English voices. Japanese: Japanese voices.",
     "Saturn ruleset, dialogue, movies and movie audio.", "Movies without built-in text, for a patched PS1 Disc.",
     "Fan-translated subtitles and dialogue of the Saturn version."};
-static Row setup_graphics[12], setup_controls[18], setup_presets[12];
+static Row setup_graphics[12], setup_controls[12], setup_presets[12];       /* exactly as many as setup_rows makes: an empty one could be chosen */
 static const Row setup_finish[] = {
     {"Setup complete.", "", 0, HEADING},
     {"F1, or both sticks pressed in: Settings", "", 0, HEADING},
@@ -203,6 +203,7 @@ static const Row setup_finish[] = {
     {"With a Saturn disc, each new game asks for its ruleset.", "", 0, HEADING},
     {"This setup can be opened again under System.", "", 0, HEADING},
     {"", "", 0, HEADING},
+    {"Check for Updates", "Checks GitHub for a new version at launch.", &settings.updates, SWITCH, 0, 1, 1, on_off},
     {"Start Game", "Saves these settings and starts the game.", 0, FINISH},
 };
 enum { STEPS = 5 };
@@ -241,6 +242,55 @@ EITHER_SIDE int menu_ask(const char *title, const unsigned *names, const unsigne
     return ask.at;
 }
 
+
+/* The menu of the game's own pause (port/sdk/language.c asks once a frame). The settings come in its place and it comes back after them. */
+static int pausing, pause_answer;
+int menu_live(void) { return open && pausing; }
+EITHER_SIDE void menu_quit(void);
+static void pause_end(int answer) {
+    pause_answer = answer;
+    pausing = ask.count = 0;
+    menu_toggle();
+    controls_let_go();
+}
+EITHER_SIDE int menu_pause(int over) {
+    static const char *const say[] = {"Resume", "Settings", "Return to Title", "Quit Game"}, *const more[] = {"", "", "Unsaved progress is lost.", "Unsaved progress is lost."};
+    static unsigned names[4], helps[4];
+    static int at;
+    int i, answer = pause_answer;
+    if (over && pausing) {                      /* the console's own buttons for it */
+        pause_end(PAUSE_RESUME);
+        answer = PAUSE_RESUME;
+    }
+    pause_answer = PAUSE_ON;
+    if (open) {
+        return PAUSE_ON;
+    }
+    if (answer == PAUSE_SETTINGS) {
+        at = 1;
+        menu_toggle();
+        return PAUSE_ON;
+    }
+    if (answer == PAUSE_QUIT) {
+        menu_quit();
+    }
+    if (answer != PAUSE_ON) {
+        at = 0;
+        return answer;
+    }
+    for (i = 0; i < 4; i++) {
+        names[i] = NARROW(say[i]);
+        helps[i] = NARROW(more[i]);
+    }
+    ask.title = 0;
+    ask.names = names;
+    ask.helps = helps;
+    ask.count = 4;
+    ask.at = at;
+    menu_toggle();
+    pausing = 1;
+    return PAUSE_ON;
+}
 
 static void setup_rows(void), cards_set(int which, int k);
 void menu_setup(int new) {                       /* new: nothing has ever been chosen */
@@ -514,15 +564,14 @@ static void change(const Row *r, int by, int round) {
     video_apply();
 }
 
-EITHER_SIDE extern void title_ask(void);
-EITHER_SIDE extern int title_can(void);         /* port/sdk/language.c */
-
 /* the last line of the title's menu (port/sdk/pointer.c) */
 EITHER_SIDE void menu_quit(void) {
     settings_save();
     host_end(0);
 }
 
+/* Where a page begins: on the setup's last one "Start Game", although something stands above it. */
+static int row_first(void) { return setup && section == STEPS - 1 ? page()->count - 1 : 0; }
 static void settle(int by);
 static void choose(void) {
     const Row *r = now();
@@ -550,24 +599,15 @@ static void choose(void) {
         }
     } else if (r->kind == NEXT || (r->kind == FINISH && !host_game_disc())) {
         section = r->kind == NEXT ? section + 1 : 0;            /* without a disc there is nothing to start */
-        row = 0;
+        row = row_first();
         settle(1);
     } else if (r->kind == FINISH) {
         setup = 0;
         section = row = first = in_rows = 0;
         menu_toggle();
-    } else if (r->kind == QUIT || r->kind == OTHER_DISC || r->kind == SETUP_AGAIN || r->kind == TO_TITLE) {
-        if (r->kind == TO_TITLE && !title_can()) {
-            return;
-        }
+    } else if (r->kind == QUIT || r->kind == OTHER_DISC || r->kind == SETUP_AGAIN) {
         if (!sure) {
             sure = 1;
-            return;
-        }
-        if (r->kind == TO_TITLE) {
-            title_ask();
-            sure = 0;
-            menu_toggle();
             return;
         }
         settings_save();
@@ -606,6 +646,11 @@ static void sound_if_moved(Place was) {
 
 /* F1, both sticks, Start */
 void menu_key(void) {
+    if (pausing) {
+        menu_sound(SOUND_OK);
+        pause_end(PAUSE_SETTINGS);
+        return;
+    }
     int was = open;
     menu_toggle();
     if (open != was) {
@@ -615,6 +660,7 @@ void menu_key(void) {
 
 static void go(int x, int y) {
     if (ask.count) {
+        sure = y ? 0 : sure;
         ask.at = (ask.at + y + ask.count) % ask.count;
         return;
     }
@@ -623,7 +669,8 @@ static void go(int x, int y) {
     }
     if (y && !in_rows) {
         section = (section + y + pages()) % pages();
-        row = first = 0;
+        first = 0;
+        row = row_first();
     } else if (y) {
         row = (row + y + page()->count) % page()->count;
         settle(y);
@@ -652,7 +699,7 @@ static void move(int x, int y) {
 static void press(void) {
     const Row *r = now();
     int warps = r->kind == WARP || r->kind == WARP_NUMBER || r->kind == WARP_NAMED;
-    if (r->kind != PERCENT && !(warps && !controls_stage()) && !(r->kind == TO_TITLE && !title_can()) && !(r->at == &settings.english && disc_is_patched())) {
+    if (r->kind != PERCENT && !(warps && !controls_stage()) && !(r->at == &settings.english && disc_is_patched())) {
         menu_sound(SOUND_OK);                   /* (first: what it does can take a while, or end the program) */
     }
     choose();
@@ -663,7 +710,19 @@ static void ok(void) {
         if (SDL_GetTicks() < ask_deaf) {
             return;
         }
+        if (pausing && ask.at == 0) {           /* (the game itself has a sound for it) */
+            pause_end(PAUSE_RESUME);
+            return;
+        }
         menu_sound(SOUND_OK);
+        if (pausing && ask.at > 1 && !sure) {
+            sure = 1;
+        } else if (pausing) {
+            pause_end(PAUSE_RESUME + ask.at);
+        }
+        if (pausing || !ask.count) {
+            return;
+        }
         ask.count = 0;
         menu_toggle();
         return;
@@ -678,6 +737,15 @@ static void ok(void) {
 }
 
 static void back(void) {
+    if (pausing && sure) {
+        menu_sound(SOUND_BACK);
+        sure = 0;
+        return;
+    }
+    if (pausing) {
+        pause_end(PAUSE_RESUME);
+        return;
+    }
     if (ask.count) {
         return;
     }
@@ -732,10 +800,12 @@ static void bind_not(void) {
 
 static int inside(float x, float y, float w, float h) { return mouse_x >= x && mouse_x < x + w && mouse_y >= y && mouse_y < y + h; }
 
+static int ask_left(void) { return pausing ? 170 : ASK_LEFT; }
 static void point(int click) {
     int i;
     for (i = 0; i < ask.count; i++) {
-        if (inside(ASK_LEFT, ASK_TOP + 9 + i * STEP, ASK_WIDE, STEP)) {
+        if (inside(ask_left(), ASK_TOP + 9 + i * STEP, WIDE - 2 * ask_left(), STEP)) {
+            sure = ask.at == i ? sure : 0;
             ask.at = i;
             if (click) {
                 ok();
@@ -750,7 +820,8 @@ static void point(int click) {
         if (click && inside(SIDE_X, SIDE + i * SIDE_STEP, SIDE_WIDE, SIDE_STEP)) {
             menu_sound(SOUND_OK);
             section = i;
-            row = first = in_rows = sure = 0;
+            first = in_rows = sure = 0;
+            row = row_first();
             waiting = 0;
             if (setup) {
                 in_rows = 1;
@@ -807,7 +878,7 @@ static void pointed(int click) {
 
 int menu_event(const SDL_Event *e) {
     if (e->type == SDL_EVENT_KEY_DOWN && e->key.scancode == SDL_SCANCODE_F1 && !e->key.repeat) {
-        if (!ask.count && !setup) {
+        if ((!ask.count || pausing) && !setup) {
             menu_key();
         }
         return 1;
@@ -825,6 +896,10 @@ int menu_event(const SDL_Event *e) {
             } else if (!e->key.repeat && k != SDL_SCANCODE_F11 && !column) {
                 bind(k);
             }
+            return 1;
+        }
+        if (pausing && !e->key.repeat && k != SDL_SCANCODE_RETURN && k != SDL_SCANCODE_SPACE && (k == settings.binds[PAUSE][0] || k == settings.binds[PAUSE][1])) {
+            back();                             /* the key that made it */
             return 1;
         }
         switch (k) {
@@ -847,7 +922,11 @@ int menu_event(const SDL_Event *e) {
                 bind(-1);
             }
             break;
-        case SDL_SCANCODE_ESCAPE: case SDL_SCANCODE_BACKSPACE: back(); break;
+        case SDL_SCANCODE_ESCAPE: case SDL_SCANCODE_BACKSPACE:
+            if (!pausing || !e->key.repeat) {
+                back();
+            }
+            break;
         default: return 0;
         }
         return 1;
@@ -938,7 +1017,10 @@ void menu_buttons(unsigned held) {
     } else if (new & (1 << SDL_GAMEPAD_BUTTON_EAST)) {
         back();
     } else if (new & 1 << SDL_GAMEPAD_BUTTON_START) {
-        if (ask.count) {
+        if (pausing) {
+            sure = 0;
+            back();
+        } else if (ask.count) {
             ok();
         } else {
             menu_key();
@@ -999,15 +1081,21 @@ static void bar(int x, int y, int part) {
 }
 
 static void ask_draw(void) {
-    int i;
-    pixel_frame(ASK_LEFT, ASK_TOP - 34, ASK_WIDE, 30);
-    pixel_text(ASK_LEFT + 14, ASK_TOP - 27, ask.title, PIXEL_WHITE);
-    pixel_frame(ASK_LEFT, ASK_TOP, ASK_WIDE, 18 + ask.count * STEP);
-    for (i = 0; i < ask.count; i++) {
-        pixel_text(ASK_LEFT + 14, ASK_TOP + 9 + i * STEP, WIDEN(const char *, ask.names[i]), i == ask.at ? PIXEL_RED : PIXEL_WHITE);
+    const char *help = WIDEN(const char *, ask.helps[ask.at]);
+    int i, left = ask_left();
+    if (ask.title) {
+        pixel_frame(ASK_LEFT, ASK_TOP - 34, ASK_WIDE, 30);
+        pixel_text(ASK_LEFT + 14, ASK_TOP - 27, ask.title, PIXEL_WHITE);
     }
-    pixel_frame(ASK_LEFT, ASK_TOP + 22 + ask.count * STEP, ASK_WIDE, 62);
-    text_in_lines(ASK_LEFT + 14, ASK_TOP + 31 + ask.count * STEP, ASK_WIDE - 26, WIDEN(const char *, ask.helps[ask.at]), PIXEL_WHITE);
+    pixel_frame(left, ASK_TOP, WIDE - 2 * left, 18 + ask.count * STEP);
+    for (i = 0; i < ask.count; i++) {
+        pixel_text(left + 14, ASK_TOP + 9 + i * STEP, WIDEN(const char *, ask.names[i]), i == ask.at ? PIXEL_RED : PIXEL_WHITE);
+    }
+    if (!*help) {
+        return;
+    }
+    pixel_frame(ASK_LEFT, ASK_TOP + 22 + ask.count * STEP, ASK_WIDE, pausing ? 32 : 62);
+    text_in_lines(ASK_LEFT + 14, ASK_TOP + 31 + ask.count * STEP, ASK_WIDE - 26, sure ? "Press again to confirm. Unsaved progress is lost." : help, sure ? PIXEL_RED : PIXEL_WHITE);
 }
 
 static void cards_draw(const Row *r, int y, int is) {
@@ -1092,9 +1180,6 @@ static void row_draw(const Row *r, int y, int is) {
         if (setup) {
             pixel_text(NAME + 8, y + 14, disc_adds[r->kind == GAME_DISC ? 0 : r->low], PIXEL_GREY);
         }
-    } else if (r->kind == TO_TITLE && !title_can()) {
-        value = "In-Game Only";
-        color = PIXEL_GREY;
     } else if (is && sure) {
         value = "Press again to confirm";
     }
